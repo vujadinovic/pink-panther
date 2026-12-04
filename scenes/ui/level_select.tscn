@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/ui/level_select.gd" id="1_select"]
 
 [sub_resource type="Theme" id="Theme_small"]
-default_font_size = 10
+default_font_size = 40
 
 [sub_resource type="LabelSettings" id="LabelSettings_title"]
-font_size = 16
+font_size = 64
 font_color = Color(1, 0.44, 0.71, 1)
-outline_size = 4
+outline_size = 16
 outline_color = Color(0, 0, 0, 1)
 
 [node name="LevelSelect" type="Control"]
@@ -21,9 +21,9 @@ script = ExtResource("1_select")
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
-offset_top = 24.0
-offset_right = 480.0
-offset_bottom = 48.0
+offset_top = 96.0
+offset_right = 1920.0
+offset_bottom = 192.0
 text = "PINK HEIST - first level prototypes"
 label_settings = SubResource("LabelSettings_title")
 horizontal_alignment = 1
@@ -31,16 +31,16 @@ horizontal_alignment = 1
 [node name="Buttons" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 120.0
-offset_top = 66.0
-offset_right = 360.0
-offset_bottom = 214.0
-theme_override_constants/separation = 6
+offset_left = 480.0
+offset_top = 264.0
+offset_right = 1440.0
+offset_bottom = 856.0
+theme_override_constants/separation = 24
 
 [node name="Help" type="Label" parent="."]
 layout_mode = 0
-offset_top = 232.0
-offset_right = 480.0
-offset_bottom = 248.0
+offset_top = 928.0
+offset_right = 1920.0
+offset_bottom = 992.0
 text = "Click or press 1-5.   In a level: R restart, Esc back here."
 horizontal_alignment = 1

@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Minimal debug HUD (owned by area D): alarm level, keys, diamond, hidden state,
-## win/lose message. It only reads GameState and listens to Events.
+## Minimal debug HUD (owned by area D): detections (eye meter + text), keys,
+## diamond, hidden state, win/lose message. It only reads GameState and listens
+## to Events.
 
 @onready var _status: Label = %Status
 @onready var _message: Label = %Message
@@ -22,14 +23,11 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	var meter: String = ""
-	for i in GameState.MAX_ALARM:
-		meter += "#" if i < GameState.alarm_level else "-"
 	var keys: String = "none"
 	if not GameState.collected_keys.is_empty():
 		keys = " ".join(PackedStringArray(GameState.collected_keys))
 	var lines: PackedStringArray = [
-		"ALARM [%s] %d/%d%s" % [meter, GameState.alarm_level, GameState.MAX_ALARM,
+		"DETECTED %d/%d%s" % [GameState.detections, GameState.max_detections,
 			"  LOCKDOWN!" if GameState.is_lockdown else ""],
 		"KEYS: %s" % keys,
 		"DIAMOND: %s" % ("yes" if GameState.has_diamond else "no"),
@@ -51,4 +49,7 @@ func _on_game_won() -> void:
 
 
 func _on_game_lost(reason: StringName) -> void:
-	_message.text = "%s!\nPress R to restart" % String(reason).to_upper()
+	var text: String = String(reason).to_upper()
+	if reason == &"detected":
+		text = "DETECTED %d TIMES" % GameState.max_detections
+	_message.text = "%s!\nPress R to restart" % text
