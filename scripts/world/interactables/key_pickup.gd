@@ -29,6 +29,7 @@ func _on_body_entered(body: Node2D) -> void:
 	_taken = true
 	visible = false
 	Events.key_collected.emit(StringName(color_name))
+	PickupBurst.spawn(self, KeyColors.get_color(StringName(color_name)), "KEY")
 	queue_free()
 
 
