@@ -13,21 +13,24 @@ extends CharacterBody2D
 
 enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
 
+## Squared speed (px/s) above which the body wobbles while walking.
+const WALK_WOBBLE_MIN_SPEED_SQ: float = 400.0
+
 @export_group("Movement")
-## Top walking speed (px/s).
-@export var max_speed: float = 95.0
+## Top walking speed (px/s). 380 = about 5.9 tiles per second.
+@export var max_speed: float = 380.0
 ## How fast the player reaches max_speed (px/s²). High = snappy.
-@export var acceleration: float = 1400.0
+@export var acceleration: float = 5600.0
 ## How fast the player stops with no input (px/s²).
-@export var friction: float = 1600.0
+@export var friction: float = 6400.0
 
 @export_group("Dodge Roll")
 ## Total roll time (s).
 @export var roll_duration: float = 0.32
-## Speed at the start of the roll (px/s).
-@export var roll_start_speed: float = 210.0
+## Speed at the start of the roll (px/s). One roll covers about 3.3 tiles (213 px).
+@export var roll_start_speed: float = 840.0
 ## Speed at the end of the roll (px/s). Speed eases from start to end.
-@export var roll_end_speed: float = 80.0
+@export var roll_end_speed: float = 320.0
 ## Invulnerable from this time into the roll (s)...
 @export var roll_iframe_start: float = 0.0
 ## ...until this time into the roll (s).
@@ -36,8 +39,8 @@ enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
 @export var roll_cooldown: float = 0.3
 ## A roll pressed this early (s) before it is allowed still happens.
 @export var roll_input_buffer: float = 0.12
-## How high the blob hops during the roll (px, visual only).
-@export var roll_hop_height: float = 5.0
+## How high the blob hops during the roll (px, visual only; 20 = 0.3 tile).
+@export var roll_hop_height: float = 20.0
 
 @export_group("Hit")
 ## Invulnerability after being hit (s), so one laser does not hit every frame.
@@ -243,7 +246,8 @@ func _update_visual(delta: float) -> void:
 		_visual.modulate.a = 1.0
 
 	# Gentle wobble while walking.
-	if state == State.NORMAL and velocity.length_squared() > 25.0:
+	# Above 20 px/s (a third of a tile per second).
+	if state == State.NORMAL and velocity.length_squared() > WALK_WOBBLE_MIN_SPEED_SQ:
 		_walk_phase = fmod(_walk_phase + delta * walk_wobble_speed * TAU, TAU)
 		_visual.wobble = sin(_walk_phase) * walk_wobble
 	else:

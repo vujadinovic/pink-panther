@@ -5,10 +5,10 @@
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="3_visual"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
-radius = 4.0
+radius = 16.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
-radius = 14.0
+radius = 56.0
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 2
@@ -23,7 +23,7 @@ script = ExtResource("2_shadow")
 script = ExtResource("3_visual")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -3)
+position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_body")
 
 [node name="InteractArea" type="Area2D" parent="."]
@@ -32,5 +32,5 @@ collision_mask = 48
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
-position = Vector2(0, -4)
+position = Vector2(0, -16)
 shape = SubResource("CircleShape2D_interact")
