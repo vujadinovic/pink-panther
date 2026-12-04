@@ -1,0 +1,30 @@
+# Godot 4 generated data (import cache, editor state, shader cache, ...)
+.godot/
+/android/
+
+# Exports / builds
+/export/
+/builds/
+*.pck
+*.zip
+*.exe
+*.x86_64
+*.AppImage
+
+# Godot crash / temp files
+*.tmp
+mono_crash.*.json
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local engine overrides (see tools/strict_warnings.cfg)
+override.cfg
