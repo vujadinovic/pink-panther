@@ -7,8 +7,10 @@ extends Node2D
 const LEVEL_SELECT_PATH: String = "res://scenes/ui/level_select.tscn"
 ## TEMPORARY chaser until area C's inspector AI exists.
 const CHASER: PackedScene = preload("res://scenes/levels/temp_chase_inspector.tscn")
-## How close to a locked door E shows the "locked" message (px).
-const DOOR_HINT_RANGE: float = 34.0
+## How close to a locked door E shows the "locked" message (px, ~2 tiles).
+const DOOR_HINT_RANGE: float = 136.0
+## Size of one tile (px). The inspector distance is shown in tiles ("m").
+const TILE: float = 64.0
 
 @export var level_title: String = "Prototype"
 ## One short line shown at the top of the screen.
@@ -17,7 +19,8 @@ const DOOR_HINT_RANGE: float = 34.0
 @export var escape_objective: String = "Reach the exit!"
 
 @export_group("Rules")
-## A full alarm (3 hits) restarts the attempt.
+## Three detections lose the run (GameState). With this on, the level restarts
+## by itself after the "LOCKDOWN" message instead of waiting for R.
 @export var restart_on_lockdown: bool = true
 ## How long the "LOCKDOWN" message stays before the restart.
 @export_range(0.5, 10.0, 0.1, "suffix:s") var lockdown_restart_delay: float = 1.5
@@ -29,10 +32,10 @@ const DOOR_HINT_RANGE: float = 34.0
 @export var chaser_after_theft: bool = true
 ## Head start after the theft.
 @export_range(0.0, 60.0, 0.5, "suffix:s") var chaser_delay: float = 12.0
-## Inspector speed at alarm level 0 (px/s). The player walks at 95.
-@export_range(20.0, 120.0, 1.0, "suffix:px/s") var chaser_speed: float = 40.0
-## Extra inspector speed per alarm level (px/s).
-@export_range(0.0, 30.0, 1.0, "suffix:px/s") var chaser_speed_per_alarm: float = 8.0
+## Inspector speed with 0 detections (px/s). The player walks at 380 (5.9 tiles/s).
+@export_range(80.0, 480.0, 1.0, "suffix:px/s") var chaser_speed: float = 160.0
+## Extra inspector speed per detection (px/s): the tiers at 1 and 2 detections.
+@export_range(0.0, 120.0, 1.0, "suffix:px/s") var chaser_speed_per_alarm: float = 32.0
 
 var chaser: TempChaseInspector = null
 
@@ -66,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	if chaser != null:
-		hud.set_threat("INSPECTOR  %d m" % roundi(chaser.global_position.distance_to(player.global_position) / 16.0))
+		hud.set_threat("INSPECTOR  %d m" % roundi(chaser.global_position.distance_to(player.global_position) / TILE))
 	if Input.is_action_just_pressed("interact"):
 		_explain_locked_door(player.global_position)
 
@@ -140,20 +143,23 @@ func _explain_locked_door(at: Vector2) -> void:
 			hud.flash("LOCKED: find the %s key" % door.color_name.to_upper(), 1.5)
 
 
+## The third detection: GameState emits lockdown_started, then game_lost(&"detected").
 func _on_lockdown_started() -> void:
 	if not restart_on_lockdown:
 		return
-	hud.show_banner("LOCKDOWN!  Restarting...")
+	hud.show_banner("LOCKDOWN!  Detected %d times. Restarting..." % GameState.max_detections)
 	await _wait(lockdown_restart_delay)
-	if not GameState.is_game_over:
-		GameState.restart_level()
+	GameState.restart_level()
 
 
 func _on_game_won() -> void:
 	hud.show_banner("R: play again    Esc: level select")
 
 
-func _on_game_lost(_reason: StringName) -> void:
+func _on_game_lost(reason: StringName) -> void:
+	# The lockdown banner is already up and the level restarts by itself.
+	if reason == &"detected" and restart_on_lockdown:
+		return
 	hud.show_banner("R: retry    Esc: level select")
 
 

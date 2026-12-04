@@ -6,14 +6,18 @@ extends SceneTree
 ## Run all:   godot --headless --script res://tools/build_level_prototypes.gd
 ## Run one:   godot --headless --script res://tools/build_level_prototypes.gd -- level_1_clock
 ##
-## Room coordinates in the sections are pixels inside the room: 384 x 208, the
-## doorways on the left and right are centered on y = 104. Rooms in the middle
-## row are mirrored (walked from right to left). Keep hazards between x = 40 and
-## x = 344: the margins are where the player can stop and look.
+## Room coordinates in the sections are pixels inside the room: 1536 x 832 px
+## (24 x 13 tiles of 64 px), the doorways on the left and right are centered on
+## y = 416 (6.5 tiles). Rooms in the middle row are mirrored (walked from right to
+## left). Keep hazards between x = 160 and x = 1376 (2.5 tiles from each side):
+## the margins are where the player can stop and look. Wall rects are in tiles.
+## All px values (positions, lengths, ranges, speeds) were x4 when the art moved
+## from 16 px to 64 px tiles, so the rooms play the same in tiles.
 
-const TILE := 16
+## Tile size in px (1 tile = 64 px).
+const TILE := 64
 const ROOM_TILES := Vector2i(24, 13)
-const ROOM := Vector2(384.0, 208.0)
+const ROOM := Vector2(1536.0, 832.0)
 const COLUMNS := 3
 const ROWS := 3
 const SOURCE_ID := 0
@@ -94,7 +98,7 @@ func _levels() -> Array[Dictionary]:
 			"tints": [Color(0.35, 0.5, 1.0, 0.09), Color(1.0, 0.55, 0.3, 0.09)],
 			"rooms": ["gallery", "aim", "bars", "spiral", "twin", "sweepers", "ring", "crossfire"],
 			"keys": [3, 4, 6],
-			"props": {"chaser_after_theft": false, "chaser_speed": 34.0, "door_delay": 2.5},
+			"props": {"chaser_after_theft": false, "chaser_speed": 136.0, "door_delay": 2.5},
 		},
 	]
 
@@ -110,196 +114,196 @@ func _section(kind: String) -> Dictionary:
 			return {
 				"walls": [Rect2i(4, 5, 1, 4)],
 				"items": [
-					["camera", "SecurityCamera", Vector2(208, 104),
-						{"rotation_speed": 70.0, "start_angle": 128.0, "cone_angle": 75.0, "cone_range": 168.0, "detection_cooldown": 1.5}],
-					["case", "CaseNorth", Vector2(200, 44), {}],
-					["case", "CaseSouth", Vector2(200, 188), {}],
+					["camera", "SecurityCamera", Vector2(832, 416),
+						{"rotation_speed": 70.0, "start_angle": 128.0, "cone_angle": 75.0, "cone_range": 672.0, "detection_cooldown": 1.5}],
+					["case", "CaseNorth", Vector2(800, 176), {}],
+					["case", "CaseSouth", Vector2(800, 752), {}],
 				],
-				"path": [[Vector2(52, 66), Vector2(100, 46), Vector2(150, 18), Vector2(250, 18), Vector2(310, 56), Vector2(360, 104)]],
+				"path": [[Vector2(208, 264), Vector2(400, 184), Vector2(600, 72), Vector2(1000, 72), Vector2(1240, 224), Vector2(1440, 416)]],
 			}
 		"twin":
 			return {
 				"walls": [Rect2i(11, 0, 2, 4), Rect2i(11, 9, 2, 4)],
 				"items": [
-					["camera", "CameraA", Vector2(124, 60),
-						{"rotation_speed": 70.0, "start_angle": 20.0, "cone_angle": 68.0, "cone_range": 72.0, "reaction_time": 0.25}],
-					["camera", "CameraB", Vector2(260, 148),
-						{"rotation_speed": -70.0, "start_angle": 200.0, "cone_angle": 68.0, "cone_range": 72.0, "reaction_time": 0.25}],
+					["camera", "CameraA", Vector2(496, 240),
+						{"rotation_speed": 70.0, "start_angle": 20.0, "cone_angle": 68.0, "cone_range": 288.0, "reaction_time": 0.25}],
+					["camera", "CameraB", Vector2(1040, 592),
+						{"rotation_speed": -70.0, "start_angle": 200.0, "cone_angle": 68.0, "cone_range": 288.0, "reaction_time": 0.25}],
 				],
-				"path": [[Vector2(62, 136), Vector2(116, 120), Vector2(160, 104), Vector2(224, 96), Vector2(268, 92), Vector2(324, 72), Vector2(360, 104)]],
-				"key": [Vector2(180, 108), [Vector2(324, 72), Vector2(268, 92), Vector2(224, 96)]],
+				"path": [[Vector2(248, 544), Vector2(464, 480), Vector2(640, 416), Vector2(896, 384), Vector2(1072, 368), Vector2(1296, 288), Vector2(1440, 416)]],
+				"key": [Vector2(720, 432), [Vector2(1296, 288), Vector2(1072, 368), Vector2(896, 384)]],
 			}
 		"spokes":
 			return {
 				"walls": [Rect2i(7, 5, 1, 3), Rect2i(16, 5, 1, 3), Rect2i(11, 2, 2, 2), Rect2i(11, 9, 2, 2)],
 				"items": [
-					["camera", "Camera", Vector2(192, 104),
-						{"rotation_speed": 90.0, "start_angle": 300.0, "cone_angle": 100.0, "cone_range": 128.0, "reaction_time": 0.25}],
-					["laser", "GateTop", Vector2(150, 1), {"angle_degrees": 90.0, "length": 40.0, "on_time": 0.8, "off_time": 0.7}],
-					["laser", "GateEnd", Vector2(304, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.9, "off_time": 0.8, "phase_offset": 0.6}],
+					["camera", "Camera", Vector2(768, 416),
+						{"rotation_speed": 90.0, "start_angle": 300.0, "cone_angle": 100.0, "cone_range": 512.0, "reaction_time": 0.25}],
+					["laser", "GateTop", Vector2(600, 4), {"angle_degrees": 90.0, "length": 160.0, "on_time": 0.8, "off_time": 0.7}],
+					["laser", "GateEnd", Vector2(1216, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.9, "off_time": 0.8, "phase_offset": 0.6}],
 				],
 				"path": [
-					[Vector2(60, 104), Vector2(96, 104)],
-					[Vector2(100, 56), Vector2(130, 24), Vector2(192, 16), Vector2(250, 24), Vector2(290, 60), Vector2(290, 104)],
-					[Vector2(330, 104), Vector2(360, 104)],
+					[Vector2(240, 416), Vector2(384, 416)],
+					[Vector2(400, 224), Vector2(520, 96), Vector2(768, 64), Vector2(1000, 96), Vector2(1160, 240), Vector2(1160, 416)],
+					[Vector2(1320, 416), Vector2(1440, 416)],
 				],
-				"key": [Vector2(236, 192), [Vector2(330, 104), Vector2(290, 120), Vector2(280, 176)]],
+				"key": [Vector2(944, 768), [Vector2(1320, 416), Vector2(1160, 480), Vector2(1120, 704)]],
 			}
 		"corridor":
 			return {
 				"walls": [Rect2i(7, 0, 1, 9), Rect2i(16, 4, 1, 9)],
 				"items": [
-					["camera", "CameraLeft", Vector2(72, 20),
-						{"mode": 1, "rotation_speed": 55.0, "start_angle": 50.0, "sweep_from": 50.0, "sweep_to": 95.0, "cone_angle": 40.0, "cone_range": 120.0, "end_pause": 0.3}],
-					["camera", "CameraMiddle", Vector2(192, 196),
-						{"mode": 1, "rotation_speed": 60.0, "start_angle": 230.0, "sweep_from": 230.0, "sweep_to": 310.0, "cone_angle": 40.0, "cone_range": 150.0, "end_pause": 0.75}],
-					["case", "CaseMiddle", Vector2(192, 112), {}],
-					["camera", "CameraRight", Vector2(312, 188),
-						{"mode": 1, "rotation_speed": -55.0, "start_angle": 270.0, "sweep_from": 230.0, "sweep_to": 275.0, "cone_angle": 40.0, "cone_range": 120.0, "end_pause": 0.3}],
-					["laser", "GapLaser", Vector2(120, 145), {"angle_degrees": 90.0, "length": 62.0, "on_time": 0.9, "off_time": 0.7}],
-					["laser", "TopLaser", Vector2(264, 1), {"angle_degrees": 90.0, "length": 62.0, "on_time": 0.9, "off_time": 0.7, "phase_offset": 0.8}],
+					["camera", "CameraLeft", Vector2(288, 80),
+						{"mode": 1, "rotation_speed": 55.0, "start_angle": 50.0, "sweep_from": 50.0, "sweep_to": 95.0, "cone_angle": 40.0, "cone_range": 480.0, "end_pause": 0.3}],
+					["camera", "CameraMiddle", Vector2(768, 784),
+						{"mode": 1, "rotation_speed": 60.0, "start_angle": 230.0, "sweep_from": 230.0, "sweep_to": 310.0, "cone_angle": 40.0, "cone_range": 600.0, "end_pause": 0.75}],
+					["case", "CaseMiddle", Vector2(768, 448), {}],
+					["camera", "CameraRight", Vector2(1248, 752),
+						{"mode": 1, "rotation_speed": -55.0, "start_angle": 270.0, "sweep_from": 230.0, "sweep_to": 275.0, "cone_angle": 40.0, "cone_range": 480.0, "end_pause": 0.3}],
+					["laser", "GapLaser", Vector2(480, 580), {"angle_degrees": 90.0, "length": 248.0, "on_time": 0.9, "off_time": 0.7}],
+					["laser", "TopLaser", Vector2(1056, 4), {"angle_degrees": 90.0, "length": 248.0, "on_time": 0.9, "off_time": 0.7, "phase_offset": 0.8}],
 				],
 				"path": [
-					[Vector2(60, 120), Vector2(84, 176), Vector2(138, 184)],
-					[Vector2(150, 140), Vector2(164, 92), Vector2(192, 80)],
-					[Vector2(220, 56), Vector2(248, 30), Vector2(290, 26)],
-					[Vector2(320, 70), Vector2(360, 104)],
+					[Vector2(240, 480), Vector2(336, 704), Vector2(552, 736)],
+					[Vector2(600, 560), Vector2(656, 368), Vector2(768, 320)],
+					[Vector2(880, 224), Vector2(992, 120), Vector2(1160, 104)],
+					[Vector2(1280, 280), Vector2(1440, 416)],
 				],
-				"key": [Vector2(232, 130), [Vector2(320, 70), Vector2(290, 28), Vector2(248, 32), Vector2(224, 66)]],
+				"key": [Vector2(928, 520), [Vector2(1280, 280), Vector2(1160, 112), Vector2(992, 128), Vector2(896, 264)]],
 			}
 		"crossfire":
 			return {
 				"walls": [Rect2i(7, 8, 1, 3), Rect2i(16, 8, 1, 3)],
 				"items": [
-					["camera", "Camera", Vector2(192, 26),
-						{"mode": 1, "rotation_speed": 85.0, "start_angle": 30.0, "sweep_from": 30.0, "sweep_to": 150.0, "cone_angle": 55.0, "cone_range": 140.0, "end_pause": 0.2, "reaction_time": 0.25}],
-					["turret", "Turret", Vector2(192, 170),
-						{"bullet_count": 10, "fire_interval": 1.15, "rotation_step": 13.0, "pulse_speed": 78.0, "pulse_range": 130.0}],
-					["case", "CaseMiddle", Vector2(192, 80), {}],
+					["camera", "Camera", Vector2(768, 104),
+						{"mode": 1, "rotation_speed": 85.0, "start_angle": 30.0, "sweep_from": 30.0, "sweep_to": 150.0, "cone_angle": 55.0, "cone_range": 560.0, "end_pause": 0.2, "reaction_time": 0.25}],
+					["turret", "Turret", Vector2(768, 680),
+						{"bullet_count": 10, "fire_interval": 1.15, "rotation_step": 13.0, "pulse_speed": 312.0, "pulse_range": 520.0}],
+					["case", "CaseMiddle", Vector2(768, 320), {}],
 				],
 				"path": [
-					[Vector2(72, 104), Vector2(130, 100), Vector2(192, 96)],
-					[Vector2(256, 100), Vector2(312, 104), Vector2(360, 104)],
+					[Vector2(288, 416), Vector2(520, 400), Vector2(768, 384)],
+					[Vector2(1024, 400), Vector2(1248, 416), Vector2(1440, 416)],
 				],
 			}
 		"sweepers":
 			return {
 				"walls": [Rect2i(8, 0, 1, 3), Rect2i(15, 10, 1, 3)],
 				"items": [
-					["moving", "SweeperA", Vector2(66, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(250, 0), "travel_time": 2.3}],
-					["moving", "SweeperB", Vector2(318, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(-250, 0), "travel_time": 3.1}],
-					["laser", "Middle", Vector2(192, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.9, "off_time": 0.9}],
-					["moving", "Floor", Vector2(64, 20), {"length": 56.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(210, 170), "travel_time": 2.7}],
+					["moving", "SweeperA", Vector2(264, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(1000, 0), "travel_time": 2.3}],
+					["moving", "SweeperB", Vector2(1272, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(-1000, 0), "travel_time": 3.1}],
+					["laser", "Middle", Vector2(768, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.9, "off_time": 0.9}],
+					["moving", "Floor", Vector2(256, 80), {"length": 224.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(840, 680), "travel_time": 2.7}],
 				],
-				"path": [[Vector2(72, 104), Vector2(140, 100), Vector2(240, 108), Vector2(320, 104), Vector2(360, 104)]],
-				"key": [Vector2(200, 24), [Vector2(320, 62), Vector2(260, 28)]],
+				"path": [[Vector2(288, 416), Vector2(560, 400), Vector2(960, 432), Vector2(1280, 416), Vector2(1440, 416)]],
+				"key": [Vector2(800, 96), [Vector2(1280, 248), Vector2(1040, 112)]],
 			}
 		"bars":
 			var bars: Array = []
 			for i in 5:
-				bars.append(["laser", "Bar%d" % (i + 1), Vector2(80 + 56 * i, 1),
-					{"angle_degrees": 90.0, "length": 206.0, "on_time": 1.15, "off_time": 0.7, "phase_offset": 0.37 * i, "warning_time": 0.3}])
-			bars.append(["moving", "Scanner", Vector2(64, 24),
-				{"length": 256.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(0, 160), "travel_time": 2.4}])
+				bars.append(["laser", "Bar%d" % (i + 1), Vector2(320 + 224 * i, 4),
+					{"angle_degrees": 90.0, "length": 824.0, "on_time": 1.15, "off_time": 0.7, "phase_offset": 0.37 * i, "warning_time": 0.3}])
+			bars.append(["moving", "Scanner", Vector2(256, 96),
+				{"length": 1024.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(0, 640), "travel_time": 2.4}])
 			return {
 				"walls": [],
 				"items": bars,
-				"path": [[Vector2(108, 104), Vector2(220, 104), Vector2(332, 104), Vector2(360, 104)]],
-				"key": [Vector2(164, 44), [Vector2(304, 76), Vector2(220, 56)]],
+				"path": [[Vector2(432, 416), Vector2(880, 416), Vector2(1328, 416), Vector2(1440, 416)]],
+				"key": [Vector2(656, 176), [Vector2(1216, 304), Vector2(880, 224)]],
 			}
 		"ring":
 			return {
 				"walls": [],
 				"items": [
-					["turret", "Turret", Vector2(192, 104),
-						{"bullet_count": 12, "fire_interval": 1.1, "rotation_step": 11.0, "pulse_speed": 76.0, "pulse_range": 134.0}],
-					["case", "CaseNorth", Vector2(120, 72), {}],
-					["case", "CaseSouth", Vector2(264, 152), {}],
-					["laser", "Gate", Vector2(328, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.9, "off_time": 0.8}],
+					["turret", "Turret", Vector2(768, 416),
+						{"bullet_count": 12, "fire_interval": 1.1, "rotation_step": 11.0, "pulse_speed": 304.0, "pulse_range": 536.0}],
+					["case", "CaseNorth", Vector2(480, 288), {}],
+					["case", "CaseSouth", Vector2(1056, 608), {}],
+					["laser", "Gate", Vector2(1312, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.9, "off_time": 0.8}],
 				],
-				"path": [[Vector2(60, 80), Vector2(84, 40), Vector2(192, 26), Vector2(284, 44), Vector2(320, 100), Vector2(360, 104)]],
-				"key": [Vector2(192, 184), [Vector2(320, 108), Vector2(284, 164), Vector2(236, 182)]],
+				"path": [[Vector2(240, 320), Vector2(336, 160), Vector2(768, 104), Vector2(1136, 176), Vector2(1280, 400), Vector2(1440, 416)]],
+				"key": [Vector2(768, 736), [Vector2(1280, 432), Vector2(1136, 656), Vector2(944, 728)]],
 			}
 		"aim":
 			return {
 				"walls": [Rect2i(11, 5, 2, 3)],
 				"items": [
-					["turret", "TurretTop", Vector2(150, 24),
-						{"pattern": 1, "bullet_count": 5, "fan_spread": 17.0, "fire_interval": 1.1, "pulse_speed": 118.0, "pulse_range": 110.0, "trigger_range": 105.0}],
-					["turret", "TurretBottom", Vector2(234, 184),
-						{"pattern": 1, "bullet_count": 5, "fan_spread": 17.0, "fire_interval": 1.25, "phase_offset": 0.5, "pulse_speed": 118.0, "pulse_range": 110.0, "trigger_range": 105.0}],
-					["laser", "GateLeft", Vector2(68, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.8, "off_time": 0.9}],
-					["laser", "GateRight", Vector2(316, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.8, "off_time": 0.9, "phase_offset": 0.7}],
+					["turret", "TurretTop", Vector2(600, 96),
+						{"pattern": 1, "bullet_count": 5, "fan_spread": 17.0, "fire_interval": 1.1, "pulse_speed": 472.0, "pulse_range": 440.0, "trigger_range": 420.0}],
+					["turret", "TurretBottom", Vector2(936, 736),
+						{"pattern": 1, "bullet_count": 5, "fan_spread": 17.0, "fire_interval": 1.25, "phase_offset": 0.5, "pulse_speed": 472.0, "pulse_range": 440.0, "trigger_range": 420.0}],
+					["laser", "GateLeft", Vector2(272, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.8, "off_time": 0.9}],
+					["laser", "GateRight", Vector2(1264, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.8, "off_time": 0.9, "phase_offset": 0.7}],
 				],
-				"path": [[Vector2(52, 104), Vector2(96, 76), Vector2(150, 64), Vector2(216, 64), Vector2(250, 104), Vector2(300, 126), Vector2(360, 104)]],
-				"key": [Vector2(112, 168), [Vector2(300, 126), Vector2(250, 104), Vector2(216, 64), Vector2(150, 68), Vector2(120, 110)]],
+				"path": [[Vector2(208, 416), Vector2(384, 304), Vector2(600, 256), Vector2(864, 256), Vector2(1000, 416), Vector2(1200, 504), Vector2(1440, 416)]],
+				"key": [Vector2(448, 672), [Vector2(1200, 504), Vector2(1000, 416), Vector2(864, 256), Vector2(600, 272), Vector2(480, 440)]],
 			}
 		"spiral":
 			return {
 				"walls": [Rect2i(7, 0, 1, 3), Rect2i(16, 10, 1, 3)],
 				"items": [
-					["turret", "Spiral", Vector2(192, 104),
-						{"bullet_count": 4, "fire_interval": 0.24, "rotation_step": 11.0, "pulse_speed": 72.0, "pulse_range": 134.0}],
-					["laser", "GateLeft", Vector2(76, 49), {"angle_degrees": 90.0, "length": 158.0, "on_time": 0.8, "off_time": 0.8}],
+					["turret", "Spiral", Vector2(768, 416),
+						{"bullet_count": 4, "fire_interval": 0.24, "rotation_step": 11.0, "pulse_speed": 288.0, "pulse_range": 536.0}],
+					["laser", "GateLeft", Vector2(304, 196), {"angle_degrees": 90.0, "length": 632.0, "on_time": 0.8, "off_time": 0.8}],
 				],
-				"path": [[Vector2(62, 120), Vector2(100, 164), Vector2(192, 180), Vector2(244, 150), Vector2(290, 136), Vector2(330, 112), Vector2(360, 104)]],
-				"key": [Vector2(192, 32), [Vector2(316, 62), Vector2(250, 34)]],
+				"path": [[Vector2(248, 480), Vector2(400, 656), Vector2(768, 720), Vector2(976, 600), Vector2(1160, 544), Vector2(1320, 448), Vector2(1440, 416)]],
+				"key": [Vector2(768, 128), [Vector2(1264, 248), Vector2(1000, 136)]],
 			}
 		"grid":
 			return {
 				"walls": [],
 				"items": [
-					["laser", "Row1", Vector2(60, 56), {"length": 264.0, "on_time": 1.0, "off_time": 0.9}],
-					["laser", "Row2", Vector2(60, 152), {"length": 264.0, "on_time": 1.0, "off_time": 0.9, "phase_offset": 0.95}],
-					["laser", "Column1", Vector2(112, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.95, "off_time": 0.85}],
-					["laser", "Column2", Vector2(192, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.95, "off_time": 0.85, "phase_offset": 0.6}],
-					["laser", "Column3", Vector2(272, 1), {"angle_degrees": 90.0, "length": 206.0, "on_time": 0.95, "off_time": 0.85, "phase_offset": 1.2}],
-					["turret", "Turret", Vector2(232, 104),
-						{"bullet_count": 6, "fire_interval": 1.2, "rotation_step": 17.0, "pulse_speed": 66.0, "pulse_range": 96.0}],
+					["laser", "Row1", Vector2(240, 224), {"length": 1056.0, "on_time": 1.0, "off_time": 0.9}],
+					["laser", "Row2", Vector2(240, 608), {"length": 1056.0, "on_time": 1.0, "off_time": 0.9, "phase_offset": 0.95}],
+					["laser", "Column1", Vector2(448, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.95, "off_time": 0.85}],
+					["laser", "Column2", Vector2(768, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.95, "off_time": 0.85, "phase_offset": 0.6}],
+					["laser", "Column3", Vector2(1088, 4), {"angle_degrees": 90.0, "length": 824.0, "on_time": 0.95, "off_time": 0.85, "phase_offset": 1.2}],
+					["turret", "Turret", Vector2(928, 416),
+						{"bullet_count": 6, "fire_interval": 1.2, "rotation_step": 17.0, "pulse_speed": 264.0, "pulse_range": 384.0}],
 				],
-				"path": [[Vector2(80, 104), Vector2(150, 40), Vector2(196, 50), Vector2(232, 160), Vector2(296, 150), Vector2(332, 108), Vector2(360, 104)]],
-				"key": [Vector2(150, 176), [Vector2(320, 132), Vector2(272, 178), Vector2(210, 180)]],
+				"path": [[Vector2(320, 416), Vector2(600, 160), Vector2(784, 200), Vector2(928, 640), Vector2(1184, 600), Vector2(1328, 432), Vector2(1440, 416)]],
+				"key": [Vector2(600, 704), [Vector2(1280, 528), Vector2(1088, 712), Vector2(840, 720)]],
 			}
 		"fork_camera":
 			return {
 				"walls": [Rect2i(4, 5, 16, 3), Rect2i(8, 8, 1, 3), Rect2i(15, 10, 1, 3)],
 				"items": [
-					["camera", "CameraTop", Vector2(192, 20),
-						{"mode": 1, "rotation_speed": 105.0, "start_angle": 20.0, "sweep_from": 12.0, "sweep_to": 168.0, "cone_angle": 55.0, "cone_range": 132.0, "end_pause": 0.25, "reaction_time": 0.25}],
-					["laser", "TopGate", Vector2(284, 1), {"angle_degrees": 90.0, "length": 78.0, "on_time": 0.9, "off_time": 0.8}],
-					["laser", "Bottom1", Vector2(104, 129), {"angle_degrees": 90.0, "length": 78.0, "on_time": 1.1, "off_time": 0.8}],
-					["laser", "Bottom2", Vector2(216, 129), {"angle_degrees": 90.0, "length": 78.0, "on_time": 1.1, "off_time": 0.8, "phase_offset": 0.6}],
-					["laser", "Bottom3", Vector2(300, 129), {"angle_degrees": 90.0, "length": 78.0, "on_time": 1.1, "off_time": 0.8, "phase_offset": 1.2}],
+					["camera", "CameraTop", Vector2(768, 80),
+						{"mode": 1, "rotation_speed": 105.0, "start_angle": 20.0, "sweep_from": 12.0, "sweep_to": 168.0, "cone_angle": 55.0, "cone_range": 528.0, "end_pause": 0.25, "reaction_time": 0.25}],
+					["laser", "TopGate", Vector2(1136, 4), {"angle_degrees": 90.0, "length": 312.0, "on_time": 0.9, "off_time": 0.8}],
+					["laser", "Bottom1", Vector2(416, 516), {"angle_degrees": 90.0, "length": 312.0, "on_time": 1.1, "off_time": 0.8}],
+					["laser", "Bottom2", Vector2(864, 516), {"angle_degrees": 90.0, "length": 312.0, "on_time": 1.1, "off_time": 0.8, "phase_offset": 0.6}],
+					["laser", "Bottom3", Vector2(1200, 516), {"angle_degrees": 90.0, "length": 312.0, "on_time": 1.1, "off_time": 0.8, "phase_offset": 1.2}],
 				],
-				"path": [[Vector2(48, 60), Vector2(96, 56), Vector2(160, 56), Vector2(240, 56), Vector2(320, 58), Vector2(360, 104)]],
-				"key": [Vector2(180, 168), [Vector2(332, 168), Vector2(270, 144), Vector2(232, 144)]],
+				"path": [[Vector2(192, 240), Vector2(384, 224), Vector2(640, 224), Vector2(960, 224), Vector2(1280, 232), Vector2(1440, 416)]],
+				"key": [Vector2(720, 672), [Vector2(1328, 672), Vector2(1080, 576), Vector2(928, 576)]],
 			}
 		"fork_turret":
 			return {
 				"walls": [Rect2i(4, 5, 16, 3)],
 				"items": [
-					["turret", "TurretTop", Vector2(192, 16),
-						{"pattern": 1, "bullet_count": 4, "fan_spread": 20.0, "fire_interval": 0.9, "pulse_speed": 108.0, "pulse_range": 124.0, "trigger_range": 112.0}],
-					["laser", "TopGate", Vector2(112, 1), {"angle_degrees": 90.0, "length": 78.0, "on_time": 0.9, "off_time": 0.8}],
-					["moving", "BottomSweeper", Vector2(68, 129), {"angle_degrees": 90.0, "length": 78.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(244, 0), "travel_time": 2.2}],
-					["laser", "BottomStill", Vector2(192, 129), {"angle_degrees": 90.0, "length": 78.0, "on_time": 1.0, "off_time": 0.9}],
+					["turret", "TurretTop", Vector2(768, 64),
+						{"pattern": 1, "bullet_count": 4, "fan_spread": 20.0, "fire_interval": 0.9, "pulse_speed": 432.0, "pulse_range": 496.0, "trigger_range": 448.0}],
+					["laser", "TopGate", Vector2(448, 4), {"angle_degrees": 90.0, "length": 312.0, "on_time": 0.9, "off_time": 0.8}],
+					["moving", "BottomSweeper", Vector2(272, 516), {"angle_degrees": 90.0, "length": 312.0, "on_time": 1.0, "off_time": 0.0, "travel": Vector2(976, 0), "travel_time": 2.2}],
+					["laser", "BottomStill", Vector2(768, 516), {"angle_degrees": 90.0, "length": 312.0, "on_time": 1.0, "off_time": 0.9}],
 				],
-				"path": [[Vector2(48, 60), Vector2(96, 52), Vector2(150, 64), Vector2(234, 64), Vector2(320, 56), Vector2(360, 104)]],
-				"key": [Vector2(140, 170), [Vector2(332, 168), Vector2(250, 170)]],
+				"path": [[Vector2(192, 240), Vector2(384, 208), Vector2(600, 256), Vector2(936, 256), Vector2(1280, 224), Vector2(1440, 416)]],
+				"key": [Vector2(560, 680), [Vector2(1328, 672), Vector2(1000, 680)]],
 			}
 		"gallery":
 			return {
 				# The booth the inspector comes out of (top right).
 				"walls": [Rect2i(16, 0, 1, 4), Rect2i(20, 0, 1, 4)],
 				"items": [
-					["camera", "TrapCamera", Vector2(230, 112),
-						{"mode": 1, "rotation_speed": 12.0, "start_angle": 180.0, "sweep_from": 170.0, "sweep_to": 190.0, "cone_angle": 80.0, "cone_range": 172.0, "reaction_time": 0.15, "detection_cooldown": 6.0}],
-					["door", "InspectorDoor", Vector2(272, 64), {"color_name": "yellow", "size_tiles": Vector2i(3, 2)}],
-					["case", "CaseSouth", Vector2(150, 188), {}],
-					["laser", "Gate", Vector2(300, 65), {"angle_degrees": 90.0, "length": 142.0, "on_time": 0.8, "off_time": 0.9}],
+					["camera", "TrapCamera", Vector2(920, 448),
+						{"mode": 1, "rotation_speed": 12.0, "start_angle": 180.0, "sweep_from": 170.0, "sweep_to": 190.0, "cone_angle": 80.0, "cone_range": 688.0, "reaction_time": 0.15, "detection_cooldown": 6.0}],
+					["door", "InspectorDoor", Vector2(1088, 256), {"color_name": "yellow", "size_tiles": Vector2i(3, 2)}],
+					["case", "CaseSouth", Vector2(600, 752), {}],
+					["laser", "Gate", Vector2(1200, 260), {"angle_degrees": 90.0, "length": 568.0, "on_time": 0.8, "off_time": 0.9}],
 				],
-				"markers": [["BoothSpawn", Vector2(296, 26)]],
-				"path": [[Vector2(70, 140), Vector2(150, 150), Vector2(230, 176), Vector2(290, 150), Vector2(360, 104)]],
+				"markers": [["BoothSpawn", Vector2(1184, 104)]],
+				"path": [[Vector2(280, 560), Vector2(600, 600), Vector2(920, 704), Vector2(1160, 600), Vector2(1440, 416)]],
 			}
 	push_error("Unknown section: " + kind)
 	return {}
@@ -429,13 +433,13 @@ func _build(level: Dictionary) -> Error:
 		for i in segments.size():
 			var points: Array = segments[i].duplicate()
 			if i == 0 and index > 0 and previous.x == cell.x:
-				points.push_front(Vector2(24, 104))
+				points.push_front(Vector2(96, 416))
 			route.append(_leg(cell, points))
 
 		var is_last: bool = index == rooms.size() - 1
 		if is_last:
-			_instance(level_root, world, "exit", "Exit", _world(cell, Vector2(360, 80)),
-				{"size": Vector2(40, 48), "hint_offset": Vector2(-30, 0)})
+			_instance(level_root, world, "exit", "Exit", _world(cell, Vector2(1440, 320)),
+				{"size": Vector2(160, 192), "hint_offset": Vector2(-120, 0)})
 			continue
 
 		var next: Vector2i = _grid_cell(index + 1)
@@ -451,15 +455,15 @@ func _build(level: Dictionary) -> Error:
 			var back: Array = way.duplicate()
 			back.reverse()
 			back.remove_at(0)
-			back.append(Vector2(360, 104))
+			back.append(Vector2(1440, 416))
 			route.append(_leg(cell, back))
 			if down:
-				route.append(_leg(cell, [Vector2(360, 198)], "door"))
+				route.append(_leg(cell, [Vector2(1440, 792)], "door"))
 				var left: int = 0 if mirrored else 21
 				_instance(level_root, world, "door", "%sDoor" % color.capitalize(),
 					Vector2((origin + Vector2i(left, ROOM_TILES.y + 2)) * TILE), {"color_name": color, "size_tiles": Vector2i(3, 2)})
 			else:
-				route.append(_leg(cell, [Vector2(374, 104)], "door"))
+				route.append(_leg(cell, [Vector2(1496, 416)], "door"))
 				var column: int = -1 if mirrored else ROOM_TILES.x
 				_instance(level_root, world, "door", "%sDoor" % color.capitalize(),
 					Vector2((origin + Vector2i(column, 8)) * TILE), {"color_name": color, "size_tiles": Vector2i(1, 3)})
@@ -470,12 +474,12 @@ func _build(level: Dictionary) -> Error:
 			for y in 2:
 				for x in 3:
 					floor_cells[origin + Vector2i(left + x, ROOM_TILES.y + y)] = true
-			route.append(_leg(cell, [Vector2(360, 196), Vector2(360, 244), Vector2(360, 260)]))
+			route.append(_leg(cell, [Vector2(1440, 784), Vector2(1440, 976), Vector2(1440, 1040)]))
 		else:
 			var column: int = -1 if mirrored else ROOM_TILES.x
 			for y in range(5, 8):
 				floor_cells[origin + Vector2i(column, y)] = true
-			route.append(_leg(cell, [Vector2(384, 104), Vector2(424, 104)]))
+			route.append(_leg(cell, [Vector2(1536, 416), Vector2(1696, 416)]))
 
 	# Tiles: floor where asked, wall everywhere else.
 	for cell: Vector2i in solid_cells:
@@ -492,11 +496,11 @@ func _build(level: Dictionary) -> Error:
 	walls.call("retile")
 
 	var start: Vector2i = _grid_cell(0)
-	_instance(level_root, world, "diamond", "Diamond", _world(start, Vector2(22, 108)), {})
-	var player: Node2D = _instance(level_root, world, "player", "Player", _world(start, Vector2(40, 108)), {})
+	_instance(level_root, world, "diamond", "Diamond", _world(start, Vector2(88, 432)), {})
+	var player: Node2D = _instance(level_root, world, "player", "Player", _world(start, Vector2(160, 432)), {})
 
 	var spawn := Marker2D.new()
-	spawn.position = _world(start, Vector2(24, 186))
+	spawn.position = _world(start, Vector2(96, 744))
 	_add(level_root, level_root, spawn, "InspectorSpawn")
 
 	var camera := Camera2D.new()

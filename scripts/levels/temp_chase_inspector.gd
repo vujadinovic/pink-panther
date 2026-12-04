@@ -10,8 +10,10 @@ extends Inspector
 
 const WORLD_MASK: int = 1
 ## The inspector's body circle is this far above his feet.
-const BODY_OFFSET := Vector2(0.0, -3.0)
-const BODY_RADIUS: float = 5.0
+const BODY_OFFSET := Vector2(0.0, -12.0)
+const BODY_RADIUS: float = 20.0
+## A waypoint closer than this counts as reached (px).
+const WAYPOINT_REACHED: float = 12.0
 ## Seconds between path updates.
 const REPATH_TIME: float = 0.15
 
@@ -77,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		_repath_left -= delta
 		if _repath_left <= 0.0 or _path.is_empty():
 			_repath(body, goal)
-		while _path.size() > 1 and body.distance_to(_path[0]) < 3.0:
+		while _path.size() > 1 and body.distance_to(_path[0]) < WAYPOINT_REACHED:
 			_path.remove_at(0)
 		if not _path.is_empty():
 			waypoint = _path[0]
