@@ -4,11 +4,11 @@ extends Control
 ## Click a button or press 1-5. Esc in a level comes back here.
 
 const LEVELS: Array[Dictionary] = [
-	{"path": "res://scenes/levels/level_1_clock.tscn", "label": "Clock: follow behind the cone"},
-	{"path": "res://scenes/levels/level_2_shadows.tscn", "label": "Shadows: hop from wall to wall"},
-	{"path": "res://scenes/levels/level_3_flip.tscn", "label": "Flip: the theft changes the rules"},
-	{"path": "res://scenes/levels/level_4_two_routes.tscn", "label": "Two routes: fast or safe"},
-	{"path": "res://scenes/levels/level_5_caught.tscn", "label": "Caught: the inspector arrives"},
+	{"path": "res://scenes/levels/level_1_clock.tscn", "label": "Clockwork: twin cameras and crossfire"},
+	{"path": "res://scenes/levels/level_2_shadows.tscn", "label": "Shadows: hide, hop, outrun the beams"},
+	{"path": "res://scenes/levels/level_3_flip.tscn", "label": "Flip: calm, then all hell breaks loose"},
+	{"path": "res://scenes/levels/level_4_two_routes.tscn", "label": "Two routes: pick your poison, six times"},
+	{"path": "res://scenes/levels/level_5_caught.tscn", "label": "Caught: hunted from room two to the end"},
 ]
 ## Physical keys, so the number row also works on AZERTY.
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]

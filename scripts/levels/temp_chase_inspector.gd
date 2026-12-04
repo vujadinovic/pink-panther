@@ -1,6 +1,6 @@
 class_name TempChaseInspector
 extends Inspector
-## TEMPORARY CHASE, FOR LEVEL 5 ONLY. Delete this (and temp_chase_inspector.tscn)
+## TEMPORARY CHASE FOR THE LEVEL PROTOTYPES. Delete this (and temp_chase_inspector.tscn)
 ## when area C's inspector AI exists.
 ##
 ## It reuses the inspector stub (looks, catch area -> Events.player_caught,
@@ -23,6 +23,8 @@ var _floor: TileMapLayer
 var _path := PackedVector2Array()
 var _delay_left: float = 0.0
 var _repath_left: float = 0.0
+## Counts down to a grid rebuild after a door opens. Negative = nothing to do.
+var _rebuild_left: float = -1.0
 
 
 ## Build the walk grid. Call after adding the inspector to the level, and after
@@ -30,6 +32,16 @@ var _repath_left: float = 0.0
 func setup(floor_layer: TileMapLayer) -> void:
 	_floor = floor_layer
 	_delay_left = start_delay
+	_build_grid()
+	Events.door_opened.connect(_on_door_opened)
+
+
+func _on_door_opened(_color: StringName) -> void:
+	_rebuild_left = 0.1
+
+
+func _build_grid() -> void:
+	var floor_layer: TileMapLayer = _floor
 	_grid = AStarGrid2D.new()
 	_grid.region = floor_layer.get_used_rect()
 	_grid.cell_size = Vector2(floor_layer.tile_set.tile_size)
@@ -47,6 +59,11 @@ func setup(floor_layer: TileMapLayer) -> void:
 
 func _physics_process(delta: float) -> void:
 	velocity = Vector2.ZERO
+	if _rebuild_left >= 0.0:
+		_rebuild_left -= delta
+		if _rebuild_left < 0.0:
+			_build_grid()
+			_path.clear()
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if _grid == null or player == null or GameState.is_game_over:
 		return
