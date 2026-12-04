@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/inspector/inspector.tscn" id="1_inspector"]
+[ext_resource type="Script" path="res://scripts/levels/temp_chase_inspector.gd" id="2_chase"]
+
+[node name="TempChaseInspector" instance=ExtResource("1_inspector")]
+script = ExtResource("2_chase")
+base_speed = 64.0
+speed_per_alarm_level = 5.0
