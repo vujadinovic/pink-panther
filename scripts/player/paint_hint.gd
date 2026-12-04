@@ -40,12 +40,12 @@ func _on_paint_changed(_amount: int) -> void:
 func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	if _no_paint_left > 0.0:
-		var alpha: float = minf(_no_paint_left / 0.3, 1.0)
+		var warn_alpha: float = minf(_no_paint_left / 0.3, 1.0)
 		var since: float = show_time - _no_paint_left
 		var shake: float = sin(since * 60.0) * 4.0 if since < 0.4 else 0.0
 		var at := Vector2(-80.0 + shake, 0.0)
-		draw_string_outline(font, at, "NO PAINT", HORIZONTAL_ALIGNMENT_CENTER, 160.0, FONT_SIZE, 8, Color(0, 0, 0, alpha))
-		draw_string(font, at, "NO PAINT", HORIZONTAL_ALIGNMENT_CENTER, 160.0, FONT_SIZE, Color(1.0, 0.45, 0.5, alpha))
+		draw_string_outline(font, at, "NO PAINT", HORIZONTAL_ALIGNMENT_CENTER, 160.0, FONT_SIZE, 8, Color(0, 0, 0, warn_alpha))
+		draw_string(font, at, "NO PAINT", HORIZONTAL_ALIGNMENT_CENTER, 160.0, FONT_SIZE, Color(1.0, 0.45, 0.5, warn_alpha))
 		return
 	if _show_left <= 0.0:
 		return
