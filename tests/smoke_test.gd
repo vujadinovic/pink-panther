@@ -24,7 +24,8 @@ func _ready() -> void:
 func _run() -> void:
 	await _test_boot()
 	await _test_characters()
-	# Later phases add: _test_map(), _test_match(), _test_objectives(),
+	await _test_map()
+	# Later phases add: _test_match(), _test_objectives(),
 	# _test_abilities(), _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
@@ -99,3 +100,50 @@ func _test_characters() -> void:
 	_check(panther.position.x < 1280.0 and panther.position.x > 1200.0, "wall did not stop the Panther: x=%.0f" % panther.position.x)
 	room.queue_free()
 	await _frames(2)
+
+
+## The world position of the center of a map cell.
+func _cell_center(x: int, y: int) -> Vector2:
+	return (Vector2(x, y) + Vector2(0.5, 0.5)) * Map.TILE
+
+
+func _test_map() -> void:
+	var map := (load("res://scenes/world/map.tscn") as PackedScene).instantiate() as Map
+	add_child(map)
+	await _frames(2)
+	_check(map.get_exit_ids() == [0, 1, 2, 3], "exit ids: %s" % str(map.get_exit_ids()))
+	_check(map.get_doors().size() == 23, "expected 23 doors, got %d" % map.get_doors().size())
+	var panther_spawn: Vector2 = map.get_spawn_position(Roles.PANTHER)
+	var clouseau_spawn: Vector2 = map.get_spawn_position(Roles.CLOUSEAU)
+	_check(panther_spawn.y < 10.0 * Map.TILE, "Panther spawn is not in the top rooms")
+	_check(clouseau_spawn.y > 17.0 * Map.TILE, "Clouseau spawn is not in the bottom rooms")
+	_check(absf(panther_spawn.x - clouseau_spawn.x) < Map.TILE, "the spawns are not opposite each other")
+	_check(map.get_diamond().global_position.x > 101.0 * Map.TILE, "the diamond is not in the vault")
+	_check(map.get_walls().get_cell_source_id(Vector2i(0, 0)) != -1, "no wall at (0, 0)")
+	var door: Door = null
+	for candidate: Door in map.get_doors():
+		if candidate.global_position == Vector2(7, 12) * Map.TILE:
+			door = candidate
+	_check(door != null, "no door at cells x 7-8, y 10-11")
+	if door != null:
+		await _walk_through_door(map, door)
+	map.queue_free()
+	await _frames(2)
+
+
+func _walk_through_door(map: Map, door: Door) -> void:
+	var panther := (load("res://scenes/characters/panther.tscn") as PackedScene).instantiate() as Panther
+	panther.position = _cell_center(8, 7)
+	map.get_characters_root().add_child(panther)
+	var input: ScriptedInput = _scripted(panther)
+	await _frames(2)
+	_check(not door.is_open, "the door is open with nobody near")
+	input.move = Vector2.DOWN
+	await _frames(40)
+	_check(door.is_open, "the door did not open")
+	_check(panther.position.y > 10.0 * Map.TILE, "the Panther did not enter the door: y=%.0f" % panther.position.y)
+	await _frames(60)
+	input.move = Vector2.ZERO
+	await _frames(ceili(door.close_delay * Engine.physics_ticks_per_second) + 20)
+	_check(not door.is_open, "the door did not close")
+	panther.queue_free()

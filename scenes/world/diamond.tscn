@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/diamond.gd" id="1_diamond"]
+[ext_resource type="Script" path="res://scripts/world/drop_shadow.gd" id="2_shadow"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 40.0
+
+[node name="Diamond" type="Node2D"]
+script = ExtResource("1_diamond")
+
+[node name="Shadow" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("2_shadow")
+radii = Vector2(36, 12)
+
+[node name="PickupArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea"]
+position = Vector2(0, -16)
+shape = SubResource("CircleShape2D_pickup")
