@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/level_hud.gd" id="1_hud"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_small"]
+font_size = 32
+outline_size = 12
+outline_color = Color(0, 0, 0, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_banner"]
+font_size = 40
+font_color = Color(1, 0.86, 0.4, 1)
+outline_size = 16
+outline_color = Color(0, 0, 0, 1)
+
+[node name="LevelHud" type="CanvasLayer"]
+layer = 11
+script = ExtResource("1_hud")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 704.0
+offset_top = 8.0
+offset_right = 1904.0
+offset_bottom = 56.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 2
+
+[node name="Objective" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 504.0
+offset_top = 52.0
+offset_right = 1904.0
+offset_bottom = 100.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 2
+
+[node name="Banner" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 704.0
+offset_right = 1920.0
+offset_bottom = 768.0
+label_settings = SubResource("LabelSettings_banner")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Threat" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 1104.0
+offset_top = 1024.0
+offset_right = 1904.0
+offset_bottom = 1072.0
+label_settings = SubResource("LabelSettings_banner")
+horizontal_alignment = 2
+vertical_alignment = 1

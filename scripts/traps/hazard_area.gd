@@ -4,7 +4,8 @@ extends Area2D
 ##
 ## Put it inside a trap scene, give it a CollisionShape2D, and switch `active`
 ## from the trap script. While active, every physics frame it checks the
-## overlapping player and, if player.is_hittable(), emits Events.player_hit.
+## overlapping player and, if player.is_hittable(), emits Events.player_hit and
+## then Events.player_detected (one detection).
 ## Checking every frame (not only on body_entered) means a player who rolls INTO
 ## a beam with i-frames still gets hit if they stay in it after the i-frames end.
 ## The player's post-hit grace time stops it from hitting every frame.
@@ -35,4 +36,6 @@ func _physics_process(_delta: float) -> void:
 	for body: Node2D in get_overlapping_bodies():
 		if body.is_in_group("player") and body.has_method("is_hittable") and body.call("is_hittable"):
 			Events.player_hit.emit(body.global_position, source)
+			# One hit = one detection (the hit grace time stops repeats).
+			Events.player_detected.emit(source, body.global_position)
 			hit_player.emit(body)

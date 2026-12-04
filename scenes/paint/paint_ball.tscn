@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/paint/paint_ball.gd" id="1_ball"]
+
+[node name="PaintBall" type="Node2D"]
+script = ExtResource("1_ball")

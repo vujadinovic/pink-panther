@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/inspector/inspector.tscn" id="5_inspector"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
 [ext_resource type="Script" path="res://scripts/world/game_camera.gd" id="7_camera"]
+[ext_resource type="PackedScene" path="res://scenes/world/interactables/extra_life_pickup.tscn" id="8_life"]
 
 [node name="TestLevel" type="Node2D" unique_id=1862352713]
 
@@ -25,25 +26,28 @@ script = ExtResource("2_walls")
 floor_layer = NodePath("../../Floor")
 
 [node name="RedDoor" parent="World" unique_id=1131427792 instance=ExtResource("3_door")]
-position = Vector2(416, 208)
+position = Vector2(1664, 832)
 
 [node name="LaserSweep" parent="World" unique_id=167127964 instance=ExtResource("4_laser")]
-position = Vector2(290, 264)
-length = 320.0
+position = Vector2(1160, 1056)
+length = 1280.0
 
 [node name="LaserGate" parent="World" unique_id=980194728 instance=ExtResource("4_laser")]
-position = Vector2(376, 210)
-length = 200.0
+position = Vector2(1504, 840)
+length = 800.0
 angle_degrees = 90.0
 on_time = 0.8
 off_time = 1.6
 phase_offset = 1.0
 
 [node name="Inspector" parent="World" unique_id=1554502846 instance=ExtResource("5_inspector")]
-position = Vector2(560, 360)
+position = Vector2(2240, 1440)
+
+[node name="ExtraLife" parent="World" unique_id=402917735 instance=ExtResource("8_life")]
+position = Vector2(288, 1000)
 
 [node name="Player" parent="World" unique_id=677336058 instance=ExtResource("6_player")]
-position = Vector2(136, 296)
+position = Vector2(544, 1184)
 
 [node name="Camera" type="Camera2D" parent="." unique_id=855237548 node_paths=PackedStringArray("target", "bounds_layer")]
 position_smoothing_enabled = true

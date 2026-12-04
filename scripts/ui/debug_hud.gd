@@ -1,14 +1,20 @@
 extends CanvasLayer
-## Minimal debug HUD (owned by area D): alarm level, keys, diamond, hidden state,
-## win/lose message. It only reads GameState and listens to Events.
+## Minimal debug HUD (owned by area D): detections (eye meter + text), keys,
+## diamond, hidden state, win/lose message. It only reads GameState and listens
+## to Events.
 
 @onready var _status: Label = %Status
 @onready var _message: Label = %Message
+@onready var _time: Label = %Time
 
 
 func _ready() -> void:
 	Events.alarm_changed.connect(_refresh.unbind(1))
 	Events.lockdown_started.connect(_refresh)
+	Events.paint_changed.connect(_refresh.unbind(1))
+	Events.gem_collected.connect(_refresh)
+	Events.player_blended.connect(_refresh)
+	Events.player_unblended.connect(_refresh)
 	Events.key_collected.connect(_refresh.unbind(1))
 	Events.diamond_stolen.connect(_refresh)
 	Events.player_hidden.connect(_refresh.unbind(1))
@@ -22,15 +28,13 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	var meter: String = ""
-	for i in GameState.MAX_ALARM:
-		meter += "#" if i < GameState.alarm_level else "-"
 	var keys: String = "none"
 	if not GameState.collected_keys.is_empty():
 		keys = " ".join(PackedStringArray(GameState.collected_keys))
 	var lines: PackedStringArray = [
-		"ALARM [%s] %d/%d%s" % [meter, GameState.alarm_level, GameState.MAX_ALARM,
-			"  LOCKDOWN!" if GameState.is_lockdown else ""],
+		"DETECTED %d/%d%s" % [GameState.detections, GameState.MAX_DETECTIONS,
+			"  LOCKDOWN: EVERYONE HUNTS YOU" if GameState.is_lockdown else ""],
+		"PAINT %d   GEMS %d" % [GameState.paint, GameState.gems],
 		"KEYS: %s" % keys,
 		"DIAMOND: %s" % ("yes" if GameState.has_diamond else "no"),
 	]
@@ -46,9 +50,18 @@ func _on_game_reset() -> void:
 	_refresh()
 
 
+func _process(_delta: float) -> void:
+	var seconds: int = floori(GameState.level_time)
+	_time.text = "%d:%02d" % [floori(GameState.level_time / 60.0), seconds % 60]
+
+
 func _on_game_won() -> void:
-	_message.text = "ESCAPED WITH THE DIAMOND!\nPress R to restart"
+	var stats: Dictionary = GameState.get_level_stats()
+	# TODO(D): 1-3 stars from time, detections and gems (level_finished).
+	_message.text = "ESCAPED WITH THE DIAMOND!\n%.0f s, %d detections, %d gems\nPress R to restart" % [
+		stats["time"], stats["detections"], stats["gems"]]
 
 
 func _on_game_lost(reason: StringName) -> void:
-	_message.text = "%s!\nPress R to restart" % String(reason).to_upper()
+	var text: String = String(reason).to_upper()
+	_message.text = "%s!\nPress R to restart" % text

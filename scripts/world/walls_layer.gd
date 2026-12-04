@@ -7,7 +7,8 @@ extends TileMapLayer
 ##  - WALL_FACE (light front face) if the cell below is floor,
 ##  - WALL_TOP  (dark top) otherwise,
 ## and gives floor tiles directly under a wall a shadow variant.
-## It runs automatically when the game starts. In the editor, use the
+## Everything here works in tile cells, so it does not depend on the tile size
+## (64 x 64 px). It runs automatically when the game starts. In the editor, use the
 ## "Retile walls" button in the Inspector, then save the scene.
 
 const SOURCE_ID: int = 0

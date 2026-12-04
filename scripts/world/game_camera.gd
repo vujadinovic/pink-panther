@@ -7,10 +7,10 @@ extends Camera2D
 @export var target: Node2D
 ## If set, the camera limits are fitted to this layer's used tiles.
 @export var bounds_layer: TileMapLayer
-## Screen shake strength on Events.player_hit (px).
-@export var hit_shake: float = 3.0
+## Screen shake strength on Events.player_hit (px). 12 = 3/16 of a tile.
+@export var hit_shake: float = 12.0
 ## How fast the shake fades (px/s).
-@export var shake_decay: float = 14.0
+@export var shake_decay: float = 56.0
 
 var _shake: float = 0.0
 
