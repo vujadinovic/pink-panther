@@ -7,7 +7,8 @@ Read this whole file before you change anything.
 
 Top-down heist with Enter the Gungeon's 3/4 perspective and feel.
 
-- **Player:** a pink, panther-like blob thief (no copyrighted likeness).
+- **Player:** Pink Panther, a pink cartoon-panther thief. He sneaks around the map (Spy vs Spy style
+  cat-and-mouse sneaking, seen from an Enter the Gungeon 3/4 view). He has real pixel-art sprites (see below).
 - **Inspector** (a "Clouseau"-like NPC: grey/beige shape with a hat) chases the player in real time.
   If he touches the player, it is game over.
 - There are no bullets. The player dodges **lasers**, **sweeping security cameras** and **laser turrets**
@@ -24,8 +25,8 @@ Top-down heist with Enter the Gungeon's 3/4 perspective and feel.
 - Renderer: **GL Compatibility** (runs on weak GPUs and allows a web export).
 - Pixel setup: 16x16 tiles. Internal resolution **480x270**, stretch mode `viewport`, **integer** scaling,
   nearest filtering, 2D transform snapping. The default window is 1440x810 (3x).
-- **Placeholder art only:** draw everything with `_draw()` and simple shapes in flat colors. No external
-  assets. Walls use two shades of one color: dark top, lighter front face.
+- **Art:** everything is placeholder `_draw()` shapes in flat colors, **except the player**, who uses
+  sprites in `assets/player/` (see "Player art"). Walls use two shades of one color: dark top, lighter front face.
 - **One big world:** the whole level is ONE TileMapLayer world. Walls separate the rooms. There is no
   scene switching per room, and the camera follows the player.
 - **Y-sorting:** everything that stands in the world goes under the `World` node (it has `y_sort_enabled`).
@@ -106,6 +107,21 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
   `has_diamond`, `is_player_hidden`, `are_cameras_disabled`, `is_game_over`, `has_key(color)`.
 - Methods: `raise_alarm(amount)`, `reset()`, and `restart_level()` (reset + reload scene; bound to **R**).
 - Do not set its variables from other areas. Emit the matching fact signal instead.
+
+## Player art (`scripts/player/player_visual.gd`, area A)
+
+- Sprites: `assets/player/{idle,walk_a,walk_b}/<dir>.png`, 32x32, 8 directions
+  (`east, south_east, south, south_west, west, north_west, north, north_east`), high top-down view.
+  `idle` is used when standing; `walk_a` and `walk_b` alternate while walking (the step swaps on the
+  sign of the player's walk wobble).
+- `PlayerVisual` builds a `Sprite2D` child at runtime (the scene is unchanged). It picks the sprite from
+  `look_dir`. Feet are on the node origin. `sprite_scale` (default 0.5) makes the 32 px frames tile-sized.
+- Public API is unchanged from the old blob: `look_dir`, `wobble`, `invulnerable`, `flash()`. Hit flash and
+  roll i-frame lightening use a small shader; blink and roll squash still work through `modulate` / `scale`
+  on the Visual node.
+- The source sprites came from the team's generated "Make me a pink panther" exports (Idle, Walking
+  silently, second walk state). The frames are static rotations, with no per-direction walk cycles yet.
+- Not run-tested yet when added (Godot was not available): run the verify commands after `--import`.
 
 ## Player contract (`scenes/player/player.tscn`, class `Player`)
 
@@ -189,6 +205,8 @@ The player and the inspector do not collide with each other. Catching is an Area
 - Use static typing (`var speed: float = 10.0`, `-> void`). Tuning values are `@export` with a
   `##` doc comment.
 - Commit the `*.uid` and `*.import` files that Godot generates. `.godot/` is ignored.
+- **Keep this file up to date:** when you change something that affects the game, its structure, an
+  interface, or the "what exists" list below, update CLAUDE.md in the same commit.
 - Line endings: LF everywhere (enforced by `.gitattributes`). Use tabs in GDScript, as Godot does.
 - Mark unfinished parts with `# TODO(A|B|C|D): ...`.
 
@@ -219,7 +237,7 @@ The player and the inspector do not collide with each other. Catching is an Area
 
 ## What exists and what is still a stub
 
-- **Done:** project setup, autoloads, player movement and roll, test level (rooms A and B open, vault
+- **Done:** project setup, autoloads, player movement and roll, Pink Panther sprites (8 directions, idle + 2 walk frames), test level (rooms A and B open, vault
   C behind the red door), pulsing laser template, HazardArea, red door stub, inspector stub
   (interface only), debug HUD, smoke test.
 - **TODO A:** keys, diamond, exit zone, hide spot scenes and enter/exit animation, locked-door feedback.

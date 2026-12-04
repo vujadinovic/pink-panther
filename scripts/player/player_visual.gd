@@ -1,42 +1,86 @@
 @tool
 class_name PlayerVisual
 extends Node2D
-## Placeholder art for the thief: a pink blob with ears and a tail.
-## Origin = feet, so scaling this node squashes the blob onto the ground.
+## Pink Panther sprite (8 directions, idle + two alternating walk frames).
+## Origin = feet, so scaling this node squashes the sprite onto the ground.
+## Same public API as the old placeholder blob: look_dir, wobble, invulnerable, flash().
 
-@export var body_color: Color = Color("ff6fb5"):
-	set(value):
-		body_color = value
-		queue_redraw()
-@export var outline_color: Color = Color("7a2453"):
-	set(value):
-		outline_color = value
-		queue_redraw()
-@export var body_size: Vector2 = Vector2(12.0, 11.0):
-	set(value):
-		body_size = value
-		queue_redraw()
+const DIRS: Array[String] = [
+	"east", "south_east", "south", "south_west", "west", "north_west", "north", "north_east",
+]
+const SHEETS: Array[String] = ["idle", "walk_a", "walk_b"]
+const FRAME_SIZE: int = 32
+## Lowest opaque pixel row of the source frames (feet), so the feet land on the origin.
+const FEET_ROW: int = 31
 
-## Direction the eyes look at (set by the player every frame).
+const FLASH_SHADER: String = """
+shader_type canvas_item;
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+uniform float lighten : hint_range(0.0, 1.0) = 0.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	c.rgb = mix(c.rgb, vec3(1.0), max(flash, lighten * 0.3));
+	COLOR = c;
+}
+"""
+
+## Sprite scale. Source frames are 32x32; tiles are 16x16, so 0.5 keeps him tile-sized.
+@export var sprite_scale: float = 0.5:
+	set(value):
+		sprite_scale = value
+		_apply_scale()
+
+## Direction the panther looks at (set by the player every frame).
 var look_dir: Vector2 = Vector2.DOWN:
 	set(value):
 		if look_dir != value:
 			look_dir = value
-			queue_redraw()
-## Walking wobble, roughly -0.1 .. 0.1.
+			_update_frame()
+## Walking wobble from the player (sine). Its sign swaps the walk frames, near 0 = idle.
 var wobble: float = 0.0:
 	set(value):
-		if wobble != value:
-			wobble = value
-			queue_redraw()
+		wobble = value
+		_update_walk_state()
 ## Lighter body while roll i-frames are active (handy for tuning).
 var invulnerable: bool = false:
 	set(value):
 		if invulnerable != value:
 			invulnerable = value
-			queue_redraw()
+			_material.set_shader_parameter("lighten", 1.0 if value else 0.0)
 
-var _flash: float = 0.0
+var _textures: Dictionary = {}  # "sheet/dir" -> Texture2D
+var _sprite: Sprite2D
+var _material: ShaderMaterial
+var _walking: bool = false
+var _step: int = 0  # 0 = walk_a, 1 = walk_b
+var _idle_time: float = 0.0
+
+
+func _ready() -> void:
+	for sheet: String in SHEETS:
+		for dir: String in DIRS:
+			_textures["%s/%s" % [sheet, dir]] = load("res://assets/player/%s/%s.png" % [sheet, dir])
+	var shader := Shader.new()
+	shader.code = FLASH_SHADER
+	_material = ShaderMaterial.new()
+	_material.shader = shader
+	_sprite = Sprite2D.new()
+	_sprite.name = "Sprite"
+	_sprite.centered = false
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.material = _material
+	add_child(_sprite)
+	_apply_scale()
+	_update_frame()
+
+
+func _process(delta: float) -> void:
+	# Wobble crosses zero twice per cycle; only fall back to idle after a short pause.
+	if _walking and absf(wobble) < 0.004:
+		_idle_time += delta
+		if _idle_time > 0.1:
+			_walking = false
+			_update_frame()
 
 
 ## Flash white (hit feedback).
@@ -46,45 +90,30 @@ func flash(duration: float = 0.12) -> void:
 
 
 func _set_flash(value: float) -> void:
-	_flash = value
-	queue_redraw()
+	_material.set_shader_parameter("flash", value)
 
 
-func _draw() -> void:
-	var size: Vector2 = Vector2(body_size.x * (1.0 - wobble * 0.5), body_size.y * (1.0 + wobble))
-	var radii: Vector2 = size * 0.5
-	var center: Vector2 = Vector2(0.0, -radii.y)
+func _update_walk_state() -> void:
+	if absf(wobble) >= 0.004:
+		_idle_time = 0.0
+		var step: int = 0 if wobble > 0.0 else 1
+		if not _walking or step != _step:
+			_walking = true
+			_step = step
+			_update_frame()
 
-	var body: Color = body_color.lerp(Color.WHITE, 0.3) if invulnerable else body_color
-	var outline: Color = outline_color
-	if _flash > 0.0:
-		body = body.lerp(Color.WHITE, _flash)
-		outline = outline.lerp(Color.WHITE, _flash)
 
-	# Tail, on the side opposite to where we look.
-	var tail_side: float = -signf(look_dir.x) if absf(look_dir.x) > 0.1 else 1.0
-	var tail := PackedVector2Array([
-		center + Vector2(tail_side * (radii.x - 1.0), 2.0),
-		center + Vector2(tail_side * (radii.x + 3.0), 1.0),
-		center + Vector2(tail_side * (radii.x + 4.0), -3.0),
-		center + Vector2(tail_side * (radii.x + 2.0), -6.0),
-	])
-	draw_polyline(tail, outline, 1.0)
+func _update_frame() -> void:
+	if _sprite == null:
+		return
+	var sheet: String = SHEETS[1 + _step] if _walking else SHEETS[0]
+	# 8 sectors of 45 degrees, 0 = east, clockwise on screen (y points down).
+	var idx: int = posmod(roundi(look_dir.angle() / (PI / 4.0)), 8)
+	_sprite.texture = _textures["%s/%s" % [sheet, DIRS[idx]]]
 
-	# Ears.
-	for side: float in [-1.0, 1.0]:
-		var ear: Vector2 = center + Vector2(side * radii.x * 0.55, -radii.y + 0.5)
-		draw_colored_polygon(DrawUtil.ellipse(ear, Vector2(2.0, 2.5), 8), outline)
 
-	# Body with a 1 px outline.
-	draw_colored_polygon(DrawUtil.ellipse(center, radii + Vector2.ONE), outline)
-	draw_colored_polygon(DrawUtil.ellipse(center, radii), body)
-
-	# Eyes (hidden when walking away from the camera).
-	if look_dir.y > -0.6:
-		var shift: Vector2 = Vector2(roundf(look_dir.x * 2.0), roundf(maxf(look_dir.y, 0.0)))
-		for side: float in [-1.0, 1.0]:
-			var eye: Vector2 = center + Vector2(side * 2.5 - 1.0, -2.0) + shift
-			draw_rect(Rect2(eye, Vector2(2.0, 3.0)), Color.WHITE)
-			var pupil: Vector2 = eye + Vector2(0.5 + look_dir.x * 0.5, 1.0 + look_dir.y * 0.5)
-			draw_rect(Rect2(pupil.round(), Vector2(1.0, 2.0)), Color("1b1020"))
+func _apply_scale() -> void:
+	if _sprite == null:
+		return
+	_sprite.scale = Vector2(sprite_scale, sprite_scale)
+	_sprite.position = Vector2(-FRAME_SIZE * 0.5, -(FEET_ROW + 1)) * sprite_scale
