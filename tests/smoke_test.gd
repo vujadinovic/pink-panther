@@ -29,7 +29,7 @@ func _run() -> void:
 	await _test_objectives()
 	await _test_abilities()
 	await _test_fog()
-	# Later phases add:, _test_fog(), _test_network_hooks()
+	await _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
 		get_tree().quit(0)
@@ -344,4 +344,95 @@ func _test_fog() -> void:
 	await _frames(3)
 	_check(panther.visible and clouseau.visible, "a character is hidden after the end")
 	_check(not mask.visible, "the fog stays after the end")
+	await _end_match(match_node)
+
+
+## Only the hooks NET-1 / NET-2 build on; no networking.
+func _test_network_hooks() -> void:
+	await _test_authority_hooks()
+	await _test_character_hooks()
+
+
+func _test_authority_hooks() -> void:
+	var match_node: Match = await _start_match({"exit_mode": MatchTypes.ExitMode.RANDOM, "rng_seed": 7})
+	var before: Dictionary = MatchState.get_snapshot()
+	await _take_diamond(match_node)
+	var active: int = MatchState.active_exit_id
+	_check(int(MatchState.get_snapshot(Roles.CLOUSEAU)["active_exit_id"]) == -1, "the snapshot leaks the exit to Clouseau")
+	_check(int(MatchState.get_snapshot(Roles.PANTHER)["active_exit_id"]) == active, "the Panther snapshot lacks the exit")
+	var after: Dictionary = MatchState.get_snapshot()
+
+	var forwarded: Array[StringName] = []
+	var holders: Array[StringName] = []
+	var on_forward: Callable = func(method: StringName, _args: Array) -> void: forwarded.append(method)
+	var on_holder: Callable = func(holder: StringName) -> void: holders.append(holder)
+	MatchState.request_forwarded.connect(on_forward)
+	MatchState.is_authority = false
+	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 5.0, {"speed_mult": 0.5})
+	_check(forwarded == [&"request_effect"], "the request was not forwarded: %s" % str(forwarded))
+	_check(not MatchState.has_effect(Roles.CLOUSEAU, &"slow"), "a non-authority peer stored the effect")
+	MatchState.report_catch()
+	_check(MatchState.is_playing(), "a non-authority peer judged a catch")
+	MatchState.apply_snapshot(before)
+	MatchState.diamond_holder_changed.connect(on_holder)
+	MatchState.apply_snapshot(after)
+	_check(MatchState.diamond_holder == Roles.PANTHER, "apply_snapshot did not set the holder")
+	_check(holders == [Roles.PANTHER], "diamond_holder_changed: %s" % str(holders))
+	MatchState.is_authority = true
+	MatchState.request_forwarded.disconnect(on_forward)
+	MatchState.diamond_holder_changed.disconnect(on_holder)
+
+	MatchState.handle_forwarded_request(&"request_effect", [Roles.CLOUSEAU, &"slow", 5.0, {"speed_mult": 0.5}])
+	_check(MatchState.has_effect(Roles.CLOUSEAU, &"slow"), "the forwarded request was not applied")
+	MatchState.handle_forwarded_request(&"reset", [])
+	_check(MatchState.diamond_holder == Roles.PANTHER, "a request outside the whitelist ran")
+	await _end_match(match_node)
+
+
+func _test_character_hooks() -> void:
+	var match_node := (load("res://scenes/match/match.tscn") as PackedScene).instantiate() as Match
+	match_node.countdown_time = 0.0
+	var spawned: Array[Character] = []
+	match_node.character_spawned.connect(func(character: Character) -> void: spawned.append(character))
+	add_child(match_node)
+	await _frames(3)
+	_check(spawned.size() == 2, "character_spawned fired %d times" % spawned.size())
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var slots: AbilitySlots = panther.get_abilities()
+
+	var changed: Array[CharacterInput] = []
+	panther.input_changed.connect(func(new_input: CharacterInput) -> void: changed.append(new_input))
+	panther.set_input(CharacterInput.new())
+	var before: Vector2 = panther.position
+	Input.action_press("p1_move_right")
+	await _frames(15)
+	Input.action_release("p1_move_right")
+	_check(changed.size() == 1, "input_changed was not emitted")
+	_check(panther.position.distance_to(before) < 1.0, "a character with a plain input moves on keys")
+
+	var routed: Array[int] = []
+	panther.ability_router = func(_character: Character, slot: int) -> bool:
+		routed.append(slot)
+		return true
+	_check(panther.request_ability(0) and routed == [0], "the ability router was not used")
+	_check(slots.get_cooldown_left(0) == 0.0 and not panther.is_forced_moving(), "a routed request ran the ability")
+	panther.ability_router = Callable()
+
+	slots.play_remote(0)
+	await _frames(2)
+	_check(slots.get_cooldown_left(0) == 0.0 and not panther.is_forced_moving(), "play_remote ran the ability")
+	var activated: Array = []
+	slots.ability_activated.connect(func(slot: int, id: StringName) -> void: activated.append([slot, id]))
+	_check(panther.request_ability(0), "the dash did not activate")
+	_check(activated == [[0, &"dash"]], "ability_activated: %s" % str(activated))
+
+	var objects: Array[String] = []
+	slots.world_object_spawned.connect(
+			func(_slot: int, path: String, _at: Vector2, _data: Dictionary) -> void: objects.append(path))
+	var root: Node = match_node.get_map().get_ability_objects_root()
+	var object: Node2D = slots.get_ability(0).spawn_world_object("res://scenes/world/diamond.tscn", Vector2(512, 512))
+	_check(object != null and object.get_parent() == root, "spawn_world_object did not add the node")
+	_check(objects.size() == 1, "world_object_spawned was not emitted")
+	if object != null:
+		object.queue_free()
 	await _end_match(match_node)
