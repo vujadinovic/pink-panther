@@ -10,8 +10,8 @@ extends Node2D
 ## It is a floor decal: the origin is the CENTER OF THE TOP EDGE of the zone, so
 ## that Y-sorting draws the player on top of it.
 
-## Size of the zone on the floor (px). It extends down from the origin.
-@export var size: Vector2 = Vector2(32.0, 32.0):
+## Size of the zone on the floor (px). It extends down from the origin. 128 = 2 tiles.
+@export var size: Vector2 = Vector2(128.0, 128.0):
 	set(value):
 		size = value
 		_update_shape()
@@ -90,11 +90,11 @@ func _update_shape() -> void:
 func _update_labels() -> void:
 	if not is_node_ready():
 		return
-	_label.position = Vector2(-30.0, size.y * 0.5 - 7.0)
-	_label.size = Vector2(60.0, 14.0)
+	_label.position = Vector2(-120.0, size.y * 0.5 - 28.0)
+	_label.size = Vector2(240.0, 56.0)
 	_hint.text = locked_hint
-	_hint.position = Vector2(-70.0, -18.0) + hint_offset
-	_hint.size = Vector2(140.0, 14.0)
+	_hint.position = Vector2(-280.0, -72.0) + hint_offset
+	_hint.size = Vector2(560.0, 56.0)
 
 
 func _draw() -> void:
@@ -103,5 +103,11 @@ func _draw() -> void:
 	var color: Color = open_color if open else closed_color
 	var pulse: float = 0.12 * (sin(_clock * 5.0) + 1.0) if open else 0.0
 	draw_rect(rect, Color(color, 0.22 + pulse))
-	draw_rect(rect.grow(-0.5), color, false, 1.0)
-	draw_rect(rect.grow(-3.5), Color(color, 0.5), false, 1.0)
+	draw_rect(rect.grow(-2.0), color, false, 4.0)
+	draw_rect(rect.grow(-14.0), Color(color, 0.5), false, 4.0)
+	# Arrow chevrons on the floor, pointing out.
+	var mid: Vector2 = rect.get_center()
+	for i in 2:
+		var tip := mid + Vector2(10.0 + i * 20.0, 0.0)
+		draw_polyline(PackedVector2Array([tip + Vector2(-12.0, -14.0), tip, tip + Vector2(-12.0, 14.0)]),
+			Color(color, 0.45), 4.0)

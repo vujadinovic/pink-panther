@@ -3,13 +3,13 @@
 [ext_resource type="Script" path="res://scripts/world/interactables/diamond.gd" id="1_diamond"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pedestal"]
-radius = 5.0
+radius = 20.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
-radius = 8.0
+radius = 32.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_prompt"]
-radius = 18.0
+radius = 72.0
 
 [node name="Diamond" type="Node2D"]
 script = ExtResource("1_diamond")
@@ -18,7 +18,7 @@ script = ExtResource("1_diamond")
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Pedestal"]
-position = Vector2(0, -3)
+position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_pedestal")
 
 [node name="InteractZone" type="Area2D" parent="."]
@@ -27,7 +27,7 @@ collision_mask = 0
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
-position = Vector2(0, -3)
+position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_interact")
 
 [node name="PromptArea" type="Area2D" parent="."]
@@ -36,7 +36,7 @@ collision_mask = 2
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PromptArea"]
-position = Vector2(0, -3)
+position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_prompt")
 
 [node name="Overlay" type="Node2D" parent="."]

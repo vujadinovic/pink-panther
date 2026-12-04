@@ -71,52 +71,70 @@ func _on_prompt_area_changed(body: Node2D, entered: bool) -> void:
 
 
 func _draw() -> void:
-	# Pedestal: shadow, front, top plate.
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 0.0), Vector2(9.0, 3.5), 14), Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(-6.0, -9.0, 12.0, 9.0), pedestal_color.darkened(0.25))
-	draw_rect(Rect2(-6.0, -9.0, 3.0, 9.0), pedestal_color.darkened(0.1))
-	draw_rect(Rect2(-7.0, -2.0, 14.0, 2.0), pedestal_color.darkened(0.45))
-	draw_rect(Rect2(-7.0, -12.0, 14.0, 3.0), pedestal_color)
-	draw_rect(Rect2(-7.0, -12.0, 14.0, 1.0), pedestal_color.lightened(0.35))
+	var outline: Color = pedestal_color.darkened(0.7)
+	# Pedestal: shadow, outline, front with a lit left edge, base, top plate.
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 0.0), Vector2(36.0, 14.0), 18), Color(0, 0, 0, 0.35))
+	draw_rect(Rect2(-30.0, -50.0, 60.0, 50.0), outline)
+	draw_rect(Rect2(-24.0, -36.0, 48.0, 36.0), pedestal_color.darkened(0.25))
+	draw_rect(Rect2(-24.0, -36.0, 12.0, 36.0), pedestal_color.darkened(0.1))
+	draw_rect(Rect2(16.0, -36.0, 8.0, 36.0), pedestal_color.darkened(0.4))
+	draw_rect(Rect2(-12.0, -28.0, 24.0, 18.0), pedestal_color.darkened(0.35))
+	draw_rect(Rect2(-28.0, -8.0, 56.0, 8.0), pedestal_color.darkened(0.45))
+	draw_rect(Rect2(-28.0, -48.0, 56.0, 12.0), pedestal_color)
+	draw_rect(Rect2(-28.0, -48.0, 56.0, 4.0), pedestal_color.lightened(0.35))
 	# Red velvet cushion.
-	draw_rect(Rect2(-4.0, -13.0, 8.0, 2.0), Color("8e2440"))
+	draw_rect(Rect2(-16.0, -52.0, 32.0, 8.0), Color("8e2440"))
+	draw_rect(Rect2(-16.0, -52.0, 32.0, 2.0), Color("c2456a"))
 
 
 ## Diamond, prompt and flash: drawn on the Overlay child (high z_index).
 func _draw_overlay() -> void:
 	if not is_taken:
-		var bob: float = roundf(sin(_clock * 3.0) * 1.5)
-		var c := Vector2(0.0, -18.0 + bob)
+		var bob: float = roundf(sin(_clock * 3.0) * 6.0)
+		var c := Vector2(0.0, -72.0 + bob)
 		var gem := PackedVector2Array([
-			c + Vector2(-5.0, -1.0), c + Vector2(-2.5, -4.0), c + Vector2(2.5, -4.0),
-			c + Vector2(5.0, -1.0), c + Vector2(0.0, 5.0),
+			c + Vector2(-20.0, -4.0), c + Vector2(-10.0, -16.0), c + Vector2(10.0, -16.0),
+			c + Vector2(20.0, -4.0), c + Vector2(0.0, 20.0),
 		])
-		_overlay.draw_colored_polygon(DrawUtil.ellipse(c, Vector2(9.0, 9.0), 16), Color(diamond_color, 0.16))
+		var dark: Color = diamond_color.darkened(0.3)
+		_overlay.draw_colored_polygon(DrawUtil.ellipse(c, Vector2(36.0, 36.0), 24), Color(diamond_color, 0.16))
+		var rim := PackedVector2Array(gem)
+		rim.append(gem[0])
+		_overlay.draw_polyline(rim, diamond_color.darkened(0.6), 5.0)
 		_overlay.draw_colored_polygon(gem, diamond_color)
-		_overlay.draw_line(c + Vector2(-5.0, -1.0), c + Vector2(5.0, -1.0), diamond_color.darkened(0.3), 1.0)
-		_overlay.draw_rect(Rect2(c + Vector2(-2.0, -3.0), Vector2(2.0, 2.0)), Color.WHITE)
+		# Facets: a darker right side and a lighter crown.
+		_overlay.draw_colored_polygon(PackedVector2Array([
+			c + Vector2(4.0, -4.0), c + Vector2(20.0, -4.0), c + Vector2(0.0, 20.0),
+		]), dark)
+		_overlay.draw_colored_polygon(PackedVector2Array([
+			c + Vector2(-10.0, -16.0), c + Vector2(10.0, -16.0), c + Vector2(6.0, -4.0), c + Vector2(-6.0, -4.0),
+		]), diamond_color.lightened(0.35))
+		_overlay.draw_line(c + Vector2(-20.0, -4.0), c + Vector2(20.0, -4.0), dark, 2.0)
+		_overlay.draw_line(c + Vector2(-6.0, -4.0), c + Vector2(0.0, 20.0), dark, 2.0)
+		_overlay.draw_rect(Rect2(c + Vector2(-8.0, -12.0), Vector2(6.0, 6.0)), Color.WHITE)
 		if is_prompt_visible():
-			_draw_prompt(Vector2(0.0, -34.0))
+			_draw_prompt(Vector2(0.0, -136.0))
 	elif _flash_time < flash_duration:
 		var t: float = _flash_time / flash_duration
-		var c := Vector2(0.0, -18.0)
+		var c := Vector2(0.0, -72.0)
 		var fade: float = 1.0 - t
-		_overlay.draw_colored_polygon(DrawUtil.ellipse(c, Vector2.ONE * (6.0 + 26.0 * t), 20),
+		_overlay.draw_colored_polygon(DrawUtil.ellipse(c, Vector2.ONE * (24.0 + 104.0 * t), 28),
 			Color(1.0, 1.0, 1.0, 0.7 * fade * fade))
 		for i in 8:
 			var ray: Vector2 = Vector2.from_angle(TAU * float(i) / 8.0 + 0.3)
-			var start: Vector2 = c + ray * (6.0 + 22.0 * t)
-			_overlay.draw_line(start, start + ray * 7.0 * fade, Color(diamond_color, fade), 1.0)
-			_overlay.draw_rect(Rect2(c + ray.rotated(0.4) * (4.0 + 34.0 * t), Vector2(2.0, 2.0)),
+			var start: Vector2 = c + ray * (24.0 + 88.0 * t)
+			_overlay.draw_line(start, start + ray * 28.0 * fade, Color(diamond_color, fade), 4.0)
+			_overlay.draw_rect(Rect2(c + ray.rotated(0.4) * (16.0 + 136.0 * t), Vector2(8.0, 8.0)),
 				Color(1.0, 1.0, 1.0, fade))
 
 
-## A small key cap with a pixel "E".
+## A key cap with a pixel "E".
 func _draw_prompt(center: Vector2) -> void:
-	_overlay.draw_rect(Rect2(center + Vector2(-6.0, -6.0), Vector2(12.0, 12.0)), Color("1b1020"))
-	_overlay.draw_rect(Rect2(center + Vector2(-5.0, -5.0), Vector2(10.0, 10.0)), Color("f4f1e8"))
+	_overlay.draw_rect(Rect2(center + Vector2(-24.0, -24.0), Vector2(48.0, 48.0)), Color("1b1020"))
+	_overlay.draw_rect(Rect2(center + Vector2(-20.0, -20.0), Vector2(40.0, 40.0)), Color("f4f1e8"))
+	_overlay.draw_rect(Rect2(center + Vector2(-20.0, 14.0), Vector2(40.0, 6.0)), Color("c9c3b4"))
 	var ink := Color("1b1020")
-	_overlay.draw_rect(Rect2(center + Vector2(-2.0, -3.0), Vector2(1.0, 7.0)), ink)
-	_overlay.draw_rect(Rect2(center + Vector2(-2.0, -3.0), Vector2(5.0, 1.0)), ink)
-	_overlay.draw_rect(Rect2(center + Vector2(-2.0, 0.0), Vector2(4.0, 1.0)), ink)
-	_overlay.draw_rect(Rect2(center + Vector2(-2.0, 3.0), Vector2(5.0, 1.0)), ink)
+	_overlay.draw_rect(Rect2(center + Vector2(-8.0, -12.0), Vector2(4.0, 24.0)), ink)
+	_overlay.draw_rect(Rect2(center + Vector2(-8.0, -12.0), Vector2(18.0, 4.0)), ink)
+	_overlay.draw_rect(Rect2(center + Vector2(-8.0, -2.0), Vector2(14.0, 4.0)), ink)
+	_overlay.draw_rect(Rect2(center + Vector2(-8.0, 8.0), Vector2(18.0, 4.0)), ink)
