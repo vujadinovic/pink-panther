@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/panther/paint_puddle.gd" id="1_puddle"]
+
+[node name="PaintPuddle" type="Node2D"]
+script = ExtResource("1_puddle")
