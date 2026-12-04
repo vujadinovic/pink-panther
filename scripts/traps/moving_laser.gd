@@ -5,8 +5,8 @@ extends LaserTrap
 ## applies; the node moves from where it is placed to placed + travel and back.
 ## Don't let the emitter's path go through walls.
 
-## Offset of the far end of the path.
-@export var travel: Vector2 = Vector2(100.0, 0.0):
+## Offset of the far end of the path (px). 400 = 6.25 tiles.
+@export var travel: Vector2 = Vector2(400.0, 0.0):
 	set(value):
 		travel = value
 		queue_redraw()
@@ -46,4 +46,4 @@ func _offset_at(time: float) -> Vector2:
 func _draw() -> void:
 	super()
 	if Engine.is_editor_hint():
-		draw_line(Vector2.ZERO, travel, Color(1, 1, 1, 0.5), 1.0)
+		draw_line(Vector2.ZERO, travel, Color(1, 1, 1, 0.5), 3.0)

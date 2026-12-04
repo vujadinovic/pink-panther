@@ -25,12 +25,16 @@ enum Mode { FULL_ROTATION, PING_PONG }
 
 const WORLD_MASK: int = 1
 ## The player's hitbox center, relative to the node origin at the feet.
-const PLAYER_CENTER := Vector2(0.0, -3.0)
+const PLAYER_CENTER := Vector2(0.0, -12.0)
 ## The cone is a floor decal: this child sits far "north", so Y-sorting draws it
 ## before (under) every character, wall and prop of the same y-sorted parent.
-const FLOOR_SORT_OFFSET: float = 4096.0
+const FLOOR_SORT_OFFSET: float = 16384.0
 ## Neighbouring rays whose lengths differ by more than this get refined (px).
-const EDGE_THRESHOLD: float = 6.0
+const EDGE_THRESHOLD: float = 24.0
+## The lens sits this far outside the pillar (px).
+const LENS_GAP: float = 4.0
+## The coarse "player is near" circle reaches this far past the cone (px).
+const HAZARD_MARGIN: float = 32.0
 const EDGE_ITERATIONS: int = 6
 
 @export_group("Motion")
@@ -66,8 +70,8 @@ const EDGE_ITERATIONS: int = 6
 	set(value):
 		cone_angle = value
 		_refresh()
-## How far the camera sees, measured from the pillar edge.
-@export_range(16.0, 480.0, 1.0, "suffix:px") var cone_range: float = 150.0:
+## How far the camera sees, measured from the pillar edge (px). 600 = ~9.4 tiles.
+@export_range(64.0, 1920.0, 1.0, "suffix:px") var cone_range: float = 600.0:
 	set(value):
 		cone_range = value
 		_update_hazard_shape()
@@ -90,15 +94,15 @@ const EDGE_ITERATIONS: int = 6
 		_refresh()
 
 @export_group("Pillar")
-## Radius of the pillar (also its collision, on the world layer).
-@export_range(4.0, 32.0, 1.0, "suffix:px") var pillar_radius: float = 11.0:
+## Radius of the pillar (also its collision, on the world layer), in px.
+@export_range(16.0, 128.0, 1.0, "suffix:px") var pillar_radius: float = 44.0:
 	set(value):
 		pillar_radius = value
 		_update_pillar_shape()
 		_update_hazard_shape()
 		_refresh()
 ## Height of the pillar (visual only).
-@export_range(8.0, 48.0, 1.0, "suffix:px") var pillar_height: float = 20.0:
+@export_range(32.0, 192.0, 1.0, "suffix:px") var pillar_height: float = 80.0:
 	set(value):
 		pillar_height = value
 		_refresh()
@@ -288,7 +292,7 @@ func _on_cameras_disabled() -> void:
 # --- Cone geometry ----------------------------------------------------------
 
 func _eye_offset() -> Vector2:
-	return Vector2.from_angle(deg_to_rad(_angle)) * (pillar_radius + 1.0)
+	return Vector2.from_angle(deg_to_rad(_angle)) * (pillar_radius + LENS_GAP)
 
 
 func _update_cone() -> void:
@@ -373,7 +377,7 @@ func _update_hazard_shape() -> void:
 	var circle := _hazard_shape.shape as CircleShape2D
 	if circle != null:
 		# Only a coarse "player is near" area; can_see() decides what counts.
-		circle.radius = pillar_radius + cone_range + 8.0
+		circle.radius = pillar_radius + cone_range + HAZARD_MARGIN
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -412,7 +416,7 @@ func _draw_cone() -> void:
 	RenderingServer.canvas_item_add_triangle_array(
 		_cone.get_canvas_item(), indices, shifted, PackedColorArray([color]))
 	shifted.append(shifted[0])
-	_cone.draw_polyline(shifted, Color(color, minf(color.a * 2.5, 0.9)), 1.0)
+	_cone.draw_polyline(shifted, Color(color, minf(color.a * 2.5, 0.9)), 3.0)
 
 
 func _draw() -> void:
@@ -420,7 +424,7 @@ func _draw() -> void:
 	var behind: bool = direction.y < -0.25
 	if mode == Mode.PING_PONG and Engine.is_editor_hint():
 		for end: float in [sweep_from, sweep_to]:
-			draw_line(Vector2.ZERO, Vector2.from_angle(deg_to_rad(end)) * 40.0, Color(1, 1, 1, 0.4), 1.0)
+			draw_line(Vector2.ZERO, Vector2.from_angle(deg_to_rad(end)) * 160.0, Color(1, 1, 1, 0.4), 3.0)
 	if behind:
 		_draw_camera_head(direction)
 	_draw_pillar()
@@ -432,27 +436,42 @@ func _draw_pillar() -> void:
 	var radii := Vector2(pillar_radius, pillar_radius * 0.65)
 	var top := Vector2(0.0, -pillar_height)
 	# Floor footprint (this is the collision), then the lit front, then the cap.
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 2.0), radii + Vector2(3.0, 3.0), 20), Color(0, 0, 0, 0.35))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, Vector2(pillar_radius, pillar_radius), 20),
+	var outline: Color = pillar_color.darkened(0.7)
+	var edge := Vector2(3.0, 3.0)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 8.0), radii + Vector2(12.0, 12.0), 28), Color(0, 0, 0, 0.35))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, Vector2(pillar_radius, pillar_radius), 28),
 		pillar_color.darkened(0.45))
+	# Outline of the column (base ellipse + body), then the column itself.
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, radii + edge, 28), outline)
+	draw_rect(Rect2(-radii.x - edge.x, -pillar_height, (radii.x + edge.x) * 2.0, pillar_height), outline)
 	draw_rect(Rect2(-radii.x, -pillar_height, radii.x * 2.0, pillar_height), pillar_color)
-	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, radii, 20), pillar_color)
-	draw_rect(Rect2(-radii.x + 2.0, -pillar_height, 3.0, pillar_height), pillar_color.lightened(0.18))
-	draw_rect(Rect2(radii.x - 4.0, -pillar_height, 4.0, pillar_height), pillar_color.darkened(0.2))
-	draw_colored_polygon(DrawUtil.ellipse(top, radii, 20), pillar_color.darkened(0.4))
-	draw_colored_polygon(DrawUtil.ellipse(top, radii - Vector2(2.0, 2.0), 20), pillar_color.darkened(0.2))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, radii, 28), pillar_color)
+	# Light from the left, shade on the right, a base band.
+	draw_rect(Rect2(-radii.x + 8.0, -pillar_height, 12.0, pillar_height), pillar_color.lightened(0.18))
+	draw_rect(Rect2(-radii.x + 12.0, -pillar_height, 3.0, pillar_height), pillar_color.lightened(0.32))
+	draw_rect(Rect2(radii.x - 16.0, -pillar_height, 16.0, pillar_height), pillar_color.darkened(0.2))
+	draw_rect(Rect2(-radii.x, -14.0, radii.x * 2.0, 6.0), pillar_color.darkened(0.3))
+	# Cap.
+	draw_colored_polygon(DrawUtil.ellipse(top, radii + edge, 28), outline)
+	draw_colored_polygon(DrawUtil.ellipse(top, radii, 28), pillar_color.darkened(0.4))
+	draw_colored_polygon(DrawUtil.ellipse(top, radii - Vector2(8.0, 8.0), 28), pillar_color.darkened(0.2))
 
 
 func _draw_camera_head(direction: Vector2) -> void:
-	var mount := Vector2(direction.x * pillar_radius, direction.y * pillar_radius * 0.65 - pillar_height + 4.0)
+	var mount := Vector2(direction.x * pillar_radius, direction.y * pillar_radius * 0.65 - pillar_height + 16.0)
 	var forward := Vector2(direction.x, direction.y * 0.65)
 	# A thick line with a dark outline: stays visible from every angle.
-	draw_line(mount - forward, mount + forward * 9.0, Color("221c33"), 8.0)
-	draw_line(mount, mount + forward * 8.0, camera_color, 6.0)
-	draw_rect(Rect2(mount - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), camera_color.darkened(0.3))
+	draw_line(mount - forward * 4.0, mount + forward * 36.0, Color("221c33"), 32.0)
+	draw_line(mount, mount + forward * 32.0, camera_color, 24.0)
+	draw_line(mount + Vector2(0.0, -6.0), mount + forward * 32.0 + Vector2(0.0, -6.0), camera_color.lightened(0.3), 6.0)
+	draw_line(mount + Vector2(0.0, 7.0), mount + forward * 32.0 + Vector2(0.0, 7.0), camera_color.darkened(0.25), 6.0)
+	draw_rect(Rect2(mount - Vector2(8.0, 8.0), Vector2(16.0, 16.0)), camera_color.darkened(0.3))
 	var lens: Color = Color(0.25, 0.25, 0.3)
 	if enabled:
 		lens = Color(_current_cone_color(), 1.0)
 		if _cooldown_left > 0.0 and fmod(_clock * 8.0, 2.0) < 1.0:
 			lens = Color.WHITE
-	draw_rect(Rect2(mount + forward * 8.5 - Vector2(1.5, 1.5), Vector2(3.0, 3.0)), lens)
+	var lens_center: Vector2 = mount + forward * 34.0
+	draw_colored_polygon(DrawUtil.ellipse(lens_center, Vector2(9.0, 9.0), 14), Color("221c33"))
+	draw_colored_polygon(DrawUtil.ellipse(lens_center, Vector2(6.0, 6.0), 14), lens)
+	draw_rect(Rect2(lens_center + Vector2(-3.0, -3.0), Vector2(3.0, 3.0)), Color(1, 1, 1, 0.8))

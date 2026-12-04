@@ -4,8 +4,10 @@ extends Node2D
 ## HazardArea and frees itself on a hit or at the end of its flight.
 ## Created in code by the turret; its position is the point ON THE FLOOR.
 
-const RADIUS: float = 3.0
-const HEIGHT: float = 5.0
+## Hitbox radius on the floor (px).
+const RADIUS: float = 12.0
+## How high above the floor the pulse is drawn (px).
+const HEIGHT: float = 20.0
 
 var _turret: LaserTurret
 var _direction: Vector2 = Vector2.RIGHT
@@ -43,10 +45,12 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	var color: Color = _turret.pulse_color
-	draw_circle(Vector2.ZERO, 2.0, Color(color, 0.3))
-	draw_circle(Vector2(0.0, -HEIGHT), RADIUS + 2.0, Color(color, 0.35))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, Vector2(9.0, 4.0), 10), Color(color, 0.3))
+	draw_circle(Vector2(0.0, -HEIGHT), RADIUS + 8.0, Color(color, 0.18))
+	draw_circle(Vector2(0.0, -HEIGHT), RADIUS + 4.0, Color(color, 0.35))
 	draw_circle(Vector2(0.0, -HEIGHT), RADIUS, color)
-	draw_circle(Vector2(0.0, -HEIGHT), 1.5, Color.WHITE)
+	draw_circle(Vector2(0.0, -HEIGHT), RADIUS * 0.55, color.lightened(0.5))
+	draw_circle(Vector2(-3.0, -HEIGHT - 3.0), 3.0, Color.WHITE)
 
 
 func _on_hit_player(_player: Node2D) -> void:

@@ -17,10 +17,11 @@ signal volley_fired
 enum Pattern { RING, AIMED }
 
 const WORLD_MASK: int = 1
-const PLAYER_CENTER := Vector2(0.0, -3.0)
-## Pulses appear this far from the origin, outside the turret's own collision.
-const MUZZLE: float = 10.0
-const BODY_RADIUS: float = 7.0
+const PLAYER_CENTER := Vector2(0.0, -12.0)
+## Pulses appear this far from the origin, outside the turret's own collision (px).
+const MUZZLE: float = 40.0
+## Radius of the solid base (px).
+const BODY_RADIUS: float = 28.0
 
 @export_group("Pattern")
 @export var pattern: Pattern = Pattern.RING
@@ -32,13 +33,14 @@ const BODY_RADIUS: float = 7.0
 @export_range(-180.0, 180.0, 0.5, "suffix:deg") var rotation_step: float = 13.0
 ## AIMED: angle between neighbouring pulses of the fan.
 @export_range(0.0, 90.0, 1.0, "suffix:deg") var fan_spread: float = 18.0
-## AIMED: only shoots at a player closer than this.
-@export_range(16.0, 480.0, 1.0, "suffix:px") var trigger_range: float = 110.0
+## AIMED: only shoots at a player closer than this (px). 440 = ~7 tiles.
+@export_range(64.0, 1920.0, 1.0, "suffix:px") var trigger_range: float = 440.0
 
 @export_group("Pulses")
-@export_range(20.0, 300.0, 1.0, "suffix:px/s") var pulse_speed: float = 70.0
-## A pulse fades out this far from the turret.
-@export_range(16.0, 480.0, 1.0, "suffix:px") var pulse_range: float = 130.0
+## Pulse speed (px/s). 280 = 4.4 tiles per second.
+@export_range(80.0, 1200.0, 1.0, "suffix:px/s") var pulse_speed: float = 280.0
+## A pulse fades out this far from the turret (px). 520 = ~8 tiles.
+@export_range(64.0, 1920.0, 1.0, "suffix:px") var pulse_range: float = 520.0
 
 @export_group("Timing")
 @export_range(0.1, 10.0, 0.01, "suffix:s") var fire_interval: float = 1.3
@@ -174,13 +176,25 @@ func _travel_distance(direction: Vector2) -> float:
 # --- Drawing ----------------------------------------------------------------
 
 func _draw() -> void:
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 1.0), Vector2(10.0, 5.0), 14), Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(-7.0, -8.0, 14.0, 8.0), body_color.darkened(0.3))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -8.0), Vector2(7.0, 4.0), 14), body_color)
+	var outline: Color = body_color.darkened(0.65)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, 4.0), Vector2(40.0, 20.0), 20), Color(0, 0, 0, 0.35))
+	# Body: outlined drum with a lit left side and a shaded right side.
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, Vector2(31.0, 19.0), 20), outline)
+	draw_rect(Rect2(-31.0, -32.0, 62.0, 32.0), outline)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2.ZERO, Vector2(28.0, 16.0), 20), body_color.darkened(0.3))
+	draw_rect(Rect2(-28.0, -32.0, 56.0, 32.0), body_color.darkened(0.3))
+	draw_rect(Rect2(-24.0, -32.0, 8.0, 32.0), body_color.darkened(0.1))
+	draw_rect(Rect2(16.0, -32.0, 8.0, 32.0), body_color.darkened(0.45))
+	draw_rect(Rect2(-28.0, -12.0, 56.0, 3.0), body_color.darkened(0.5))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -32.0), Vector2(31.0, 19.0), 20), outline)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -32.0), Vector2(28.0, 16.0), 20), body_color)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(-8.0, -38.0), Vector2(10.0, 4.0), 12), body_color.lightened(0.2))
 	var warning: bool = false
 	if not Engine.is_editor_hint() and enabled:
 		warning = _volley_time(_next_volley) - _clock <= warning_time
 	var core: Color = pulse_color.darkened(0.55) if enabled else Color("30343f")
 	if warning and (fire_interval < 0.5 or fmod(_clock * 12.0, 2.0) < 1.0):
 		core = Color.WHITE
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -10.0), Vector2(4.0, 3.0), 12), core)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -40.0), Vector2(18.0, 13.0), 16), outline)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0.0, -40.0), Vector2(16.0, 12.0), 16), core)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(-5.0, -44.0), Vector2(5.0, 3.0), 10), core.lightened(0.4))

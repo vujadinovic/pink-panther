@@ -17,11 +17,12 @@ extends Node2D
 signal beam_changed(is_on: bool)
 
 const WORLD_MASK: int = 1
-const HIT_WIDTH: float = 2.0
+## Hitbox thickness on the floor (px).
+const HIT_WIDTH: float = 8.0
 
 @export_group("Shape")
-## Beam length in px (before wall clipping).
-@export_range(8.0, 1024.0, 1.0, "suffix:px") var length: float = 96.0:
+## Beam length in px (before wall clipping). 384 = 6 tiles.
+@export_range(32.0, 4096.0, 1.0, "suffix:px") var length: float = 384.0:
 	set(value):
 		length = value
 		_effective_length = value
@@ -36,7 +37,7 @@ const HIT_WIDTH: float = 2.0
 ## Shorten the beam where it hits a wall or closed door (world layer).
 @export var stop_at_walls: bool = true
 ## How high above the floor the beam is drawn (px, visual only).
-@export_range(0.0, 16.0, 0.5, "suffix:px") var beam_height: float = 6.0:
+@export_range(0.0, 64.0, 1.0, "suffix:px") var beam_height: float = 24.0:
 	set(value):
 		beam_height = value
 		queue_redraw()
@@ -68,7 +69,7 @@ var is_on: bool = false
 
 var _is_warning: bool = false
 var _clock: float = 0.0
-var _effective_length: float = 96.0
+var _effective_length: float = 384.0
 
 @onready var _hazard: HazardArea = $Hazard as HazardArea
 @onready var _hazard_shape: CollisionShape2D = $Hazard/CollisionShape2D
@@ -157,20 +158,28 @@ func _draw() -> void:
 			color.a = 0.6
 		var flicker: float = 0.0 if preview else sin(_clock * 50.0) * 0.5 + 0.5
 		# Faint line on the floor shows where the hitbox really is.
-		draw_line(start, end, Color(color, 0.25), 1.0)
-		draw_line(start + lift, end + lift, Color(color, 0.3 + 0.2 * flicker), 3.0)
-		draw_line(start + lift, end + lift, color.lightened(0.6), 1.0)
+		draw_line(start, end, Color(color, 0.25), HIT_WIDTH * 0.5)
+		draw_line(start + lift, end + lift, Color(color, 0.2 + 0.15 * flicker), 16.0)
+		draw_line(start + lift, end + lift, Color(color, 0.45 + 0.25 * flicker), 9.0)
+		draw_line(start + lift, end + lift, color.lightened(0.6), 3.0)
 	elif _is_warning and fmod(_clock * 14.0, 2.0) < 1.0:
-		draw_line(start + lift, end + lift, Color(beam_color, 0.45), 1.0)
+		draw_line(start + lift, end + lift, Color(beam_color, 0.45), 3.0)
 
 	_draw_emitter(start)
 	_draw_emitter(end)
 
 
 func _draw_emitter(base: Vector2) -> void:
-	var top: Vector2 = base + Vector2(-2.0, -beam_height - 2.0)
-	draw_rect(Rect2(top, Vector2(4.0, beam_height + 2.0)), emitter_color)
-	draw_rect(Rect2(top, Vector2(4.0, 1.0)), emitter_color.lightened(0.35))
+	var top: Vector2 = base + Vector2(-8.0, -beam_height - 8.0)
+	var post := Rect2(top, Vector2(16.0, beam_height + 8.0))
+	draw_colored_polygon(DrawUtil.ellipse(base, Vector2(12.0, 5.0), 12), Color(0, 0, 0, 0.35))
+	draw_rect(post.grow(2.0), emitter_color.darkened(0.55))
+	draw_rect(post, emitter_color)
+	draw_rect(Rect2(top, Vector2(4.0, post.size.y)), emitter_color.lightened(0.18))
+	draw_rect(Rect2(top + Vector2(12.0, 0.0), Vector2(4.0, post.size.y)), emitter_color.darkened(0.25))
+	draw_rect(Rect2(top, Vector2(16.0, 4.0)), emitter_color.lightened(0.35))
 	var lit: bool = is_on or _is_warning or Engine.is_editor_hint()
 	var lens: Color = beam_color if lit else beam_color.darkened(0.6)
-	draw_rect(Rect2(base + Vector2(-1.0, -beam_height - 1.0), Vector2(2.0, 2.0)), lens)
+	draw_rect(Rect2(base + Vector2(-5.0, -beam_height - 5.0), Vector2(10.0, 10.0)), lens.darkened(0.3))
+	draw_rect(Rect2(base + Vector2(-4.0, -beam_height - 4.0), Vector2(8.0, 8.0)), lens)
+	draw_rect(Rect2(base + Vector2(-3.0, -beam_height - 3.0), Vector2(3.0, 3.0)), lens.lightened(0.6))
