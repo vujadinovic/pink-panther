@@ -1,5 +1,6 @@
 extends Node
-## Global signal bus (autoload "Events").
+## Global signal bus (autoload "Events"). FROZEN shared file: see CLAUDE.md
+## "Shared autoloads are frozen". New signals go through a note there first.
 ##
 ## Systems never call into each other's code across feature areas. They emit a
 ## signal here, and whoever cares connects to it. See CLAUDE.md "Signal contract".
@@ -17,8 +18,9 @@ extends Node
 
 # --- Player ----------------------------------------------------------------
 
-## A hazard hit the player. Emit ONLY when player.is_hittable() is true.
-## GameState raises the alarm and emits player_spotted(hit_position).
+## A hazard hit the player (hit feedback: grace time, blink, shake). Emit ONLY
+## when player.is_hittable() is true. It does NOT count a detection by itself:
+## HazardArea emits player_detected right after it.
 signal player_hit(hit_position: Vector2, source: Node)
 
 ## Somebody (a security camera, a hit, ...) revealed where the player is.
@@ -40,11 +42,11 @@ signal player_reached_exit
 
 # --- Alarm (emitted by GameState) -----------------------------------------
 
-## The alarm level changed (0 .. GameState.MAX_ALARM). Same number as the
-## detections; see detections_changed.
+## DEPRECATED: use detections_changed. Still emitted with the same number.
 signal alarm_changed(new_level: int)
 
-## The alarm reached GameState.MAX_ALARM. game_lost(&"detected") follows at once.
+## DEPRECATED: emitted once when detections reach GameState.MAX_ALARM (3).
+## It means nothing for the rules: detections never lose the game.
 signal lockdown_started
 
 # --- Progression -----------------------------------------------------------
@@ -69,13 +71,58 @@ signal game_lost(reason: StringName)
 ## GameState.reset() was called (new run). Reset your local state if needed.
 signal game_reset
 
-# --- Lives (added with the 64 px / lives contract) --------------------------
+# --- Detections (core mechanics contract) ----------------------------------
 
-## Detections are lives. The count changed (0 .. GameState.max_detections).
-## Emitted by GameState together with alarm_changed. 3 = game_lost(&"detected").
-signal detections_changed(detections: int)
+## FACT: something detected the player: a camera saw them, a laser / signal hit
+## them, a guard saw them. GameState adds one detection and emits
+## player_spotted(position). Emitters must have their own cooldown, so one
+## sighting is one detection (HazardArea does this through the hit grace time).
+signal player_detected(source: Node, detected_position: Vector2)
 
-## An extra life pickup was taken (fact, area A). GameState removes one detection.
+## DERIVED (GameState): the detection count changed (0 or more, no limit).
+signal detections_changed(count: int)
+
+## FACT (area A): an extra life pickup was taken. GameState removes one detection.
 signal extra_life_collected
+
+# --- Paint -------------------------------------------------------------------
+
+## DERIVED (GameState): the shared paint amount changed.
+signal paint_changed(amount: int)
+
+## FACT (player, A): the player painted a wall pink and blended into it (hidden,
+## cannot move). A guard / Clouseau who SAW this keeps chasing them.
+signal player_blended
+## FACT (player, A): the player left the wall (any movement input).
+signal player_unblended
+
+## FACT (paint ball, A): a noise at position. Guards and Clouseau within radius
+## (px) call their own on_noise(position).
+signal noise_made(noise_position: Vector2, radius: float)
+
+## FACT (paint ball, A): a paint puddle was left on the floor. The puddle itself
+## calls slip(seconds) on a guard / Clouseau that steps on it.
+signal puddle_created(puddle_position: Vector2)
+
+## FACT (camera, B): a camera lens was painted; it is blind for a while.
+signal camera_blinded(camera: Node)
+
+# --- Clouseau and guards (area C) -------------------------------------------
+
+## Clouseau woke up (the first detection) and starts walking to the player.
+signal clouseau_activated
+## Clouseau sees the player now. Guards within their radius join the chase.
+signal clouseau_sees_player(player_position: Vector2)
+## Clouseau lost line of sight. Guards that joined the chase stop.
+signal clouseau_lost_player
+
+# --- Level end ---------------------------------------------------------------
+
+## FACT (gem pickup, A): a small optional gem was taken. GameState counts it.
+signal gem_collected
+
+## DERIVED (GameState): the level was won. stats = GameState.get_level_stats():
+## {"time", "detections", "gems", "paint", "won"}. The UI turns it into 1-3 stars.
+signal level_finished(stats: Dictionary)
 
 @warning_ignore_restore("unused_signal")

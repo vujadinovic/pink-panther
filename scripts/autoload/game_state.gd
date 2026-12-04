@@ -1,49 +1,68 @@
 extends Node
-## Global run state (autoload "GameState"). Owned by area A.
+## Global run state (autoload "GameState"). FROZEN shared file: see CLAUDE.md
+## "Shared autoloads are frozen" before you change anything here.
 ##
-## Other systems READ these variables and LISTEN to Events. They do not write them.
-## GameState listens to the "fact" signals on Events and emits the derived ones
-## (alarm_changed, detections_changed, lockdown_started, game_won, game_lost, game_reset).
+## Other systems READ these variables and LISTEN to Events. They change them only
+## through the fact signals on Events or the helpers below (add_*/remove_*/use_*).
+## GameState emits the derived signals (detections_changed, paint_changed,
+## game_won, game_lost, game_reset, level_finished, ...).
 ##
-## DETECTIONS ARE LIVES. Every hit (laser, pulse, camera) is one detection.
-## Reaching max_detections (3) = lockdown and game_lost(&"detected").
-## An extra life pickup (Events.extra_life_collected) takes one detection away.
-## `detections` and `alarm_level` are the same counter (alarm_level is the old name).
+## DETECTIONS: a count with no upper limit. A camera spotting the player, a
+## laser / signal hitting them or a guard seeing them is one detection
+## (Events.player_detected). Detections make Clouseau active and faster. They
+## NEVER lose the game by themselves: only a guard or Clouseau touching the
+## player does (Events.player_caught -> game_lost(&"caught")).
 
-## Detections that lose the run.
-const MAX_DETECTIONS: int = 3
-## Old name of MAX_DETECTIONS, kept for existing code.
-const MAX_ALARM: int = MAX_DETECTIONS
+## DEPRECATED: the old 3-level alarm. lockdown_started is still emitted (once)
+## when detections reach this, for old code. It does not end the run.
+const MAX_ALARM: int = 3
 
-## Detections that lose the run (read-only for other areas; defaults to MAX_DETECTIONS).
-@export var max_detections: int = MAX_DETECTIONS
+## Paint the player starts each run with (one shared resource for F and Q).
+@export var start_paint: int = 3
 
-## Detections so far, 0 .. max_detections. Same value as `detections`.
-var alarm_level: int = 0
-## Detections so far (the lives counter). Read-only alias of alarm_level.
-var detections: int:
-	get:
-		return alarm_level
-var is_lockdown: bool = false
+## Detections in this run (0 or more, no upper limit).
+var detections: int = 0
+## Paint the player has now.
+var paint: int = 0
+## Small optional gems collected in this run (for the star rating).
+var gems: int = 0
+## Seconds since the run started. Stops when the run ends or the tree is paused.
+var level_time: float = 0.0
 var collected_keys: Array[StringName] = []
 var has_diamond: bool = false
 var is_player_hidden: bool = false
 var are_cameras_disabled: bool = false
 var is_game_over: bool = false
+## DEPRECATED: true once detections reached MAX_ALARM. Means nothing for the rules now.
+var is_lockdown: bool = false
+
+## DEPRECATED: old name of `detections`.
+var alarm_level: int:
+	get:
+		return detections
 
 
 func _ready() -> void:
 	# Keep working while the tree is paused (pause menus, game-over screens).
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	Events.player_hit.connect(_on_player_hit)
+	paint = start_paint
+	Events.player_detected.connect(_on_player_detected)
 	Events.player_caught.connect(_on_player_caught)
 	Events.player_reached_exit.connect(_on_player_reached_exit)
 	Events.player_hidden.connect(_on_player_hidden)
 	Events.player_unhidden.connect(_on_player_unhidden)
+	Events.player_blended.connect(_on_player_hidden.bind(null))
+	Events.player_unblended.connect(_on_player_unhidden)
 	Events.key_collected.connect(_on_key_collected)
 	Events.diamond_stolen.connect(_on_diamond_stolen)
 	Events.cameras_disabled.connect(_on_cameras_disabled)
 	Events.extra_life_collected.connect(_on_extra_life_collected)
+	Events.gem_collected.connect(_on_gem_collected)
+
+
+func _process(delta: float) -> void:
+	if not is_game_over and not get_tree().paused:
+		level_time += delta
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,43 +74,83 @@ func has_key(color: StringName) -> bool:
 	return collected_keys.has(color)
 
 
-## Detections left before the run is lost.
-func lives_left() -> int:
-	return maxi(max_detections - alarm_level, 0)
+# --- Detections -------------------------------------------------------------
+
+## Add detections. Prefer emitting Events.player_detected (it also reveals the
+## position); this is for level scripts and tests.
+func add_detections(amount: int = 1) -> void:
+	_set_detections(detections + amount)
 
 
-## Add `amount` detections (clamped to max_detections). At the max: lockdown,
-## then game_lost(&"detected").
-func raise_alarm(amount: int = 1) -> void:
-	_set_detections(alarm_level + amount)
-
-
-## Take `amount` detections away (an extra life). Never below 0; does nothing
-## once the run is over.
+## Take detections away (extra life). Never below 0. Nothing after the run ends.
 func remove_detections(amount: int = 1) -> void:
 	if is_game_over:
 		return
-	_set_detections(alarm_level - amount)
+	_set_detections(detections - amount)
+
+
+## DEPRECATED: old name of add_detections().
+func raise_alarm(amount: int = 1) -> void:
+	add_detections(amount)
 
 
 func _set_detections(value: int) -> void:
-	var new_level: int = clampi(value, 0, max_detections)
-	if new_level == alarm_level:
+	var new_count: int = maxi(value, 0)
+	if new_count == detections:
 		return
-	alarm_level = new_level
-	Events.alarm_changed.emit(alarm_level)
-	Events.detections_changed.emit(alarm_level)
-	if alarm_level >= max_detections and not is_lockdown:
+	detections = new_count
+	Events.detections_changed.emit(detections)
+	Events.alarm_changed.emit(detections)
+	if detections >= MAX_ALARM and not is_lockdown:
 		is_lockdown = true
 		Events.lockdown_started.emit()
-		if not is_game_over:
-			is_game_over = true
-			Events.game_lost.emit(&"detected")
+
+
+# --- Paint ------------------------------------------------------------------
+
+## Add paint (a paint can). Emits paint_changed.
+func add_paint(amount: int = 1) -> void:
+	_set_paint(paint + amount)
+
+
+## Spend paint for a wall, a lens or a ball. Returns false (and spends nothing)
+## if there is not enough.
+func use_paint(amount: int = 1) -> bool:
+	if paint < amount or is_game_over:
+		return false
+	_set_paint(paint - amount)
+	return true
+
+
+func _set_paint(value: int) -> void:
+	var new_amount: int = maxi(value, 0)
+	if new_amount == paint:
+		return
+	paint = new_amount
+	Events.paint_changed.emit(paint)
+
+
+# --- Run --------------------------------------------------------------------
+
+## What the end-of-level rating is made from. Keys: "time" (s), "detections",
+## "gems", "paint", "won". Stars are given by the level / UI (area D), which knows
+## its par time and gem count.
+func get_level_stats() -> Dictionary:
+	return {
+		"time": level_time,
+		"detections": detections,
+		"gems": gems,
+		"paint": paint,
+		"won": has_diamond and is_game_over,
+	}
 
 
 ## Clear all run state (new attempt). Does not reload the scene.
 func reset() -> void:
-	alarm_level = 0
+	detections = 0
+	paint = start_paint
+	gems = 0
+	level_time = 0.0
 	is_lockdown = false
 	collected_keys.clear()
 	has_diamond = false
@@ -99,8 +158,9 @@ func reset() -> void:
 	are_cameras_disabled = false
 	is_game_over = false
 	Events.game_reset.emit()
-	Events.alarm_changed.emit(alarm_level)
-	Events.detections_changed.emit(alarm_level)
+	Events.detections_changed.emit(detections)
+	Events.alarm_changed.emit(detections)
+	Events.paint_changed.emit(paint)
 
 
 ## Reset the state and reload the current scene. Bound to the "restart" action (R).
@@ -109,12 +169,14 @@ func restart_level() -> void:
 	get_tree().reload_current_scene()
 
 
-func _on_player_hit(hit_position: Vector2, _source: Node) -> void:
+# --- Fact signal handlers ---------------------------------------------------
+
+func _on_player_detected(_source: Node, detected_position: Vector2) -> void:
 	if is_game_over:
 		return
-	raise_alarm(1)
-	# Every hit gives the player's position away to the inspector.
-	Events.player_spotted.emit(hit_position)
+	add_detections(1)
+	# Every detection gives the player's position away.
+	Events.player_spotted.emit(detected_position)
 
 
 func _on_player_caught() -> void:
@@ -129,6 +191,7 @@ func _on_player_reached_exit() -> void:
 		return
 	is_game_over = true
 	Events.game_won.emit()
+	Events.level_finished.emit(get_level_stats())
 
 
 func _on_player_hidden(_hide_spot: Node) -> void:
@@ -154,3 +217,8 @@ func _on_cameras_disabled() -> void:
 
 func _on_extra_life_collected() -> void:
 	remove_detections(1)
+
+
+func _on_gem_collected() -> void:
+	if not is_game_over:
+		gems += 1
