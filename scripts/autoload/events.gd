@@ -40,10 +40,11 @@ signal player_reached_exit
 
 # --- Alarm (emitted by GameState) -----------------------------------------
 
-## The alarm level changed (0 .. GameState.MAX_ALARM).
+## The alarm level changed (0 .. GameState.MAX_ALARM). Same number as the
+## detections; see detections_changed.
 signal alarm_changed(new_level: int)
 
-## The alarm reached GameState.MAX_ALARM.
+## The alarm reached GameState.MAX_ALARM. game_lost(&"detected") follows at once.
 signal lockdown_started
 
 # --- Progression -----------------------------------------------------------
@@ -67,5 +68,14 @@ signal game_lost(reason: StringName)
 
 ## GameState.reset() was called (new run). Reset your local state if needed.
 signal game_reset
+
+# --- Lives (added with the 64 px / lives contract) --------------------------
+
+## Detections are lives. The count changed (0 .. GameState.max_detections).
+## Emitted by GameState together with alarm_changed. 3 = game_lost(&"detected").
+signal detections_changed(detections: int)
+
+## An extra life pickup was taken (fact, area A). GameState removes one detection.
+signal extra_life_collected
 
 @warning_ignore_restore("unused_signal")
