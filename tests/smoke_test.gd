@@ -72,8 +72,9 @@ func _run() -> void:
 	await _frames(3)
 	_check(GameState.alarm_level == 2, "second hit raises alarm to 2 (got %d)" % GameState.alarm_level)
 	_check(GameState.detections == 2 and not GameState.is_game_over, "2 detections: still playing")
+	_check(inspector.is_active, "the first detection woke Clouseau up")
 
-	# Inspector speed tiers: 0, 1, 2 detections.
+	# Clouseau's speed grows with detections.
 	var speed_2: float = inspector.current_speed()
 
 	# Extra life: walk over the pickup -> one detection less.
@@ -89,7 +90,48 @@ func _run() -> void:
 	var speed_0: float = inspector.current_speed()
 	Events.extra_life_collected.emit()
 	_check(GameState.detections == 0, "detections never go below 0 (got %d)" % GameState.detections)
-	_check(speed_0 < speed_1 and speed_1 < speed_2, "inspector is faster at each detection tier (%.0f, %.0f, %.0f)" % [speed_0, speed_1, speed_2])
+	_check(speed_0 < speed_1 and speed_1 < speed_2, "inspector is faster with each detection (%.0f, %.0f, %.0f)" % [speed_0, speed_1, speed_2])
+	GameState.add_detections(100)
+	_check(is_equal_approx(inspector.current_speed(), inspector.max_speed), "and capped at max_speed")
+	_check(not GameState.is_game_over, "100 detections still do not lose the game")
+	GameState.remove_detections(100)
+
+	# Core mechanics contract: groups, methods, paint, gems, timer.
+	_check(not get_tree().get_nodes_in_group("clouseau").is_empty(), "Clouseau is in group clouseau")
+	for method: String in ["on_noise", "slip"]:
+		_check(inspector.has_method(method), "Clouseau has %s()" % method)
+	var guard := (load("res://scenes/guards/guard.tscn") as PackedScene).instantiate() as Guard
+	main.get_node("Level/World").add_child(guard)
+	guard.global_position = player.global_position + Vector2(0.0, 1200.0)
+	await _frames(2)
+	_check(guard.is_in_group("guards") and guard.has_method("on_noise") and guard.has_method("slip"),
+		"guard stub: group guards, on_noise(), slip()")
+	Events.noise_made.emit(guard.global_position + Vector2(64.0, 0.0), 256.0)
+	_check(guard.has_target, "noise_made in radius reaches the guard")
+	guard.slip(0.5)
+	_check(guard.is_stunned(), "slip() stuns the guard")
+	guard.queue_free()
+	_check(player.has_method("is_hidden") and player.has_method("is_invulnerable"), "player has is_hidden(), is_invulnerable()")
+	player.blend_into(player)
+	_check(player.is_hidden() and not player.is_hittable() and GameState.is_player_hidden, "blended player is hidden")
+	Input.action_press("move_left")
+	await _frames(2)
+	Input.action_release("move_left")
+	_check(not player.is_blended(), "movement input leaves the wall")
+	var paint_start: int = GameState.paint
+	_check(GameState.use_paint(1) and GameState.paint == paint_start - 1, "use_paint spends paint")
+	_check(not GameState.use_paint(1000), "use_paint refuses without enough paint")
+	GameState.add_paint(1)
+	Events.gem_collected.emit()
+	_check(GameState.gems == 1 and GameState.level_time > 0.0, "gems are counted, the level timer runs")
+	var camera := (load("res://scenes/traps/security_camera.tscn") as PackedScene).instantiate() as SecurityCamera
+	main.get_node("Level/World").add_child(camera)
+	await _frames(1)
+	camera.blind(0.1)
+	_check(camera.is_in_group("cameras") and camera.is_blind(), "camera: group cameras, blind()")
+	await _frames(12)
+	_check(not camera.is_blind(), "the camera sees again after the blind time")
+	camera.queue_free()
 
 	# Door: locked without key, opens with it.
 	player.global_position = Vector2(1728.0, 888.0)
@@ -106,17 +148,13 @@ func _run() -> void:
 	await _frames(3)
 	_check(GameState.is_game_over and _events.has("lost_caught"), "inspector touch -> game_lost(caught)")
 
-	# Three detections lose the run.
+	# Detections have no upper limit and never lose the game.
 	GameState.reset()
-	GameState.raise_alarm(2)
-	_check(not GameState.is_game_over, "2 detections do not end the run")
-	GameState.raise_alarm(5)
-	_check(GameState.detections == GameState.max_detections and GameState.is_lockdown, "detections clamp at max, lockdown")
-	_check(_events.has("lockdown"), "lockdown_started emitted")
-	_check(GameState.is_game_over and _events.has("lost_detected"), "3 detections -> game_lost(detected)")
-	Events.extra_life_collected.emit()
-	_check(GameState.detections == GameState.max_detections, "an extra life after the loss changes nothing")
+	GameState.add_detections(7)
+	_check(GameState.detections == 7 and not GameState.is_game_over, "7 detections: no limit, still playing")
+	_check(_events.has("lockdown") and not _events.has("lost_detected"), "deprecated lockdown_started still fires, no loss")
 	GameState.reset()
+	_check(GameState.detections == 0 and GameState.paint == GameState.start_paint and GameState.gems == 0, "reset clears the run")
 
 
 func _check(condition: bool, label: String) -> void:
