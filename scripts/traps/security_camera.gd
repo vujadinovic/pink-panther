@@ -16,6 +16,9 @@ extends Node2D
 ## the pillar's edge. Don't rotate or scale the node: use start_angle instead.
 ## Angles: 0 = right, 90 = down, 180 = left, 270 / -90 = up (clockwise on screen).
 
+## Contract: in group "cameras"; blind(seconds) makes it see nothing for a while
+## (a painted lens) and emits Events.camera_blinded(self).
+
 ## The camera started or stopped seeing the player (for SFX and level scripts).
 signal sight_changed(is_seeing: bool)
 ## A detection was counted (the alarm just went up). For SFX and level scripts.
@@ -135,6 +138,7 @@ var _pause_left: float = 0.0
 var _sight_time: float = 0.0
 var _cooldown_left: float = 0.0
 var _clock: float = 0.0
+var _blind_left: float = 0.0
 ## Cone outline in local coordinates: the eye first, then the ray end points.
 var _cone_points := PackedVector2Array()
 
@@ -174,6 +178,12 @@ func _physics_process(delta: float) -> void:
 	if not enabled:
 		_hazard.active = false
 		return
+	if _blind_left > 0.0:
+		_blind_left = maxf(_blind_left - delta, 0.0)
+		_stop_seeing()
+		_advance(delta)
+		_refresh()
+		return
 	_advance(delta)
 	_update_cone()
 	_update_sight(delta)
@@ -181,6 +191,19 @@ func _physics_process(delta: float) -> void:
 
 
 # --- Public API -------------------------------------------------------------
+
+## Paint on the lens: the camera sees nothing for `seconds` (it keeps turning).
+## TODO(B): a paint splat on the lens, a drip, a sound.
+func blind(seconds: float) -> void:
+	_blind_left = maxf(_blind_left, seconds)
+	_stop_seeing()
+	_refresh()
+	Events.camera_blinded.emit(self)
+
+
+## True while a painted lens keeps the camera blind.
+func is_blind() -> bool:
+	return _blind_left > 0.0
 
 ## Direction the camera looks right now, in degrees.
 func get_view_angle() -> float:
@@ -266,7 +289,7 @@ func _update_sight(delta: float) -> void:
 
 
 func _is_player_hiding(player: Node2D) -> bool:
-	return player.has_method("is_hiding") and player.call("is_hiding")
+	return player.has_method("is_hidden") and player.call("is_hidden")
 
 
 func _stop_seeing() -> void:
@@ -399,7 +422,7 @@ func _current_cone_color() -> Color:
 
 
 func _draw_cone() -> void:
-	if not enabled:
+	if not enabled or _blind_left > 0.0:
 		return
 	var points: PackedVector2Array = _preview_points() if Engine.is_editor_hint() else _cone_points
 	if points.size() < 3:

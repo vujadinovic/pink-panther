@@ -138,7 +138,7 @@ func _fire(index: int) -> void:
 	var target := Vector2.INF
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player != null and not GameState.is_game_over \
-			and not (player.has_method("is_hiding") and player.call("is_hiding")):
+			and not (player.has_method("is_hidden") and player.call("is_hidden")):
 		target = player.global_position + PLAYER_CENTER
 	var volley: Dictionary = build_volley(index, target)
 	var directions: PackedVector2Array = volley["directions"]

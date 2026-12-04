@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/traps/security_camera.gd" id="1_camera"]
 [ext_resource type="Script" path="res://scripts/traps/hazard_area.gd" id="2_hazard"]
 
-[node name="SecurityCamera" type="Node2D"]
+[node name="SecurityCamera" type="Node2D" groups=["cameras"]]
 y_sort_enabled = true
 script = ExtResource("1_camera")
 
