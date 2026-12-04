@@ -10,53 +10,80 @@ Five playable versions of level 1, to compare. Branch `levels/first-level-protot
 Click a button or press **1-5**. In a level: **Esc** = back to the select, **R** = restart.
 **F5** still runs the old test level (`main.tscn` is unchanged).
 
+## What a level is
+
+A vault (diamond, pillar camera, wall that protects the start) and **8 more rooms** walked as a snake.
+After the theft: red light, faster cameras and an inspector who hunts you. Two or three rooms have a
+colored key off the straight line; it opens that room's door (walk over the key, E at the door).
+**Three hits = lockdown = restart.** There are no checkpoints.
+
+| Level | Idea |
+|---|---|
+| 1 Clockwork | Cameras: twin clocks, spoke walls, zig-zag corridors, crossfire |
+| 2 Shadows | Walls as shelter, sweeping beams, a laser grid, aimed turrets |
+| 3 Flip | All lasers and turrets are off until the theft, then everything starts |
+| 4 Two routes | Most rooms have a short watched lane (top) and a long beam lane (bottom) |
+| 5 Caught | The gallery camera cannot be avoided; the inspector comes out of a booth right there |
+
 ## Test
 
 ```bash
-godot --headless --fixed-fps 60 res://tests/level_prototypes_test.tscn   # must end "LEVEL TEST: PASS"
+godot --headless --fixed-fps 60 res://tests/level_prototypes_test.tscn                      # all, takes a few minutes
+godot --headless --fixed-fps 60 res://tests/level_prototypes_test.tscn -- level_2_shadows   # one level
 ```
 
-It plays every level with a bot. It also prints "safe start window": how often the bot gets across
-if it starts at a random moment and walks one fixed route without stopping. Measured now:
-level 1: 78 %, level 2: 80 %, level 3 hall: 78 %, level 4 short route: 20 % (widest 1.2 s),
-level 5 vault: 76 %. These are bot numbers, not human ones.
+It must end `LEVEL TEST: PASS`. Per level, a **patient bot** (predicts every trap, rolls through light)
+has to escape, and a **careless bot** (just walks) has to lose. Measured now, theft to exit:
+
+| Level | Patient bot | Hits (3 = restart) | Careless bot loses after |
+|---|---|---|---|
+| 1 | 78 s | 1 | 8 s |
+| 2 | 69 s | 0 | 10 s |
+| 3 | 62 s | 0 | 7 s |
+| 4 | 59 s | 0 | 17 s |
+| 5 | 58 s | 2 (one is the scripted camera) | 11 s |
+
+The patient bot knows the future exactly, so its time is a floor and its hit count says only that a
+clean enough run exists. People will be slower and get hit more.
+
+## Editing the levels
+
+The levels are built from room "sections" in `tools/build_level_prototypes.gd`:
+
+```bash
+godot --headless --script res://tools/build_level_prototypes.gd
+```
+
+**It rewrites the level scenes.** Change a section there and every level that uses it changes. Once the
+team picks a level, stop using the tool and edit that scene in the editor. If you move walls or props,
+the test's route (meta `bot_route` on the level root) may need the same change.
+
+Quick difficulty knobs, in the inspector on the level root: `restart_on_lockdown`, `camera_boost`,
+`chaser_delay`, `chaser_speed`, `chaser_speed_per_alarm`; level 5 also `door_delay`.
+
+## New shared pieces
+
+- `scenes/traps/laser_turret.tscn`: slow light pulses, `RING` (also spirals) or `AIMED` fans.
+- `scenes/traps/moving_laser.tscn`: a `LaserTrap` that slides along `travel`.
+- `scenes/world/interactables/key_pickup.tscn`: walk over it, emits `Events.key_collected`.
+- Security camera, diamond, exit, display case, floor tint (see their script headers).
 
 ## Decisions taken (change them if you disagree)
 
+- The levels are no longer gentle tutorials with one threat at a time: the team asked for much harder,
+  longer and more chaotic.
 - **No shared file changed:** `project.godot`, `main.tscn`, `test_level.tscn`, `events.gd` and
-  `game_state.gd` are untouched. That is why the level select is opened with F6, not from a key in main.
-- **Exit** emits `Events.player_reached_exit`; GameState then emits `game_won` (the CLAUDE.md contract).
-- **Camera** damages through a `HazardArea`, so it emits `player_hit`, and GameState emits
-  `player_spotted`: exactly one of each per detection. Roll i-frames, post-hit grace and hiding apply.
-- **Camera fairness:** 0.3 s in view before the alarm rises (cone turns yellow -> orange -> red),
-  then a 2 s cooldown.
-- **Lockdown restarts the attempt** in levels 1-4 (no inspector there, so the alarm needs a
-  consequence). Export `restart_on_lockdown` on the level root. Off in level 5.
-- **Level 2:** the "spoke" walls stand across the line of sight. Radial walls would cast almost no shadow.
-- **Level 3:** the lasers are on 1.6 s and off only 0.12 s, so rolling is the way through.
-- **Level 4:** a wall spur joins the pillar to the north wall. Without it, walking clockwise behind the
-  cone made the "risky" route easy.
-- **Level 5:** the temporary chase uses `AStarGrid2D` on the floor tiles (no navmesh to bake).
-  `TempChaseInspector` extends the inspector stub; nothing in `inspector/` changed. It always knows
-  where the player is. The alarm sound is a beep generated in code.
-- **Ownership:** new files landed in A's `world/interactables/` (diamond, exit), B's `traps/`
-  (camera), C's `world/` (display case, floor tint), D's `ui/` and `tests/`, plus new `levels/` folders.
-- `tools/build_level_tiles.gd` holds the ASCII maps. Running it **overwrites tiles painted by hand**.
+  `game_state.gd` are untouched.
+- **Exit** emits `Events.player_reached_exit`; GameState then emits `game_won`.
+- Cameras and pulses damage only through `HazardArea`; GameState emits `player_spotted` on each hit.
+- The inspector is **temporary** (`TempChaseInspector`, grid A* on the floor tiles, always knows where
+  you are). It extends the stub; nothing in `inspector/` changed.
+- New files sit in A's `world/interactables/`, B's `traps/`, C's `world/`, D's `ui/` and `tests/`.
 
 ## What to test by hand
 
-| Level | Check |
-|---|---|
-| All | Is the cone readable on the first try? Is the wall shadow at the start obvious? Is 0.3 s of warning fair? Does E feel right next to the diamond? Exit hint without the diamond (walk there first). |
-| 1 Clock | Do you discover "follow behind the cone" without being told? Are the three cases useful, or ignored? Too easy? |
-| 2 Shadows | Can you read where the shadows are before moving? Is hopping needed, or can you just stroll over the top? Any snag on wall corners? |
-| 3 Flip | Is the change after the theft clear and exciting? Do you understand that you must roll? Do the three lasers feel fair at roll timing? Does the red light hurt readability? |
-| 4 Two routes | Do you see both routes before stealing? Is the center route tempting and possible (go south of the pillar, against the rotation; rolling helps)? Is the corridor too slow or boring? |
-| 5 Caught | Does the sighting feel scripted in a good way, or unfair? Do you see the inspector come in? Is the chase tense enough? The bot escapes even when it waits 3 s, so `chaser_speed` (64) can probably go up. |
-
-## Tuning
-
-- Camera (select it in a level): `rotation_speed`, `cone_angle`, `cone_range`, `mode`, `start_angle`,
-  `sweep_from` / `sweep_to`, `reaction_time`, `detection_cooldown`, `speed_multiplier`.
-- Level 3 root: `alert_speed_multiplier`, `spin_up_time`. Lasers: `on_time`, `off_time`, `phase_offset`.
-- Level 5 root: `door_delay`, `chaser_speed`, `chaser_speed_per_alarm`.
+- Is it hard but fair? Note the room where you die most.
+- Does a death after a minute make you retry, or quit? (If quit: add a checkpoint per row.)
+- Are the pulses and keys readable under the red light?
+- Do you understand the locked door and find the key without help?
+- Is the inspector pressure, or noise? Can he trap you during a key detour?
