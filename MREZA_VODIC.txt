@@ -1,0 +1,96 @@
+MREZA_VODIC - mrezni deo igre (NET-1 + NET-2), grana net/host-join
+
+KRATAK OPIS
+Dva racunara na istom Wi-Fi-ju igraju istu partiju. Jedan je HOST: on je istovremeno server i igrac
+(peer id 1). Drugi je KLIJENT i spaja se na IP adresu hosta, port 7777 (UDP, ENet).
+Host u meniju bira ulogu (Panther ili Clouseau), klijent dobija drugu.
+Svaki racunar sam pomera svoj lik (nema kasnjenja na tastaturi) i salje drugom poziciju, smer i
+animaciju oko 60 puta u sekundi. Tudji lik se "dovlaci" glatko (interpolacija), ne skace.
+O pravilima (dijamant, izlaz, hvatanje, tajmer, efekti sposobnosti, pobeda/poraz) odlucuje SAMO host.
+"Autoritet" = racunar cija odluka vazi; ovde je to host. Klijent salje zahteve, host odlucuje i salje
+klijentu snimak stanja ("snapshot") kad se nesto promeni i svakih 0.5 s.
+"RPC" = poziv funkcije na drugom racunaru preko mreze.
+Kasnije isti kod radi i sa serverom na internetu: menja se samo IP adresa.
+
+FAJLOVI
+scripts/autoload/net.gd            - Net: host(), join(), leave(), uloge, signali, ucitavanje partije
+                                     na oba racunara, MultiplayerSpawner za oba lika, ping.
+scripts/autoload/net_sync.gd       - NetSync: MultiplayerSynchronizer za likove, snapshot stanja host ->
+                                     klijent, zahtevi klijent -> host, sposobnosti na drugom racunaru.
+scripts/net/sync/net_interpolator.gd - glatko kretanje tudjeg lika (NetInterpolator).
+scripts/net/session/main_menu.gd + scenes/net/main_menu.tscn - meni: Local game, Host, Join, IP, port,
+                                     izbor uloge, IP adresa ovog racunara, status veze.
+scripts/net/session/net_overlay.gd - u partiji: PING u gornjem desnom uglu, na kraju Rematch / Main menu.
+tests/net1/net_test.gd + .tscn     - automatski test: pokrene host i klijenta kao dva procesa.
+
+IZMENE U TUDJIM FAJLOVIMA
+Nijedna. net.gd i net_sync.gd su vec postojali kao prazni autoloadi (vlasnici NET-1 i NET-2).
+project.godot NIJE menjan: autoloadi Net i NetSync vec postoje, pocetna scena vec pita Net.
+Zato nije napravljen poseban autoload "Network": jednostavnije je koristiti postojeci Net.
+Port je 7777 (u docs/MULTIPLAYER_PLAN.md pise 24680; menja se u meniju ili Net.DEFAULT_PORT).
+
+NOVI SIGNALI U Events
+Nema. Events i GameState vise ne postoje (stara igra je u archive/). Stanje igre je u MatchState.
+Novi signali su na Net: connected, connection_failed, disconnected(reason), session_ready,
+session_ended(reason), status_changed(text).
+
+KAKO DA POKRENEM IGRU NA DVA RACUNARA
+1. Oba racunara na istom Wi-Fi-ju, oba imaju isti kod (ista grana).
+2. Host: pokreni igru, izaberi "Host plays", klikni "Host". U meniju pise
+   "This PC's IP: 192.168.x.x" - to procitaj drugom igracu.
+3. Windows na hostu pita za firewall: dozvoli "Private networks" za Godot.
+4. Klijent: u "Host IP" upisi tu adresu, klikni "Join".
+5. Obe strane prelaze u partiju: odbrojavanje 3, 2, 1. Svaki vidi samo svoj lik i maglu oko njega.
+6. Kontrole za oba: WASD (ili strelice), Space (ili Enter) roll, I/O/P (ili , . /) sposobnosti.
+7. PING se vidi gore desno: zeleno ispod 60 ms, zuto do 150 ms, crveno preko.
+8. Na kraju: host klikne "Rematch" (nova partija na oba), ili "Main menu".
+Provera veze pre igre (na klijentu, PowerShell): ping 192.168.x.x  (adresa hosta).
+
+KAKO DA TESTIRAM NA JEDNOM RACUNARU
+Editor: Debug > Customize Run Instances > Enable Multiple Instances, 2 instance, Run.
+Prozor 1: Host. Prozor 2: Join na 127.0.0.1. Tastatura radi u prozoru koji je u fokusu.
+Automatski: godot --headless res://tests/net1/net_test.tscn  (mora da ispise NET TEST: PASS).
+Lokalna igra bez menija: godot -- local
+
+STA SAM TESTIRAO I STA NISAM
+Testirano (headless, dva procesa na 127.0.0.1): spajanje, uloge, oba lika se pojave na oba,
+svako kontrolise samo svoj, kretanje stize na drugu stranu, zahtev klijenta stize do hosta i vraca se
+u snapshotu, Clouseau-ov Magnifier preko mreze, ping, kraj partije, Rematch, odlazak klijenta
+(host pobedjuje "disconnect"). Bez gresaka u logovima. Sve verify komande i strict mode prolaze.
+NIJE testirano: dva prava racunara preko Wi-Fi-ja, firewall, ruke na tastaturi u dva prozora,
+kako izgleda meni na ekranu (pravljen je u kodu, proveren samo headless), dugacka partija,
+sposobnosti Panthera (jos ne postoje). Odlazak HOSTA usred partije je napisan, ali nije u testu.
+
+POZNATI PROBLEMI I STA RADI KAD NESTO NE RADI
+- "Could not connect": pogresna IP adresa, host nije kliknuo Host, ili firewall. Na hostu:
+  Windows Security > Firewall > Allow an app > Godot, cekiraj Private. Port 7777 UDP.
+- IP adresa: uzmi onu sa 192.168. ili 10. iz menija hosta, ne 127.0.0.1 (to je samo isti racunar).
+- Wi-Fi sa izolacijom klijenata (skole, kafici, gost mreze): racunari se ne vide. Resenje: hotspot
+  sa telefona ili kucni ruter.
+- Skokovi pinga na Wi-Fi-ju: priblizi se ruteru, 5 GHz mreza, ugasi skidanje fajlova.
+- Ako se ne vidi lik drugog igraca: to je magla, vidi se samo u liniji pogleda (8 polja).
+- Oba racunara moraju imati ISTI kod; drugacija mapa ili verzija = cudno ponasanje.
+
+ZA DRUGE CLANOVE TIMA
+Sposobnosti rade preko mreze same ako postujete pravila iz CLAUDE.md:
+  - efekat na protivnika SAMO preko MatchState.request_effect(...) (klijent ga salje hostu sam);
+  - predmeti u svetu SAMO preko spawn_world_object(...) (NetSync ih napravi i kod drugog);
+  - vizuelni efekat kod drugog igraca: _on_remote_activated() u vasoj sposobnosti.
+Korisne provere:
+  Net.is_networked()        # da li je mrezna partija
+  Net.is_host()             # da li sam ja host (server)
+  Net.get_local_role()      # &"panther" ili &"clouseau" (u lokalnoj igri &"")
+  MatchState.is_authority   # da li ovaj racunar odlucuje (host, ili lokalna igra)
+  Net.get_ping_ms()         # ping u ms, -1 ako nema veze
+Primer (u sposobnosti):
+  func _activate() -> void:
+      MatchState.request_effect(Roles.other(character.role), &"slow", 2.0, {"speed_mult": 0.5})
+Primer (predmet koji usporava, u njegovom _physics_process):
+  if MatchState.is_authority and telo_protivnika_je_u_zoni:
+      MatchState.request_effect(Roles.CLOUSEAU, &"puddle", 1.0, {"speed_mult": 0.6})
+
+STA JE OSTALO NEURADJENO / SLEDECI KORACI
+- Test na dva prava racunara (vidi gore) i podesavanje glatkoce (NetInterpolator.smoothing).
+- LEAD da doda u CLAUDE.md kratku napomenu: port 7777, meni je pocetna scena, ovaj vodic.
+- Ponovno spajanje posle prekida veze nije napravljeno: vraca se u meni.
+- Host jos ne proverava da li klijent "vara" (npr. teleport); za LAN demo nije potrebno.
