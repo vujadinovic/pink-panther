@@ -6,4 +6,4 @@
 [node name="TempChaseInspector" instance=ExtResource("1_inspector")]
 script = ExtResource("2_chase")
 base_speed = 256.0
-speed_per_alarm_level = 20.0
+per_detection_speed = 20.0

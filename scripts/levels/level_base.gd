@@ -19,9 +19,9 @@ const TILE: float = 64.0
 @export var escape_objective: String = "Reach the exit!"
 
 @export_group("Rules")
-## Three detections lose the run (GameState). With this on, the level restarts
-## by itself after the "LOCKDOWN" message instead of waiting for R.
-@export var restart_on_lockdown: bool = true
+## DEPRECATED (old "3 hits = restart" rule). Detections never lose the game now.
+## On: the third detection shows "LOCKDOWN" and restarts the level anyway.
+@export var restart_on_lockdown: bool = false
 ## How long the "LOCKDOWN" message stays before the restart.
 @export_range(0.5, 10.0, 0.1, "suffix:s") var lockdown_restart_delay: float = 1.5
 
@@ -117,7 +117,7 @@ func spawn_chaser(at: Vector2) -> void:
 	_countdown = -1.0
 	chaser = CHASER.instantiate() as TempChaseInspector
 	chaser.base_speed = chaser_speed
-	chaser.speed_per_alarm_level = chaser_speed_per_alarm
+	chaser.per_detection_speed = chaser_speed_per_alarm
 	chaser.position = at
 	_world.add_child(chaser)
 	chaser.setup(_floor)
@@ -143,11 +143,12 @@ func _explain_locked_door(at: Vector2) -> void:
 			hud.flash("LOCKED: find the %s key" % door.color_name.to_upper(), 1.5)
 
 
-## The third detection: GameState emits lockdown_started, then game_lost(&"detected").
+## DEPRECATED rule: the third detection (lockdown_started) restarts the level if
+## restart_on_lockdown is on.
 func _on_lockdown_started() -> void:
 	if not restart_on_lockdown:
 		return
-	hud.show_banner("LOCKDOWN!  Detected %d times. Restarting..." % GameState.max_detections)
+	hud.show_banner("LOCKDOWN!  Detected %d times. Restarting..." % GameState.MAX_ALARM)
 	await _wait(lockdown_restart_delay)
 	GameState.restart_level()
 
@@ -156,10 +157,7 @@ func _on_game_won() -> void:
 	hud.show_banner("R: play again    Esc: level select")
 
 
-func _on_game_lost(reason: StringName) -> void:
-	# The lockdown banner is already up and the level restarts by itself.
-	if reason == &"detected" and restart_on_lockdown:
-		return
+func _on_game_lost(_reason: StringName) -> void:
 	hud.show_banner("R: retry    Esc: level select")
 
 

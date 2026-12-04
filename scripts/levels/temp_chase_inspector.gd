@@ -34,6 +34,7 @@ var _rebuild_left: float = -1.0
 func setup(floor_layer: TileMapLayer) -> void:
 	_floor = floor_layer
 	_delay_left = start_delay
+	activate()
 	_build_grid()
 	Events.door_opened.connect(_on_door_opened)
 
