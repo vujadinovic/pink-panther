@@ -9,19 +9,20 @@ Top-down heist with Enter the Gungeon's 3/4 perspective and feel.
 
 - **Player:** a pink, panther-like blob thief (no copyrighted likeness).
 - **Inspector Clouseau** (a "Clouseau"-like NPC: grey/beige shape with a hat) is **dormant until the
-  first detection**. Then he walks toward the player at
-  `base_speed + per_detection_speed * detections`, capped at `max_speed`.
+  first detection**. Then he walks toward the player. **Every detection makes him clearly faster**
+  (`speed_tiers`: 220 / 290 / 360 px/s at 1 / 2 / 3 detections; the player walks 380).
 - **Guards** patrol. If Clouseau sees the player, guards within a radius also chase, for as long as
   Clouseau keeps line of sight.
 - There are no bullets. The player dodges **lasers**, **sweeping security cameras** and **laser turrets**
   that fire slow light pulses in Gungeon-style bullet patterns. The dodge roll has i-frames.
 - The player collects **colored keys** to open **colored doors** (one of them leads to the camera
   control room), steals the **diamond** and escapes.
-- **Detections** (`GameState.detections`, **no upper limit**) replace the old 3-level alarm. One
-  detection = a camera spots the player, a laser / signal hits them, or a guard sees them. Each one
-  reveals the player's position and makes Clouseau faster. **Detections alone never lose the game.**
+- **3 detections** (`GameState.detections`, 0..3). One detection = a camera spots the player, a
+  laser / signal hits them, or a guard sees them. Each one reveals the player's position and makes
+  Clouseau faster. **The third one is final: LOCKDOWN.** Every guard now knows where the player is
+  and chases them until the run ends. **Detections alone never lose the game.**
 - A **guard or Clouseau touching the player = game_lost** (`&"caught"`). That is the only way to lose.
-- **Extra life** pickup: detections - 1 (min 0).
+- **Extra life** pickup: detections - 1 (min 0). It slows Clouseau down again, but a lockdown stays.
 - **Paint**: one shared resource `GameState.paint` (start value `start_paint`, refilled by paint cans).
   - **F near a paintable wall**: paint it pink and **blend** into it: hidden, cannot move; any movement
     input leaves the wall. A guard / Clouseau who **saw** the player blend still finds them.
@@ -112,9 +113,9 @@ already up to date.
 | `player_hidden(hide_spot: Node)` / `player_unhidden` | player (A) | The player entered or left a hide spot. |
 | `player_caught` | Clouseau, guards (C) | Touched the player. GameState then emits `game_lost(&"caught")`. |
 | `player_reached_exit` | exit zone (A) | GameState then emits `game_won` if the player has the diamond. |
-| `detections_changed(count: int)` | GameState | The detection count changed (0 or more). |
+| `detections_changed(count: int)` | GameState | The detection count changed (0..3). |
 | `alarm_changed(new_level: int)` | GameState | **DEPRECATED**: same number as `detections_changed`. |
-| `lockdown_started` | GameState | **DEPRECATED**: once, when detections reach 3. Changes no rule. |
+| `lockdown_started` | GameState | **The third detection: the final stage.** Every guard hunts the player (they know where they are) until the run ends. Not a loss. |
 | `extra_life_collected` | extra life pickup (A) | GameState removes one detection (min 0). |
 | `paint_changed(amount: int)` | GameState | The paint amount changed (`add_paint` / `use_paint`). |
 | `player_blended` / `player_unblended` | player (A) | Blended into / left a painted wall. GameState sets `is_player_hidden`. |
@@ -138,7 +139,8 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
 
 ### `GameState` (`scripts/autoload/game_state.gd`, FROZEN)
 
-- **Read-only for other areas:** `detections`, `paint`, `start_paint` (export, 3), `gems`,
+- **Read-only for other areas:** `detections` (0..`MAX_DETECTIONS` = 3), `is_lockdown` (from the
+  third detection to the end of the run), `detections_left()`, `paint`, `start_paint` (export, 3), `gems`,
   `level_time` (s; runs until the run ends, stops while paused), `collected_keys`, `has_diamond`,
   `is_player_hidden` (hide spot or blended), `are_cameras_disabled`, `is_game_over`, `has_key(color)`,
   `get_level_stats()`.
@@ -146,7 +148,7 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
   (false = not enough, nothing spent), `reset()` (detections 0, paint = start_paint, gems 0, timer 0),
   `restart_level()` (reset + reload scene; bound to **R**).
 - **Deprecated** (kept so old code runs): `alarm_level` (= detections), `raise_alarm(n)`
-  (= add_detections), `MAX_ALARM`, `is_lockdown`.
+  (= add_detections), `MAX_ALARM` (= MAX_DETECTIONS), `alarm_changed`.
 - Do not set its variables from other areas. Emit the matching fact signal or use a helper.
 
 ## Player contract (`scenes/player/player.tscn`, class `Player`)
@@ -174,8 +176,8 @@ Find other systems through these groups and call only the methods listed here.
 | Group | Who | Must expose |
 |---|---|---|
 | `"player"` | the player (A) | `is_hidden()`, `is_invulnerable()`, `is_hittable()`, `global_position` |
-| `"guards"` | every guard (C, `scenes/guards/guard.tscn`) | `on_noise(position: Vector2)`, `slip(seconds: float)` |
-| `"clouseau"` | the inspector (C; also in old group `"inspector"`) | `on_noise(position: Vector2)`, `slip(seconds: float)`, `current_speed()`, `is_active` |
+| `"guards"` | every guard (C, `scenes/guards/guard.tscn`) | `on_noise(position: Vector2)`, `slip(seconds: float)`, `is_hunting` (lockdown) |
+| `"clouseau"` | the inspector (C; also in old group `"inspector"`) | `on_noise(position: Vector2)`, `slip(seconds: float)`, `current_speed()`, `is_active`, `speed_tiers` |
 | `"cameras"` | security cameras (B) | `blind(seconds: float)` (emits `camera_blinded`), `is_blind()` |
 | `"paintable_walls"` | wall spots the player can blend into (A) | an `Area2D` on layer `paintable_walls`; A defines the rest |
 | `"pickups"` | keys, extra lives, gems, paint cans (A) | nothing yet (for counting, e.g. "gems in this level") |
@@ -187,6 +189,9 @@ Find other systems through these groups and call only the methods listed here.
 - Painting a lens: F finds the nearest node in `"cameras"` in reach and calls `blind(seconds)`.
 - Guards seeing the player emit `player_detected(self, position)` (with a cooldown). A blended
   player is hidden, unless that guard saw the blend happen.
+- **Lockdown:** on `lockdown_started` every guard sets `is_hunting` and chases the player's real
+  position (read it from the `"player"` group) until the run ends. Whether a hidden / blended player
+  is still found during the lockdown is area C's call (default: not while hidden).
 
 ## Trap template rules (area B; read `scripts/traps/laser_trap.gd`)
 
@@ -285,9 +290,10 @@ The player, the inspector and the guards do not collide with each other. Catchin
   every frame. Every hit emits `player_spotted`.
 - Laser hitbox: an 8 px line on the floor, under a beam drawn 24 px higher. The player hitbox is a
   radius-16 circle (a quarter tile) at the feet. Both are smaller than the visuals, as in Gungeon.
-- Detections have no upper limit and never lose the game; being touched does. Clouseau's speed is
-  `base_speed + per_detection_speed * detections`, capped at `max_speed` (220 + 48/detection, max 360;
-  the player walks 380). `speed_per_alarm_level` is the deprecated name of `per_detection_speed`.
+- 3 detections, the third = lockdown (every guard hunts until the run ends). Detections never lose
+  the game; being touched does. Clouseau's speed is one tier per detection count
+  (`speed_tiers` = 220, 220, 290, 360 px/s for 0..3; he sleeps at 0). An extra life lowers the
+  count (and his speed) but does not end a lockdown.
 - `HazardArea` emits `player_hit` (feedback) and then `player_detected` (the count). GameState counts
   only `player_detected`.
 - The extra life pickup stays on the floor while the player has 0 detections (`only_when_needed`),
@@ -297,7 +303,8 @@ The player, the inspector and the guards do not collide with each other. Catchin
 - The inspector stub stands still in room B (dormant until the first detection; no AI yet). Touching
   him ends the game. The guard stub (`scenes/guards/guard.tscn`) stands still too; it is not placed in
   any level yet.
-- The level prototypes' `restart_on_lockdown` (old "3 hits = restart") is now off by default.
+- The level prototypes' `restart_on_lockdown` (old "3 hits = restart") is off by default: the third
+  detection shows "LOCKDOWN!" instead.
 - Doors keep keys (they do not consume them). A door opens with E when the player has the key.
 
 ## What exists and what is still a stub
@@ -306,13 +313,13 @@ The player, the inspector and the guards do not collide with each other. Catchin
   test level (rooms A and B open, vault C behind the red door, an extra life in room A), pulsing
   laser template, HazardArea, cameras with `blind()`, turrets, keys, diamond, exit, red door,
   extra life pickup, inspector stub (dormant, speed formula, `on_noise`, `slip`), guard stub, debug
-  HUD (detections eye + count, paint, gems, timer), smoke test, five level prototypes.
+  HUD (3 detection eyes that pulse in a lockdown, paint, gems, timer), smoke test, five level prototypes.
 - **TODO A:** F (paint a wall + blend, paint a lens), Q (paint ball: noise + puddle), paintable wall,
   paint can and gem pickups, hide spot scenes, locked-door feedback.
 - **TODO B:** signal machines, lens paint splat on the camera, react to `cameras_disabled`.
 - **TODO C:** Clouseau AI (dormant -> walk to the player, line of sight, `clouseau_sees_player` /
   `clouseau_lost_player`), guard AI (patrol, vision -> `player_detected`, join the chase, investigate
-  noise, slip), "saw the player blend" rule, the real map.
+  noise, slip, **hunt the player during the lockdown**), "saw the player blend" rule, the real map.
 - **TODO D:** 1-3 star rating screen from `level_finished`, real HUD, win/lose screens, SFX/VFX,
   more tests.
 

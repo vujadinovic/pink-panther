@@ -90,11 +90,15 @@ func _run() -> void:
 	var speed_0: float = inspector.current_speed()
 	Events.extra_life_collected.emit()
 	_check(GameState.detections == 0, "detections never go below 0 (got %d)" % GameState.detections)
-	_check(speed_0 < speed_1 and speed_1 < speed_2, "inspector is faster with each detection (%.0f, %.0f, %.0f)" % [speed_0, speed_1, speed_2])
+	_check(speed_0 <= speed_1 and speed_1 < speed_2, "inspector is faster with each detection (%.0f, %.0f, %.0f)" % [speed_0, speed_1, speed_2])
 	GameState.add_detections(100)
-	_check(is_equal_approx(inspector.current_speed(), inspector.max_speed), "and capped at max_speed")
-	_check(not GameState.is_game_over, "100 detections still do not lose the game")
-	GameState.remove_detections(100)
+	_check(GameState.detections == GameState.MAX_DETECTIONS and GameState.is_lockdown, "detections stop at 3: lockdown")
+	_check(inspector.current_speed() > speed_2, "the third detection makes Clouseau faster again")
+	_check(not GameState.is_game_over, "the lockdown does not lose the game")
+	GameState.remove_detections(1)
+	_check(GameState.detections == 2 and GameState.is_lockdown, "an extra life lowers the count, the lockdown stays")
+	GameState.reset()
+	GameState.add_detections(2)
 
 	# Core mechanics contract: groups, methods, paint, gems, timer.
 	_check(not get_tree().get_nodes_in_group("clouseau").is_empty(), "Clouseau is in group clouseau")
@@ -106,6 +110,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(guard.is_in_group("guards") and guard.has_method("on_noise") and guard.has_method("slip"),
 		"guard stub: group guards, on_noise(), slip()")
+	_check(not guard.is_hunting, "a guard does not hunt before the lockdown")
 	Events.noise_made.emit(guard.global_position + Vector2(64.0, 0.0), 256.0)
 	_check(guard.has_target, "noise_made in radius reaches the guard")
 	guard.slip(0.5)
@@ -148,12 +153,19 @@ func _run() -> void:
 	await _frames(3)
 	_check(GameState.is_game_over and _events.has("lost_caught"), "inspector touch -> game_lost(caught)")
 
-	# Detections have no upper limit and never lose the game.
+	# Three detections = lockdown, never a loss by itself.
 	GameState.reset()
-	GameState.add_detections(7)
-	_check(GameState.detections == 7 and not GameState.is_game_over, "7 detections: no limit, still playing")
-	_check(_events.has("lockdown") and not _events.has("lost_detected"), "deprecated lockdown_started still fires, no loss")
+	_events.clear()
+	GameState.add_detections(2)
+	_check(not _events.has("lockdown"), "2 detections: no lockdown yet")
+	var hunter := (load("res://scenes/guards/guard.tscn") as PackedScene).instantiate() as Guard
+	add_child(hunter)
+	GameState.add_detections(1)
+	_check(_events.has("lockdown") and GameState.is_lockdown and hunter.is_hunting, "3rd detection: lockdown, guards hunt")
+	_check(not GameState.is_game_over and not _events.has("lost_detected"), "the lockdown is not a loss")
+	hunter.queue_free()
 	GameState.reset()
+	_check(not GameState.is_lockdown, "reset ends the lockdown")
 	_check(GameState.detections == 0 and GameState.paint == GameState.start_paint and GameState.gems == 0, "reset clears the run")
 
 
