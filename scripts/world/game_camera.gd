@@ -1,14 +1,12 @@
 class_name GameCamera
 extends Camera2D
-## Follows a target with smoothing, stays inside the level, shakes on hits.
+## Follows a target with smoothing, stays inside the level, can shake.
 ## (Smoothing itself = Camera2D position_smoothing_* properties.)
 
-## Node to follow (usually the player).
+## Node to follow (usually a character).
 @export var target: Node2D
 ## If set, the camera limits are fitted to this layer's used tiles.
 @export var bounds_layer: TileMapLayer
-## Screen shake strength on Events.player_hit (px). 12 = 3/16 of a tile.
-@export var hit_shake: float = 12.0
 ## How fast the shake fades (px/s).
 @export var shake_decay: float = 56.0
 
@@ -21,7 +19,6 @@ func _ready() -> void:
 	if target != null:
 		global_position = target.global_position
 		reset_smoothing()
-	Events.player_hit.connect(_on_player_hit)
 
 
 func _process(delta: float) -> void:
@@ -50,7 +47,3 @@ func _fit_limits(layer: TileMapLayer) -> void:
 	limit_top = int(top_left.y)
 	limit_right = int(bottom_right.x)
 	limit_bottom = int(bottom_right.y)
-
-
-func _on_player_hit(_hit_position: Vector2, _source: Node) -> void:
-	shake(hit_shake)
