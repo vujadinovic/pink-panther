@@ -1,5 +1,9 @@
 # Pink Heist MP: foundation plan (1v1 Panther vs Clouseau)
 
+> **Status (2026-12-04): phases 1-9 are done and on `main`.** Teammates and their agents: read `CLAUDE.md`, then
+> only your part of section 6 (contract) and section 7 (brief). Everything below that is addressed to "the
+> implementer" (sections 1-5, "do not implement networking", the branch name) applied to the foundation only.
+
 This plan is for **one implementer (a Sonnet instance) working alone, phase by phase, with no other
 context**. Read the whole file once before you start. Then do the phases **in order**. Commit after
 every phase. Do not start a phase before the previous one meets its acceptance criteria.

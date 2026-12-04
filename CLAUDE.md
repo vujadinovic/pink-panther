@@ -2,6 +2,24 @@
 
 45-hour game jam. Theme: remake / rework of an old classic. Read this whole file before you change anything.
 
+## Current status (2026-12-04)
+
+- **The multiplayer foundation is on `main`.** The old single-player heist (areas A/B/C/D, detections, guards,
+  traps, paint, the `Events` / `GameState` autoloads) is gone from the game; it sits in `archive/`. Ignore older
+  notes about it.
+- **Works:** one-PC local match: generated map, doors, diamond, exits (fixed / random), catch, timer, HUD, fog of
+  war, roll for both characters, ability slots.
+- **Not built:** networking (NET-1 connection and menu, NET-2 sync) and the real abilities (ABIL-P: all three
+  Panther slots are empty; ABIL-C: only the Magnifier placeholder).
+- **Tested:** headless smoke test, animation preview, scripted key presses. **No full match has been played by hand.**
+- **Your task:** find your area below. Its contract is in `docs/MULTIPLAYER_PLAN.md` section 6 and its brief in
+  section 7. Sections 1-5 of that file are the history of the foundation; their rules (including "do not implement
+  networking" and the branch name) do not apply to you. If you do not know your area, ask your human.
+- **Watch out:** a roll ignores `speed_mult` effects and the carry slowdown (use `rooted` to stop a roll), and it
+  gives no invulnerability. Clouseau's roll frames are generated placeholders.
+- **Old clone:** after `git pull`, run `rm -rf .godot` and `godot --headless --import`. A branch made from the old
+  `main` edits files that moved to `archive/`: do not merge it blindly, redo the work on a new branch.
+
 ## The game
 
 1v1 over LAN / Wi-Fi, top-down with Enter the Gungeon's 3/4 look. One player is the **Pink Panther**
