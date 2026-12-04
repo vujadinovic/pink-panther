@@ -1,46 +1,52 @@
 extends Node
 ## Headless test of the first-level prototypes. Owned by area D.
 ##   godot --headless --fixed-fps 60 res://tests/level_prototypes_test.tscn
+## Only some levels:  ... res://tests/level_prototypes_test.tscn -- level_3_flip
 ## Exit code 0 = all checks passed.
 ##
-## For each level it checks the shared rules, then PLAYS it: it searches for safe
-## moments to start walking (using the camera's real can_see()), and steers the
-## player along a route with the normal input actions.
-## The "safe start window" lines show how forgiving a level is: use them when
-## tuning camera speeds and angles.
+## Every level is played twice from its "bot_route" (written by
+## tools/build_level_prototypes.gd), with the normal input actions:
+##  - a PATIENT bot that predicts cameras, lasers and pulses, waits for the right
+##    moment and rolls through light. It must finish: proof the level is beatable.
+##    Its time is a lower bound; a person needs longer.
+##  - a CARELESS bot that just walks. It must lose: proof the level is not a stroll.
 
 const DIR := "res://scenes/levels/"
 const LEVEL_SELECT := "res://scenes/ui/level_select.tscn"
-const TIMEOUT_FRAMES := 60 * 600
+const TIMEOUT_FRAMES := 60 * 2400
+const LEVELS: Array[String] = ["level_1_clock", "level_2_shadows", "level_3_flip",
+	"level_4_two_routes", "level_5_caught"]
 
-const ROUTE_1: Array[Vector2] = [Vector2(84, 104), Vector2(120, 70), Vector2(180, 48),
-	Vector2(260, 48), Vector2(340, 70), Vector2(390, 110), Vector2(418, 142)]
-const ROUTE_2: Array[Vector2] = [Vector2(100, 96), Vector2(128, 68), Vector2(180, 46),
-	Vector2(270, 46), Vector2(350, 68), Vector2(390, 110), Vector2(418, 142)]
-const ROUTE_3_HALL: Array[Vector2] = [Vector2(68, 100), Vector2(110, 66), Vector2(192, 46),
-	Vector2(280, 66), Vector2(340, 110), Vector2(380, 144)]
-const ROUTE_3_CORRIDOR: Array[Vector2] = [Vector2(480, 144), Vector2(576, 144), Vector2(720, 144)]
-const LASERS_3_X: Array[float] = [464.0, 560.0, 656.0]
-const ROUTE_4_CENTER: Array[Vector2] = [Vector2(86, 156), Vector2(130, 154), Vector2(240, 134),
-	Vector2(320, 120), Vector2(434, 104)]
-const ROUTE_4_SIDE_A: Array[Vector2] = [Vector2(76, 154), Vector2(42, 168), Vector2(42, 232),
-	Vector2(214, 232)]
-const ROUTE_4_SIDE_B: Array[Vector2] = [Vector2(272, 232), Vector2(440, 232), Vector2(440, 168),
-	Vector2(436, 106)]
-const ROUTE_5_VAULT: Array[Vector2] = [Vector2(56, 90), Vector2(110, 58), Vector2(168, 46),
-	Vector2(230, 56), Vector2(290, 100), Vector2(326, 142)]
-const ROUTE_5_ESCAPE: Array[Vector2] = [Vector2(390, 156), Vector2(450, 182), Vector2(505, 200),
-	Vector2(545, 232), Vector2(600, 242)]
+## The patient bot must need at least this long (s) from theft to exit.
+const MIN_SECONDS := 55.0
+## ...and may take at most this many hits (3 would restart the level).
+const MAX_HITS := 2
+
+## Planner: simulation step (= one physics frame), longest wait it considers, and
+## wait resolution (s).
+const STEP := 1.0 / 60.0
+const MAX_WAIT := 12.0
+const WAIT_STEP := 0.15
+## Seconds of path after the longest wait that predictions must cover.
+const HORIZON := 24.0
 
 var _failures: int = 0
 var _won: bool = false
 var _lost: StringName = &""
-var _level: Node = null
+var _hits: int = 0
+var _hit_log: PackedStringArray = []
+var _level: LevelBase = null
+var _min_chaser: float = INF
+var _planned_hits: int = 0
+## A scripted dodge press is "just pressed" only on the NEXT physics frame, so the
+## bot presses once and waits for it.
+var _dodge_pending: bool = false
 
 
 func _ready() -> void:
 	Events.game_won.connect(func() -> void: _won = true)
 	Events.game_lost.connect(func(reason: StringName) -> void: _lost = reason)
+	Events.player_hit.connect(_on_hit)
 	_watchdog()
 	await _run()
 	print("LEVEL TEST: %s (%d failure(s))" % ["PASS" if _failures == 0 else "FAIL", _failures])
@@ -48,17 +54,17 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	for file: String in ["level_1_clock", "level_2_shadows", "level_3_flip",
-			"level_4_two_routes", "level_5_caught"]:
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	for file: String in LEVELS:
+		if not only.is_empty() and not only.has(file):
+			continue
 		print("== ", file)
 		await _common_checks(file)
-	await _play_simple("level_1_clock", ROUTE_1, 0.15)
-	await _play_simple("level_2_shadows", ROUTE_2, 0.15)
-	await _play_level_3()
-	await _play_level_4()
-	await _play_level_5()
-	await _camera_rules()
-	await _menu_flow()
+		await _play_patient(file)
+		await _play_careless(file)
+	if only.is_empty():
+		await _camera_rules()
+		await _menu_flow()
 
 
 # --- Checks every level must pass ------------------------------------------
@@ -85,156 +91,111 @@ func _common_checks(file: String) -> void:
 		"start is within camera range, so it is the WALL that protects it")
 	_check(diamond.is_prompt_visible(), "E prompt shows at the start")
 
-	# Exit before the theft: hint, no win.
+	_check_route()
+
 	player.global_position = exit.global_position + Vector2(0.0, exit.size.y * 0.5)
-	camera.enabled = false
 	await _frames(5)
 	_check(exit.is_hint_visible() and not _won, "exit without diamond shows the hint")
-	camera.enabled = true
 	player.global_position = start
 	await _frames(5)
 
-	# E steals the diamond.
 	await _tap("interact")
 	_check(diamond.is_taken and GameState.has_diamond, "E steals the diamond")
-	_check(not diamond.is_prompt_visible(), "prompt disappears after the theft")
 
-	# Standing still behind the wall is safe, even after the rules change.
-	await _frames(60 * 12)
-	_check(GameState.alarm_level == 0, "waiting at the start for 12 s stays safe (alarm %d)" % GameState.alarm_level)
+	# Standing still is no longer an option (level 5 only hunts after a sighting).
+	if file != "level_5_caught":
+		await _until(func() -> bool: return _lost != &"", 60 * 30)
+		_check(_lost == &"caught", "hiding at the start gets you caught by the inspector")
 	await _unload()
+
+
+## The route must not run into walls or props (doors may be in the way: keys).
+func _check_route() -> void:
+	var shape := CircleShape2D.new()
+	shape.radius = 3.5
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	var excluded: Array[RID] = []
+	for door: Door in _level.get_doors():
+		excluded.append(door.get_rid())
+	query.exclude = excluded
+	var space: PhysicsDirectSpaceState2D = _player().get_world_2d().direct_space_state
+	var from: Vector2 = _player().global_position
+	var blocked: PackedStringArray = []
+	for leg: Dictionary in _level.get_meta("bot_route"):
+		for point: Vector2 in leg["points"]:
+			query.transform = Transform2D(0.0, from + SecurityCamera.PLAYER_CENTER)
+			query.motion = point - from
+			if space.cast_motion(query)[0] < 1.0:
+				blocked.append("%s -> %s" % [Vector2i(from), Vector2i(point)])
+			from = point
+	_check(blocked.is_empty(), "the route is clear of walls (%s)" % ", ".join(blocked))
 
 
 # --- Playthroughs -----------------------------------------------------------
 
-func _play_simple(file: String, route: Array[Vector2], min_window: float) -> void:
-	print("== play ", file)
+func _play_patient(file: String) -> void:
 	await _load(file)
 	await _tap("interact")
-	var delay: float = _plan(route, _camera(), 1.0, 0.0, min_window, "walk")
-	if delay >= 0.0:
+	_hits = 0
+	_hit_log.clear()
+	_min_chaser = INF
+	var start_frame: int = Engine.get_physics_frames()
+	var waited: float = 0.0
+	var legs: Array = _level.get_meta("bot_route")
+	for number in legs.size():
+		var leg: Dictionary = legs[number]
+		if _won or _lost != &"":
+			break
+		var points: PackedVector2Array = leg["points"]
+		var delay: float = _plan(points)
+		waited += delay
+		var before: int = _hits
 		await _seconds(delay)
-		await _walk(route)
-		await _frames(10)
-		_check(_won and GameState.alarm_level == 0, "reaches the exit unseen (won %s, alarm %d)" % [_won, GameState.alarm_level])
-	await _unload()
-
-
-func _play_level_3() -> void:
-	print("== play level_3_flip")
-	await _load("level_3_flip")
-	var camera: SecurityCamera = _camera()
-	var lasers: Array[LaserTrap] = []
-	lasers.assign(_level.call("get_lasers"))
-	_check(lasers.size() == 3 and lasers.all(func(l: LaserTrap) -> bool: return not l.enabled),
-		"lasers are off before the theft")
-	_check(not (_level.get_node("AlertLight") as AlertLight).is_alert, "light is normal before the theft")
-	await _tap("interact")
-	_check(lasers.all(func(l: LaserTrap) -> bool: return l.enabled), "theft switches the lasers on")
-	_check((_level.get_node("AlertLight") as AlertLight).is_alert, "theft turns the light red")
-	var alert: float = _level.get("alert_speed_multiplier")
-	var spin: float = _level.get("spin_up_time")
-	var delay: float = _plan(ROUTE_3_HALL, camera, alert, spin, 0.15, "hall")
-	if delay >= 0.0:
-		await _seconds(delay)
-		await _walk(ROUTE_3_HALL)
-		_check(camera.speed_multiplier > 2.0, "camera sped up (x%.1f)" % camera.speed_multiplier)
-		_check(GameState.alarm_level == 0, "crosses the hall unseen (alarm %d)" % GameState.alarm_level)
-		await _walk(ROUTE_3_CORRIDOR, LASERS_3_X)
-		await _frames(10)
-		_check(_won and GameState.alarm_level == 0, "rolls through all three lasers (won %s, alarm %d)" % [_won, GameState.alarm_level])
-	await _unload()
-
-	# Walking through without rolling must cost alarm.
-	await _load("level_3_flip")
-	await _tap("interact")
-	_camera().enabled = false
-	_player().global_position = ROUTE_3_HALL[-1]
-	await _walk(ROUTE_3_CORRIDOR)
-	_check(GameState.alarm_level >= 2, "walking through the lasers raises the alarm (alarm %d)" % GameState.alarm_level)
-	await _unload()
-
-
-func _play_level_4() -> void:
-	print("== play level_4_two_routes")
-	# Short route across the center.
-	await _load("level_4_two_routes")
-	await _tap("interact")
-	var camera: SecurityCamera = _camera()
-	var delay: float = _plan(ROUTE_4_CENTER, camera, 1.0, 0.0, 0.1, "short route")
-	if delay >= 0.0:
-		await _seconds(delay)
-		await _walk(ROUTE_4_CENTER)
-		await _frames(10)
-		_check(_won and GameState.alarm_level == 0, "short route works (won %s, alarm %d)" % [_won, GameState.alarm_level])
-	await _unload()
-
-	# Long route behind the wall.
-	await _load("level_4_two_routes")
-	await _tap("interact")
-	camera = _camera()
-	var side: Array[Vector2] = []
-	side.append_array(ROUTE_4_SIDE_A)
-	side.append_array(ROUTE_4_SIDE_B)
-	var exposed: int = 0
-	var original: float = camera.get_view_angle()
-	var samples: PackedVector2Array = _sample(_player().global_position, side, 4.0)
-	for degrees in range(0, 360, 2):
-		camera.set_view_angle(float(degrees))
-		for point: Vector2 in samples:
-			if camera.can_see(point + SecurityCamera.PLAYER_CENTER):
-				exposed += 1
-	camera.set_view_angle(original)
-	_check(exposed == 0, "side corridor route is never visible to the camera (%d hits)" % exposed)
-	var laser := _level.get_node("World/CorridorLaser") as LaserTrap
-	await _walk(ROUTE_4_SIDE_A)
-	await _until(func() -> bool: return laser.is_on)
-	await _until(func() -> bool: return not laser.is_on)
-	await _walk(ROUTE_4_SIDE_B)
+		await _walk(points, true)
+		if OS.get_environment("LEVEL_TEST_VERBOSE") != "":
+			var gap: float = -1.0 if _level.chaser == null else _level.chaser.global_position.distance_to(_player().global_position)
+			print("        leg %2d room %s: waited %4.1f, predicted %d, took %d, chaser %3.0f, t %.0f" %
+				[number, leg["room"], delay, _planned_hits, _hits - before, gap, (Engine.get_physics_frames() - start_frame) / 60.0])
+		if leg["action"] == "door":
+			await _tap("interact")
+			_check(_nearest_door().is_open, "key opens the door in room %s" % [leg["room"]])
+		if _lost != &"":
+			print("        caught on leg %d, room %s, at %s" % [number, leg["room"], _player().global_position])
 	await _frames(10)
-	_check(_won and GameState.alarm_level == 0, "long route works by waiting for the laser (won %s, alarm %d)" % [_won, GameState.alarm_level])
+	var seconds: float = (Engine.get_physics_frames() - start_frame) / 60.0
+	print("        patient bot: %.0f s (%.0f s of it waiting), %d hit(s), inspector closest %.0f px" %
+		[seconds, waited, _hits, _min_chaser])
+	if not _hit_log.is_empty():
+		print("        hits: ", ", ".join(_hit_log))
+	_check(_won, "patient bot escapes (lost '%s')" % _lost)
+	_check(_hits <= MAX_HITS, "with at most %d hits (%d)" % [MAX_HITS, _hits])
+	_check(seconds >= MIN_SECONDS, "and the level takes at least %.0f s (%.0f s)" % [MIN_SECONDS, seconds])
 	await _unload()
 
 
-func _play_level_5() -> void:
-	print("== play level_5_caught")
-	for reaction: float in [0.3, 0.8, 1.5, 2.2, 3.0]:
-		await _escape_level_5(reaction)
-		_check(_won, "player who reacts after %.1f s escapes (won %s, lost '%s')" % [reaction, _won, _lost])
-		await _unload()
-
-	# Standing still after the alarm gets you caught.
-	await _escape_level_5(-1.0)
-	_check(_lost == &"caught", "standing still gets you caught (lost '%s')" % _lost)
-	await _unload()
-
-
-## reaction < 0 = never run.
-func _escape_level_5(reaction: float) -> void:
-	await _load("level_5_caught")
-	var trap := _level.get_node("World/TrapCamera") as SecurityCamera
-	_check(not trap.enabled, "second camera sleeps before the theft")
+func _play_careless(file: String) -> void:
+	await _load(file)
 	await _tap("interact")
-	var delay: float = _plan(ROUTE_5_VAULT, _camera(), 1.0, 0.0, 0.15, "vault")
-	if delay < 0.0:
-		return
-	await _seconds(delay)
-	await _walk(ROUTE_5_VAULT)
-	_check(GameState.alarm_level == 0 and not _level.get("is_triggered"), "leaves the vault unseen")
-	# Walk into the gallery until the camera gets us.
-	await _walk([ROUTE_5_ESCAPE[0]] as Array[Vector2], [], func() -> bool: return _level.get("is_triggered"))
-	_check(_level.get("is_triggered"), "the gallery camera cannot be avoided")
-	if reaction < 0.0:
-		await _until(func() -> bool: return _lost != &"", 60 * 15)
-		return
-	await _seconds(reaction)
-	await _walk(ROUTE_5_ESCAPE)
-	await _frames(10)
-	var chaser := _level.get("chaser") as TempChaseInspector
-	if chaser != null:
-		print("        chaser distance at the end: %.0f px, alarm %d" %
-			[chaser.global_position.distance_to(_player().global_position), GameState.alarm_level])
-	_check(chaser != null, "inspector entered")
+	_hits = 0
+	_hit_log.clear()
+	var start_frame: int = Engine.get_physics_frames()
+	for leg: Dictionary in _level.get_meta("bot_route"):
+		if _won or _lost != &"" or _hits >= GameState.MAX_ALARM:
+			break
+		await _walk(leg["points"], false)
+		if leg["action"] == "door":
+			await _tap("interact")
+	var seconds: float = (Engine.get_physics_frames() - start_frame) / 60.0
+	_check(_hits >= GameState.MAX_ALARM or _lost != &"",
+		"careless bot loses (after %.0f s: %d hits, lost '%s')" % [seconds, _hits, _lost])
+	await _unload()
+
+
+func _on_hit(at: Vector2, source: Node) -> void:
+	_hits += 1
+	_hit_log.append("%s at %s" % [source.name, Vector2i(at)])
 
 
 # --- Camera trap rules ------------------------------------------------------
@@ -287,7 +248,8 @@ func _camera_rules() -> void:
 	_check(absf(fast - normal * 2.0) < 1.0, "speed_multiplier 2 doubles the rotation (%.1f -> %.1f deg)" % [normal, fast])
 
 	# Lockdown restarts the attempt (checked through the HUD; no real reload here).
-	_level.set("lockdown_restart_delay", 100.0)
+	_level.restart_on_lockdown = true
+	_level.lockdown_restart_delay = 100.0
 	GameState.raise_alarm(GameState.MAX_ALARM)
 	await _frames(2)
 	_check((_level.get_node("LevelHud") as LevelHud).get_banner().begins_with("LOCKDOWN"), "lockdown banner shows")
@@ -334,98 +296,322 @@ func _scene_named(scene_name: String) -> bool:
 	return false
 
 
-# --- Planning ---------------------------------------------------------------
+# --- Prediction and planning -------------------------------------------------
 
-## Looks for start delays (within one camera turn from now) at which walking the
-## route without stopping is never detected. Returns the middle of the widest
-## such window, or -1.
-func _plan(route: Array[Vector2], camera: SecurityCamera, alert: float, spin: float,
-		min_fraction: float, label: String) -> float:
-	var step: float = 1.0 / 30.0
-	var points: PackedVector2Array = _sample(_player().global_position, route, _player().max_speed * step)
-	var original: float = camera.get_view_angle()
-	var period: float = 360.0 / (absf(camera.rotation_speed) * alert)
-	var count: int = ceili(period / 0.1)
-	var safe: Array[bool] = []
-	for i in count:
-		var delay: float = i * 0.1
-		var seen_for: float = 0.0
-		var ok: bool = true
-		for n in points.size():
-			var t: float = delay + n * step
-			camera.set_view_angle(original + camera.rotation_speed * _turn_time(t, alert, spin))
-			seen_for = seen_for + step if camera.can_see(points[n] + SecurityCamera.PLAYER_CENTER) else 0.0
-			# Keep a little margin below the real reaction time.
-			if seen_for > camera.reaction_time - 0.07:
-				ok = false
+## Everything near a path that could hurt, with what is needed to predict it.
+func _gather(points: PackedVector2Array) -> Dictionary:
+	var area := Rect2(_player().global_position, Vector2.ZERO)
+	for point: Vector2 in points:
+		area = area.expand(point)
+	var cameras: Array[Dictionary] = []
+	for camera: SecurityCamera in _level.get_cameras():
+		var reach: float = camera.cone_range + camera.pillar_radius + 8.0
+		if camera.enabled and area.grow(reach).has_point(camera.global_position):
+			cameras.append({"node": camera, "angles": camera.predict_angles(int((MAX_WAIT + HORIZON) / STEP), STEP),
+				"original": camera.get_view_angle()})
+	var lasers: Array[LaserTrap] = []
+	for laser: LaserTrap in _level.get_lasers():
+		var margin: float = laser.length + 8.0
+		if laser is MovingLaser:
+			margin += (laser as MovingLaser).travel.length()
+		if laser.enabled and area.grow(margin).has_point(laser.global_position):
+			lasers.append(laser)
+	var turrets: Array[Dictionary] = []
+	for turret: LaserTurret in _level.get_turrets():
+		if not turret.enabled or not area.grow(turret.pulse_range + 16.0).has_point(turret.global_position):
+			continue
+		var volleys: Array[Dictionary] = turret.get_live_volleys()
+		var upcoming: Array[Dictionary] = []
+		var offset: int = 0
+		while turret.get_time_to_volley(offset) <= MAX_WAIT + HORIZON:
+			var index: int = turret.get_next_volley_index() + offset
+			var entry: Dictionary = {"time": turret.get_time_to_volley(offset), "index": index}
+			# Rings do not depend on the player: build them once.
+			if turret.pattern == LaserTurret.Pattern.RING:
+				entry.merge(turret.build_volley(index, Vector2.INF))
+			upcoming.append(entry)
+			offset += 1
+		turrets.append({"node": turret, "live": volleys, "upcoming": upcoming})
+	return {"cameras": cameras, "lasers": lasers, "turrets": turrets}
+
+
+## Would a beam or a pulse touch a player standing at `at`, `time` s from now?
+## `fired` holds the volleys fired between now and then, per turret.
+func _light_at(world: Dictionary, fired: Array, at: Vector2, time: float) -> String:
+	var body: Vector2 = at + SecurityCamera.PLAYER_CENTER
+	for laser: LaserTrap in world["lasers"]:
+		if laser.off_time > 0.0:
+			var cycle: float = laser.on_time + laser.off_time
+			var clock: float = laser.get("_clock")
+			if fposmod(clock + time + laser.phase_offset, cycle) >= laser.on_time:
+				continue
+		var from: Vector2 = laser.global_position
+		if laser is MovingLaser:
+			from = (laser as MovingLaser).get_position_after(time)
+		var length: float = laser.get("_effective_length")
+		var to: Vector2 = from + Vector2.from_angle(deg_to_rad(laser.angle_degrees)) * length
+		if Geometry2D.get_closest_point_to_segment(body, from, to).distance_to(body) < 6.5:
+			return laser.name
+	var turrets: Array = world["turrets"]
+	for i in turrets.size():
+		var turret: LaserTurret = turrets[i]["node"]
+		for volley: Dictionary in turrets[i]["live"] + fired[i]:
+			var age: float = time - float(volley["time"])
+			var traveled: float = age * turret.pulse_speed
+			if age < 0.0 or traveled > turret.pulse_range:
+				continue
+			var directions: PackedVector2Array = volley["directions"]
+			var distances: PackedFloat32Array = volley["distances"]
+			for n in directions.size():
+				if traveled <= distances[n]:
+					var pulse: Vector2 = turret.global_position + directions[n] * (LaserTurret.MUZZLE + traveled)
+					if pulse.distance_squared_to(body) < 70.0:
+						return turret.name
+	return ""
+
+
+## Add the volleys that fire up to `time`, aimed at a player standing at `at`.
+func _fire_until(world: Dictionary, fired: Array, next: Array[int], time: float, at: Vector2) -> void:
+	var turrets: Array = world["turrets"]
+	for i in turrets.size():
+		var upcoming: Array = turrets[i]["upcoming"]
+		while next[i] < upcoming.size() and float(upcoming[next[i]]["time"]) <= time:
+			var entry: Dictionary = upcoming[next[i]]
+			if not entry.has("directions"):
+				var turret: LaserTurret = turrets[i]["node"]
+				var volley: Dictionary = turret.build_volley(entry["index"], at + SecurityCamera.PLAYER_CENTER)
+				volley["time"] = entry["time"]
+				fired[i].append(volley)
+			else:
+				fired[i].append(entry)
+			next[i] += 1
+			while fired[i].size() > 24:
+				fired[i].pop_front()
+
+
+## A copy of the player's movement (Player._physics_normal / _physics_roll),
+## without collisions: the routes keep clear of walls.
+class Ghost:
+	var position := Vector2.ZERO
+	var velocity := Vector2.ZERO
+	var roll_time: float = -1.0
+	var roll_direction := Vector2.ZERO
+	var cooldown: float = 0.0
+	var waypoint: int = 0
+	## A dodge was pressed last frame; the roll starts on this one.
+	var pending: bool = false
+
+	func is_rolling() -> bool:
+		return roll_time >= 0.0
+
+	func move(player: Player, direction: Vector2, roll: bool, delta: float) -> void:
+		cooldown = maxf(cooldown - delta, 0.0)
+		if roll_time >= 0.0:
+			roll_time += delta
+			var t: float = clampf(roll_time / player.roll_duration, 0.0, 1.0)
+			velocity = roll_direction * lerpf(player.roll_start_speed, player.roll_end_speed, t * t)
+			if t >= 1.0:
+				roll_time = -1.0
+				cooldown = player.roll_cooldown
+				velocity = roll_direction * minf(player.roll_end_speed, player.max_speed)
+		else:
+			if direction != Vector2.ZERO:
+				velocity = velocity.move_toward(direction * player.max_speed, player.acceleration * delta)
+			else:
+				velocity = velocity.move_toward(Vector2.ZERO, player.friction * delta)
+			if pending and cooldown <= 0.0:
+				roll_time = 0.0
+				roll_direction = direction if direction != Vector2.ZERO else velocity.normalized()
+				velocity = roll_direction * player.roll_start_speed
+		pending = roll
+		position += velocity * delta
+
+
+func _ghost_of(player: Player) -> Ghost:
+	var ghost := Ghost.new()
+	ghost.position = player.global_position
+	ghost.velocity = player.velocity
+	if player.is_rolling():
+		ghost.roll_time = player.get("_roll_time")
+		ghost.roll_direction = player.get("_roll_dir")
+	ghost.cooldown = player.get("_roll_cooldown_left")
+	ghost.pending = _dodge_pending
+	return ghost
+
+
+## What a bot does on a frame while walking towards `target`: walk, roll through
+## light that is about to hit, or stop for it if a roll is not ready.
+func _decide(world: Dictionary, ghost: Ghost, target: Vector2, time: float) -> Dictionary:
+	var player: Player = _player()
+	var direction: Vector2 = ghost.position.direction_to(target)
+	if ghost.is_rolling() or ghost.pending:
+		return {"direction": direction, "roll": false}
+	var fired: Array = []
+	var next: Array[int] = []
+	for turret: Dictionary in world["turrets"]:
+		fired.append([])
+		next.append(0)
+	for ahead: float in [0.05, 0.1, 0.15]:
+		var there: Vector2 = ghost.position + direction * player.max_speed * ahead
+		_fire_until(world, fired, next, time + ahead, there)
+		if _light_at(world, fired, there, time + ahead) == "":
+			continue
+		if ghost.cooldown <= 0.0 and _can_roll(ghost.position, direction):
+			return {"direction": direction, "roll": true}
+		if _light_at(world, fired, ghost.position, time + ahead) == "":
+			return {"direction": Vector2.ZERO, "roll": false}
+	return {"direction": direction, "roll": false}
+
+
+## A roll goes straight: don't start one that would end up against a wall or prop.
+func _can_roll(from: Vector2, direction: Vector2) -> bool:
+	var shape := CircleShape2D.new()
+	shape.radius = 4.0
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	query.transform = Transform2D(0.0, from + SecurityCamera.PLAYER_CENTER)
+	query.motion = direction * 55.0
+	return _player().get_world_2d().direct_space_state.cast_motion(query)[0] >= 1.0
+
+
+## Predicted hits if the player waits `delay` s and then walks the path.
+## Stops counting above `limit`.
+func _simulate(world: Dictionary, points: PackedVector2Array, delay: float, limit: int) -> int:
+	var player: Player = _player()
+	var ghost: Ghost = _ghost_of(player)
+	var fired: Array = []
+	var next: Array[int] = []
+	for turret: Dictionary in world["turrets"]:
+		fired.append([])
+		next.append(0)
+	var cameras: Array = world["cameras"]
+	var sight: Array[float] = []
+	var cooldown: Array[float] = []
+	for camera: Dictionary in cameras:
+		sight.append(0.0)
+		cooldown.append(0.0)
+	var grace: float = player.get("_hit_grace_left")
+	var hits: int = 0
+	var wait_frames: int = roundi(delay / STEP)
+	for frame in wait_frames + int(HORIZON / STEP):
+		var now: float = frame * STEP
+		var time: float = now + STEP
+		var direction := Vector2.ZERO
+		var roll: bool = false
+		if frame >= wait_frames:
+			while ghost.waypoint < points.size() and ghost.position.distance_to(points[ghost.waypoint]) <= 4.0:
+				ghost.waypoint += 1
+			if ghost.waypoint >= points.size():
 				break
-		safe.append(ok)
-	camera.set_view_angle(original)
-
-	var best_start: int = -1
-	var best_length: int = 0
-	var length: int = 0
-	for i in count * 2:
-		length = length + 1 if safe[i % count] else 0
-		if length > best_length and length <= count and i - length + 1 < count:
-			best_length = length
-			best_start = i - length + 1
-	var fraction: float = float(safe.count(true)) / float(count)
-	print("        safe start window, %s: %d%% of the time, widest %.1f s (turn %.1f s, walk %.1f s)" %
-		[label, roundi(fraction * 100.0), best_length * 0.1, period, points.size() * step])
-	_check(fraction >= min_fraction, "%s: safe window is at least %d%%" % [label, roundi(min_fraction * 100.0)])
-	if best_start < 0:
-		return -1.0
-	return (best_start + (best_length - 1) * 0.5) * 0.1
-
-
-## Effective "unmultiplied" rotation time after t seconds, with a linear spin-up
-## from x1 to x alert over spin seconds.
-func _turn_time(t: float, alert: float, spin: float) -> float:
-	if spin <= 0.0:
-		return t * alert
-	if t < spin:
-		return t + (alert - 1.0) * t * t / (2.0 * spin)
-	return spin * (1.0 + alert) * 0.5 + alert * (t - spin)
+			var choice: Dictionary = _decide(world, ghost, points[ghost.waypoint], now)
+			direction = choice["direction"]
+			roll = choice["roll"]
+		# Hazards run before the player moves.
+		_fire_until(world, fired, next, time, ghost.position)
+		grace -= STEP
+		var invulnerable: bool = ghost.is_rolling() and ghost.roll_time <= player.roll_iframe_end
+		var hit: bool = grace <= 0.0 and not invulnerable and _light_at(world, fired, ghost.position, time) != ""
+		for i in cameras.size():
+			var camera: SecurityCamera = cameras[i]["node"]
+			cooldown[i] -= STEP
+			var angles: PackedFloat32Array = cameras[i]["angles"]
+			camera.set_view_angle(angles[mini(frame + 1, angles.size() - 1)])
+			sight[i] = sight[i] + STEP if camera.can_see(ghost.position + SecurityCamera.PLAYER_CENTER) else 0.0
+			if sight[i] > camera.reaction_time - 0.05 and cooldown[i] <= 0.0 and grace <= 0.0 and not invulnerable:
+				hit = true
+				cooldown[i] = camera.detection_cooldown
+		if hit:
+			hits += 1
+			grace = player.hit_grace_time
+			if hits > limit:
+				break
+		ghost.move(player, direction, roll, STEP)
+	return hits
 
 
-## Points along the polyline from `from`, one every `spacing` px.
-func _sample(from: Vector2, route: Array[Vector2], spacing: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var position: Vector2 = from
-	for target: Vector2 in route:
-		while position.distance_to(target) > spacing:
-			position = position.move_toward(target, spacing)
-			points.append(position)
-		position = target
-		points.append(position)
-	return points
+## How long to wait before walking this path. Weighs waiting against predicted
+## hits: far from the inspector a hit is worth avoiding for a long time, with him
+## close behind it is better to take it than to stand still.
+func _plan(points: PackedVector2Array) -> float:
+	var world: Dictionary = _gather(points)
+	var penalty: float = 20.0
+	var patience: float = MAX_WAIT
+	if _level.chaser != null:
+		var gap: float = _level.chaser.global_position.distance_to(_player().global_position)
+		patience = clampf((gap - 40.0) / _level.chaser.current_speed(), 0.0, MAX_WAIT)
+		if gap < 250.0 and _hits < MAX_HITS:
+			penalty = 5.0
+	var best_delay: float = 0.0
+	var best_cost: float = INF
+	var best_hits: int = 0
+	for i in int(patience / WAIT_STEP) + 1:
+		var delay: float = i * WAIT_STEP
+		if delay >= best_cost:
+			break
+		var limit: int = 9 if best_cost == INF else int((best_cost - delay) / penalty)
+		var hits: int = _simulate(world, points, delay, limit)
+		# A window must also survive being a little late.
+		if hits == 0 and _simulate(world, points, delay + 0.07, 0) > 0:
+			hits = 1
+		var cost: float = delay + hits * penalty
+		if cost < best_cost:
+			best_cost = cost
+			best_delay = delay
+			best_hits = hits
+	for camera: Dictionary in world["cameras"]:
+		(camera["node"] as SecurityCamera).set_view_angle(camera["original"])
+	_planned_hits = best_hits
+	return best_delay
 
 
 # --- Driving the player -----------------------------------------------------
 
-## Walk the waypoints with the move actions. Rolls shortly before each x in roll_at.
-func _walk(route: Array, roll_at: Array = [], stop_when: Callable = Callable()) -> void:
+## Walk the waypoints with the move actions; `careful` = roll through light.
+func _walk(points: PackedVector2Array, careful: bool) -> void:
 	var player: Player = _player()
-	var rolled: Array[float] = []
-	for target: Vector2 in route:
+	var world: Dictionary = _gather(points) if careful else {}
+	if careful:
+		world["cameras"] = []
+	for target: Vector2 in points:
 		var frames: int = 0
-		while player.global_position.distance_to(target) > 3.0 and frames < 600:
-			if _won or _lost != &"" or (stop_when.is_valid() and stop_when.call()):
+		while player.global_position.distance_to(target) > 4.0 and frames < 900:
+			if _won or _lost != &"" or (not careful and _hits >= GameState.MAX_ALARM):
 				_release_moves()
 				return
-			_steer(player.global_position.direction_to(target))
-			for x: float in roll_at:
-				var gap: float = x - player.global_position.x
-				if gap > 0.0 and gap < 18.0 and not rolled.has(x) and not player.is_rolling():
-					rolled.append(x)
-					Input.action_press("dodge")
+			var direction: Vector2 = player.global_position.direction_to(target)
+			var roll: bool = false
+			if careful:
+				_refresh(world)
+				var ghost: Ghost = _ghost_of(player)
+				var choice: Dictionary = _decide(world, ghost, target, 0.0)
+				direction = choice["direction"]
+				roll = choice["roll"]
+			_steer(direction)
+			if roll:
+				Input.action_press("dodge")
+			_dodge_pending = roll
 			await get_tree().physics_frame
 			Input.action_release("dodge")
+			if _level.chaser != null:
+				_min_chaser = minf(_min_chaser, _level.chaser.global_position.distance_to(player.global_position))
 			frames += 1
-		if frames >= 600:
+		if frames >= 900:
 			_check(false, "player got stuck on the way to %s (at %s)" % [target, player.global_position])
 	_release_moves()
+
+
+## Update the turret part of a prediction to "now" (cheap enough for every frame).
+func _refresh(world: Dictionary) -> void:
+	for entry: Dictionary in world["turrets"]:
+		var turret: LaserTurret = entry["node"]
+		entry["live"] = turret.get_live_volleys()
+		var upcoming: Array[Dictionary] = []
+		var offset: int = 0
+		while turret.get_time_to_volley(offset) <= 0.3:
+			upcoming.append({"time": turret.get_time_to_volley(offset), "index": turret.get_next_volley_index() + offset})
+			offset += 1
+		entry["upcoming"] = upcoming
 
 
 func _steer(direction: Vector2) -> void:
@@ -458,7 +644,9 @@ func _load(file: String) -> void:
 	GameState.reset()
 	_won = false
 	_lost = &""
-	_level = (load(DIR + file + ".tscn") as PackedScene).instantiate()
+	_level = (load(DIR + file + ".tscn") as PackedScene).instantiate() as LevelBase
+	# Count hits instead of reloading the scene under the test.
+	_level.restart_on_lockdown = false
 	add_child(_level)
 	await _frames(5)
 
@@ -476,6 +664,17 @@ func _player() -> Player:
 
 func _camera() -> SecurityCamera:
 	return _level.get_node("World/SecurityCamera") as SecurityCamera
+
+
+func _nearest_door() -> Door:
+	var best: Door = null
+	var distance: float = INF
+	for door: Door in _level.get_doors():
+		var center: Vector2 = door.global_position + Vector2(door.size_tiles.x, -door.size_tiles.y) * 8.0
+		if center.distance_to(_player().global_position) < distance:
+			distance = center.distance_to(_player().global_position)
+			best = door
+	return best
 
 
 func _check(condition: bool, label: String) -> void:
