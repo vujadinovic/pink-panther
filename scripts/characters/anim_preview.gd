@@ -8,13 +8,17 @@ const WALK_END: float = 4.0
 const ROLL_START: float = 5.0
 const SLIDE_START: float = 5.5
 const SPECIAL_TIME: float = 0.32
-const SPECIAL_DISTANCE: float = 213.0
+const SPECIAL_START_SPEED: float = 840.0
+const SPECIAL_END_SPEED: float = 320.0
 const LOOP_TIME: float = 6.0
 const TEST_TIME: float = 7.0
 
 var _time: float = 0.0
 var _total: float = 0.0
 var _autotest: bool = false
+var _rolled: bool = false
+var _slid: bool = false
+var _inputs: Dictionary = {}  # Character -> ScriptedInput
 var _panther_textures: Dictionary = {}
 var _clouseau_textures: Dictionary = {}
 
@@ -26,6 +30,11 @@ var _clouseau_textures: Dictionary = {}
 
 func _ready() -> void:
 	_autotest = "autotest" in OS.get_cmdline_user_args()
+	for character: Character in [_panther, _clouseau]:
+		var scripted := ScriptedInput.new()
+		character.set_input(scripted)
+		character.max_speed = WALK_SPEED
+		_inputs[character] = scripted
 
 
 func _draw() -> void:
@@ -33,40 +42,47 @@ func _draw() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_time = fmod(_time + delta, LOOP_TIME)
+	_time += delta
 	_total += delta
+	if _time >= LOOP_TIME:
+		_restart_loop()
 	_animate(_panther, _panther_home)
 	_animate(_clouseau, _clouseau_home)
+	if _time >= ROLL_START and not _rolled:
+		_rolled = true
+		_play_special(&"roll", Vector2.RIGHT)
+	if _time >= SLIDE_START and not _slid:
+		_slid = true
+		_play_special(&"slide", Vector2.LEFT)
 	if _autotest:
 		_collect()
 		if _total >= TEST_TIME:
 			_finish()
 
 
+func _restart_loop() -> void:
+	_time -= LOOP_TIME
+	_rolled = false
+	_slid = false
+	_panther.position = _panther_home
+	_clouseau.position = _clouseau_home
+
+
+## Walk a circle around the home point, then stand still.
 func _animate(character: Character, home: Vector2) -> void:
-	character.anim = &""
-	character.anim_phase = -1.0
-	character.move_speed = 0.0
-	if _time < WALK_END:
-		var angle: float = _time * WALK_SPEED / CIRCLE_RADIUS
-		character.position = home + Vector2(cos(angle), sin(angle)) * CIRCLE_RADIUS
-		character.facing = Vector2(-sin(angle), cos(angle))
-		character.move_speed = WALK_SPEED
+	var scripted: ScriptedInput = _inputs[character]
+	if _time >= WALK_END:
+		scripted.move = Vector2.ZERO
 		return
-	if character != _panther:
-		return
-	if _time >= ROLL_START and _time < ROLL_START + SPECIAL_TIME:
-		_play_special(character, &"roll", Vector2.RIGHT, home, (_time - ROLL_START) / SPECIAL_TIME)
-	elif _time >= SLIDE_START and _time < SLIDE_START + SPECIAL_TIME:
-		var start: Vector2 = home + Vector2.RIGHT * SPECIAL_DISTANCE
-		_play_special(character, &"slide", Vector2.LEFT, start, (_time - SLIDE_START) / SPECIAL_TIME)
+	var angle: float = _time * WALK_SPEED / CIRCLE_RADIUS
+	var wanted: Vector2 = home + Vector2(cos(angle), sin(angle)) * CIRCLE_RADIUS
+	var tangent := Vector2(-sin(angle), cos(angle))
+	# Steer back to the circle, so the path does not drift.
+	scripted.move = (tangent + (wanted - character.position) / CIRCLE_RADIUS).normalized()
 
 
-func _play_special(character: Character, anim_name: StringName, dir: Vector2, start: Vector2, t: float) -> void:
-	character.facing = dir
-	character.anim = anim_name
-	character.anim_phase = t
-	character.position = start + dir * SPECIAL_DISTANCE * t
+func _play_special(anim_name: StringName, dir: Vector2) -> void:
+	_panther.start_forced_move(dir * SPECIAL_START_SPEED, dir * SPECIAL_END_SPEED, SPECIAL_TIME, anim_name)
 
 
 func _collect() -> void:

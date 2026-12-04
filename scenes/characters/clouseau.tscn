@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/characters/clouseau.gd" id="1_char"]
 [ext_resource type="Script" path="res://scripts/world/drop_shadow.gd" id="2_shadow"]
 [ext_resource type="Script" path="res://scripts/characters/clouseau_visual.gd" id="3_visual"]
+[ext_resource type="Script" path="res://scripts/characters/local_keyboard_input.gd" id="4_input"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 16.0
@@ -23,3 +24,7 @@ script = ExtResource("3_visual")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_body")
+
+[node name="Controls" type="Node" parent="."]
+script = ExtResource("4_input")
+action_set = "p2"

@@ -1,9 +1,29 @@
 class_name Character
 extends CharacterBody2D
-## Base of Panther and Clouseau. Origin = feet. (Phase 1 skeleton; Phase 3 adds movement.)
+## Base of Panther and Clouseau. Origin = feet.
+## Moves only on the peer that controls it; other peers just draw the synced fields.
+
+## Emitted after set_input() replaced the input component.
+signal input_changed(new_input: CharacterInput)
+
+const TILE: float = 64.0
+const SLOT_COUNT: int = 3
+## Below this speed (px/s) the facing direction is kept.
+const FACING_MIN_SPEED: float = 24.0
 
 ## Role of this character: &"panther" or &"clouseau" (see Roles).
 @export var role: StringName = &""
+@export_group("Movement")
+## Top speed (px/s). Panther 380 = 5.9 tiles/s; Clouseau 360.
+@export var max_speed: float = 380.0
+## Acceleration toward the input direction (px/s²).
+@export var acceleration: float = 5600.0
+## Deceleration with no input (px/s²).
+@export var friction: float = 6400.0
+@export_group("Vision")
+## Sight radius in tiles (fog of war and seeing the opponent). 8 tiles = 512 px.
+@export var vision_radius_tiles: float = 8.0
+
 ## Last non-zero move direction (normalized). Synced over the network later.
 var facing: Vector2 = Vector2.DOWN
 ## Current speed in px/s. Drives the walk animation. Synced over the network later.
@@ -12,16 +32,167 @@ var move_speed: float = 0.0
 var anim: StringName = &""
 ## Progress of `anim`, 0..1 (-1 = none). Synced over the network later.
 var anim_phase: float = -1.0
+## Network peer that controls this character (1 = host / local). Set before add_child.
+var peer_id: int = 1
+## Optional: if valid, request_ability(slot) calls ability_router.call(self, slot) instead of
+## execute_ability(slot). NET-2 can route ability requests through the host with it.
+var ability_router: Callable = Callable()
+## The current input component (child named "Controls" by default).
+var input: CharacterInput
+
+var _move_input: Vector2 = Vector2.ZERO
+var _forced: bool = false
+var _forced_from: Vector2 = Vector2.ZERO
+var _forced_to: Vector2 = Vector2.ZERO
+var _forced_time: float = 0.0
+var _forced_duration: float = 0.0
+var _action_time: float = 0.0
+var _action_duration: float = 0.0
+## id -> { "mult": float, "left": float }
+var _speed_modifiers: Dictionary = {}
 
 @onready var _visual: Node2D = $Visual
 
 
-func _process(_delta: float) -> void:
+func _enter_tree() -> void:
+	set_multiplayer_authority(peer_id)
+
+
+func _ready() -> void:
+	add_to_group("characters")
+	if role != &"":
+		add_to_group(role)
+	input = get_node_or_null("Controls") as CharacterInput
+	_connect_input()
+
+
+func _physics_process(delta: float) -> void:
+	if not is_locally_controlled():
+		_move_input = Vector2.ZERO
+		_apply_visual()
+		return
+	var dir: Vector2 = input.get_move_vector() if input != null else Vector2.ZERO
+	_move_input = dir
+	_tick_speed_modifiers(delta)
+	if not MatchState.can_move(role):
+		_end_forced_move()
+		dir = Vector2.ZERO
+	if _forced:
+		_forced_time += delta
+		var t: float = clampf(_forced_time / _forced_duration, 0.0, 1.0)
+		velocity = _forced_from.lerp(_forced_to, t)
+		if anim != &"":
+			anim_phase = t
+		move_and_slide()
+		var forced_dir: Vector2 = _forced_from if _forced_from != Vector2.ZERO else _forced_to
+		if forced_dir != Vector2.ZERO:
+			facing = forced_dir.normalized()
+		move_speed = velocity.length()
+		if t >= 1.0:
+			_end_forced_move()
+	else:
+		var target: Vector2 = dir * max_speed * MatchState.get_speed_multiplier(role) * _local_speed_multiplier()
+		var rate: float = acceleration if dir != Vector2.ZERO else friction
+		velocity = velocity.move_toward(target, rate * delta)
+		move_and_slide()
+		if velocity.length() > FACING_MIN_SPEED:
+			facing = velocity.normalized()
+		move_speed = velocity.length()
+		_tick_action_anim(delta)
 	_apply_visual()
+
+
+func is_locally_controlled() -> bool:
+	return is_multiplayer_authority()
+
+
+## Replace the input component. The old "Controls" child is freed.
+func set_input(new_input: CharacterInput) -> void:
+	var old: Node = get_node_or_null("Controls")
+	if old != null and old != new_input:
+		_disconnect_input()
+		remove_child(old)
+		old.queue_free()
+	new_input.name = "Controls"
+	if new_input.get_parent() == null:
+		add_child(new_input)
+	input = new_input
+	_connect_input()
+	input_changed.emit(new_input)
+
+
+## The move vector read this frame (zero for remote characters).
+func get_move_input() -> Vector2:
+	return _move_input
+
+
+## THE single entry point for using an ability (slot 0..2).
+func request_ability(slot: int) -> bool:
+	if slot < 0 or slot >= SLOT_COUNT or not is_locally_controlled():
+		return false
+	if ability_router.is_valid():
+		return ability_router.call(self, slot)
+	return execute_ability(slot)
+
+
+## Runs the ability on this peer (the owner). Used by request_ability and routers.
+func execute_ability(slot: int) -> bool:
+	if not MatchState.can_act(role) or get_abilities() == null:
+		return false
+	return get_abilities().try_activate(slot)
+
+
+func get_abilities() -> AbilitySlots:
+	return get_node_or_null("Abilities") as AbilitySlots
+
+
+## Sight radius in px.
+func get_vision_radius() -> float:
+	return vision_radius_tiles * TILE
+
+
+## Move with a velocity that goes from `from_velocity` to `to_velocity` over `duration` seconds,
+## ignoring input. `anim_name` (for example &"roll") plays over the same time.
+func start_forced_move(from_velocity: Vector2, to_velocity: Vector2, duration: float, anim_name: StringName = &"") -> void:
+	if duration <= 0.0:
+		return
+	_action_duration = 0.0
+	_forced = true
+	_forced_from = from_velocity
+	_forced_to = to_velocity
+	_forced_time = 0.0
+	_forced_duration = duration
+	velocity = from_velocity
+	anim = anim_name
+	anim_phase = 0.0 if anim_name != &"" else -1.0
+
+
+func is_forced_moving() -> bool:
+	return _forced
+
+
+## Local self-buff or self-debuff (owner only). The same id replaces the old one.
+func add_speed_modifier(id: StringName, multiplier: float, duration: float) -> void:
+	_speed_modifiers[id] = {"mult": multiplier, "left": duration}
+
+
+## Play an animation without forced movement.
+func play_action_anim(anim_name: StringName, duration: float) -> void:
+	if duration <= 0.0 or _forced:
+		return
+	anim = anim_name
+	anim_phase = 0.0
+	_action_time = 0.0
+	_action_duration = duration
 
 
 func get_visual() -> Node2D:
 	return _visual
+
+
+## The first character with this role, or null.
+static func find(tree: SceneTree, find_role: StringName) -> Character:
+	return tree.get_first_node_in_group(find_role) as Character
 
 
 func _apply_visual() -> void:
@@ -29,3 +200,52 @@ func _apply_visual() -> void:
 	_visual.set("move_speed", move_speed)
 	_visual.set("anim", anim)
 	_visual.set("anim_phase", anim_phase)
+
+
+func _connect_input() -> void:
+	if input != null and not input.ability_pressed.is_connected(_on_ability_pressed):
+		input.ability_pressed.connect(_on_ability_pressed)
+
+
+func _disconnect_input() -> void:
+	if input != null and input.ability_pressed.is_connected(_on_ability_pressed):
+		input.ability_pressed.disconnect(_on_ability_pressed)
+
+
+func _on_ability_pressed(slot: int) -> void:
+	request_ability(slot)
+
+
+func _end_forced_move() -> void:
+	if not _forced:
+		return
+	_forced = false
+	anim = &""
+	anim_phase = -1.0
+
+
+func _tick_action_anim(delta: float) -> void:
+	if _action_duration <= 0.0:
+		return
+	_action_time += delta
+	if _action_time >= _action_duration:
+		_action_duration = 0.0
+		anim = &""
+		anim_phase = -1.0
+	else:
+		anim_phase = _action_time / _action_duration
+
+
+func _tick_speed_modifiers(delta: float) -> void:
+	for id: StringName in _speed_modifiers.keys():
+		var entry: Dictionary = _speed_modifiers[id]
+		entry["left"] = float(entry["left"]) - delta
+		if float(entry["left"]) <= 0.0:
+			_speed_modifiers.erase(id)
+
+
+func _local_speed_multiplier() -> float:
+	var product: float = 1.0
+	for entry: Dictionary in _speed_modifiers.values():
+		product *= float(entry["mult"])
+	return product

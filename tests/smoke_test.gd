@@ -23,7 +23,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _test_boot()
-	# Later phases add: await _test_characters(), _test_map(), _test_match(), _test_objectives(),
+	await _test_characters()
+	# Later phases add: _test_map(), _test_match(), _test_objectives(),
 	# _test_abilities(), _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
@@ -57,3 +58,44 @@ func _test_boot() -> void:
 		_check(InputMap.has_action(action), "input action missing: " + action)
 	for action: String in OLD_ACTIONS:
 		_check(not InputMap.has_action(action), "old input action still exists: " + action)
+
+
+func _scripted(character: Character) -> ScriptedInput:
+	var scripted := ScriptedInput.new()
+	character.set_input(scripted)
+	return scripted
+
+
+func _test_characters() -> void:
+	var room: Node2D = (load("res://scenes/characters/character_test.tscn") as PackedScene).instantiate()
+	add_child(room)
+	await _frames(2)
+	var panther := room.get_node("Panther") as Character
+	var clouseau := room.get_node("Clouseau") as Character
+	var panther_input: ScriptedInput = _scripted(panther)
+	_scripted(clouseau)
+	var panther_start: Vector2 = panther.position
+	var clouseau_start: Vector2 = clouseau.position
+	panther_input.move = Vector2.RIGHT
+	await _frames(30)
+	_check(panther.position.x - panther_start.x > 120.0, "Panther did not move right")
+	_check(panther.facing.x > 0.9, "Panther does not face right")
+	_check(clouseau.position.distance_to(clouseau_start) < 1.0, "Clouseau moved without input")
+	_check(panther.is_locally_controlled(), "Panther is not locally controlled")
+	panther_input.move = Vector2.ZERO
+	await _frames(10)
+	panther.position = Vector2(200, 384)
+	var forced_start: float = panther.position.x
+	panther.start_forced_move(Vector2.RIGHT * 840.0, Vector2.RIGHT * 320.0, 0.32, &"roll")
+	_check(panther.is_forced_moving(), "forced move did not start")
+	await _frames(21)
+	var covered: float = panther.position.x - forced_start
+	_check(not panther.is_forced_moving(), "forced move did not end")
+	_check(covered > 150.0 and covered < 260.0, "forced move covered %.0f px" % covered)
+	_check(Character.find(get_tree(), Roles.CLOUSEAU) == clouseau, "Character.find(clouseau) failed")
+	panther.position = Vector2(1100, 200)
+	panther_input.move = Vector2.RIGHT
+	await _frames(60)
+	_check(panther.position.x < 1280.0 and panther.position.x > 1200.0, "wall did not stop the Panther: x=%.0f" % panther.position.x)
+	room.queue_free()
+	await _frames(2)

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_test.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/characters/panther.tscn" id="2_panther"]
+[ext_resource type="PackedScene" path="res://scenes/characters/clouseau.tscn" id="3_clouseau"]
+
+[node name="CharacterTest" type="Node2D"]
+y_sort_enabled = false
+script = ExtResource("1_test")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 384)
+zoom = Vector2(0.75, 0.75)
+
+[node name="Panther" parent="." instance=ExtResource("2_panther")]
+position = Vector2(320, 384)
+
+[node name="Clouseau" parent="." instance=ExtResource("3_clouseau")]
+position = Vector2(960, 384)

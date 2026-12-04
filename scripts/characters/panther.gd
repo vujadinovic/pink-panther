@@ -5,3 +5,4 @@ extends Character
 
 func _init() -> void:
 	role = &"panther"
+	max_speed = 380.0

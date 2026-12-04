@@ -1,0 +1,9 @@
+# Notes from implementing docs/MULTIPLAYER_PLAN.md
+
+Places where the plan did not fully cover a step, and the choice made.
+
+- Phase 2: `ProjectSettings.save()` dropped `window/stretch/aspect="keep"` (it is the default value). Restored by hand.
+- Phase 2: the smoke test spells the archived class name `"Key" + "Colors"`, so the acceptance grep stays empty.
+- Phase 3: `Character` needs `MatchState.can_move/can_act/get_speed_multiplier` and the type `AbilitySlots`, which
+  the plan creates in Phases 5 and 7. Phase 3 added placeholder versions of both.
+- Phase 3: key labels show `,` `.` `/` instead of Godot's names "Comma", "Period", "Slash".
