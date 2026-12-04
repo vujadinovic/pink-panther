@@ -23,7 +23,7 @@ layout_mode = 3
 anchors_preset = 0
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 240.0
+offset_right = 216.0
 offset_bottom = 56.0
 mouse_filter = 2
 script = ExtResource("2_meter")
@@ -37,6 +37,20 @@ offset_bottom = 264.0
 text = "ALARM"
 label_settings = SubResource("LabelSettings_small")
 
+[node name="Time" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = 8.0
+offset_right = 120.0
+offset_bottom = 56.0
+grow_horizontal = 2
+text = "0:00"
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 1
+
 [node name="Controls" type="Label" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
@@ -46,7 +60,7 @@ offset_top = -56.0
 offset_right = 1216.0
 offset_bottom = -8.0
 grow_vertical = 0
-text = "WASD/arrows move   SPACE roll   E interact   R restart"
+text = "WASD/arrows move   SPACE roll   E interact   F paint   Q throw   R restart"
 label_settings = SubResource("LabelSettings_small")
 
 [node name="Message" type="Label" parent="."]
