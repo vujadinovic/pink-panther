@@ -10,8 +10,11 @@ extends CharacterBody2D
 ##  - Interactables: an Area2D on layer "interactables" or "hide_spots". The Area2D
 ##    itself, or its parent, implements interact(player: Player). E calls it on the
 ##    nearest one.
+##  - is_hidden(): hiding in a spot OR blended into a painted wall. AI and cameras
+##    must not see a hidden player (unless they saw them blend; that is area C's job).
+##  - Paint (F) and throw (Q): TODO(A). The blend state below is the interface.
 
-enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
+enum State { NORMAL, ROLLING, HIDDEN, DISABLED, BLENDED }
 
 ## Squared speed (px/s) above which the body wobbles while walking.
 const WALK_WOBBLE_MIN_SPEED_SQ: float = 400.0
@@ -98,6 +101,11 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if Input.is_action_just_pressed("interact"):
 				unhide()
+		State.BLENDED:
+			velocity = Vector2.ZERO
+			# Any movement input leaves the wall.
+			if Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO:
+				unblend()
 		State.DISABLED:
 			velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 
@@ -126,6 +134,39 @@ func is_rolling() -> bool:
 
 func is_hiding() -> bool:
 	return state == State.HIDDEN
+
+
+## True while the player cannot be seen: in a hide spot or blended into a wall.
+func is_hidden() -> bool:
+	return state == State.HIDDEN or state == State.BLENDED
+
+
+## True while blended into a painted wall.
+func is_blended() -> bool:
+	return state == State.BLENDED
+
+
+## STUB (area A): blend into a painted wall (called by the F / paint mechanic).
+## The player cannot move; any movement input calls unblend().
+func blend_into(wall: Node2D) -> void:
+	if state != State.NORMAL:
+		return
+	state = State.BLENDED
+	_hide_spot = wall
+	velocity = Vector2.ZERO
+	_visual.modulate = Color(1.0, 0.6, 0.85, 0.45)
+	# TODO(A): snap against the wall, paint animation, wall tint.
+	Events.player_blended.emit()
+
+
+## STUB (area A): step out of the wall.
+func unblend() -> void:
+	if state != State.BLENDED:
+		return
+	state = State.NORMAL
+	_hide_spot = null
+	_visual.modulate = Color.WHITE
+	Events.player_unblended.emit()
 
 
 ## Use the nearest interactable in reach (bound to E).
@@ -222,6 +263,8 @@ func _end_roll() -> void:
 func _disable() -> void:
 	if state == State.HIDDEN:
 		unhide()
+	elif state == State.BLENDED:
+		unblend()
 	state = State.DISABLED
 	_visual.position.y = 0.0
 
