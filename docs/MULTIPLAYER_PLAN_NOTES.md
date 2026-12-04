@@ -10,3 +10,5 @@ Places where the plan did not fully cover a step, and the choice made.
 - Phase 5: `get_snapshot(CLOUSEAU)` also sets `settings.rng_seed` to 0, so a fixed seed cannot give the exit away.
 - Phase 7: on this machine X11 maps the physical comma key to "Kp Period"; the key label falls back to the physical
   key name when the layout answers with a keypad key.
+- Phase 8: the fog mask reaches 8000 px (`fog_reach`), not 2400: with 2400 the long map showed unfogged while the
+  camera panned after Tab. With `nofog` or `enabled = false` the opponent is also always drawn.

@@ -28,6 +28,7 @@ func _run() -> void:
 	await _test_match()
 	await _test_objectives()
 	await _test_abilities()
+	await _test_fog()
 	# Later phases add:, _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
@@ -310,4 +311,37 @@ func _test_reveal_and_effects() -> void:
 	input.move = Vector2.RIGHT
 	await _frames(20)
 	_check(clouseau.position.distance_to(before) < 1.0, "a rooted character moved")
+	await _end_match(match_node)
+
+
+func _test_fog() -> void:
+	var match_node: Match = await _start_match()
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	var fog := match_node.get_node("Fog") as FogOfWar
+	var mask := fog.get_node("Mask") as Polygon2D
+	await _frames(3)
+	_check(not clouseau.visible, "Clouseau is visible through the walls")
+	_check(panther.visible, "the viewed Panther is hidden")
+	var home: Vector2 = clouseau.global_position
+	clouseau.global_position = panther.global_position + Vector2(3.0 * Map.TILE, 0.0)
+	await _frames(3)
+	_check(clouseau.visible, "Clouseau in the same room is hidden")
+	clouseau.global_position = home
+	await _frames(3)
+	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	LocalView.set_view_role(Roles.CLOUSEAU)
+	await _frames(3)
+	_check(panther.visible, "the revealed Panther is hidden")
+	_check(mask.polygon.size() == fog.ray_count, "visibility polygon has %d points" % mask.polygon.size())
+	_check(mask.visible, "the fog is off")
+	await _frames(132)
+	_check(not panther.visible, "the Panther stays visible after the reveal")
+	LocalView.toggle_view()
+	await _frames(3)
+	_check(panther.visible, "the Panther is hidden from his own view")
+	MatchState.request_end(Roles.CLOUSEAU, MatchTypes.REASON_TIME_UP)
+	await _frames(3)
+	_check(panther.visible and clouseau.visible, "a character is hidden after the end")
+	_check(not mask.visible, "the fog stays after the end")
 	await _end_match(match_node)
