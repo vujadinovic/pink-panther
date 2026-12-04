@@ -14,18 +14,26 @@ Top-down heist with Enter the Gungeon's 3/4 perspective and feel.
   that fire slow light pulses in Gungeon-style bullet patterns. The dodge roll has i-frames.
 - The player collects **colored keys** to open **colored doors** (one of them leads to the camera
   control room), steals the **diamond** and escapes.
-- **Alarm meter, 3 levels.** Each hit raises it by one, reveals the player's position to the inspector
-  and makes him faster. At max alarm there is a **lockdown**.
+- **Detections are lives, max 3.** Each hit (laser, pulse, camera) is one detection. It reveals the
+  player's position to the inspector and moves him to a faster speed tier (tiers for 1 and 2
+  detections). The **3rd detection = lockdown = the run is lost** (`game_lost(&"detected")`).
+  An **extra life** pickup takes one detection away (never below 0). The HUD shows 3 eyes that open.
+- Touching a guard or the inspector is still an **instant loss** (`game_lost(&"caught")`).
 - The player can **hide** in closets and under tables.
 
 ## Tech
 
 - **Godot 4.7.2 stable, standard build (not .NET)**, GDScript only, 2D. The command is `godot`.
 - Renderer: **GL Compatibility** (runs on weak GPUs and allows a web export).
-- Pixel setup: 16x16 tiles. Internal resolution **480x270**, stretch mode `viewport`, **integer** scaling,
-  nearest filtering, 2D transform snapping. The default window is 1440x810 (3x).
+- Pixel setup: **Tiles and sprites are 64x64. 1 tile = 64 px. Express sizes in tiles in
+  comments/exports where possible (e.g. vision range in tiles).** Internal resolution **1920x1080**,
+  stretch mode `canvas_items`, aspect `keep`, default texture filter nearest, 2D transform snapping.
+  The default window is 1440x810 (scaled to 0.75). The view shows 30 x 17 tiles.
+- The game used 16 px tiles until the "scale 64" change: every px value was multiplied by 4, so it
+  feels the same in tiles (walk 5.9 tiles/s, a roll covers 3.3 tiles). Old notes in px are 16 px based.
 - **Placeholder art only:** draw everything with `_draw()` and simple shapes in flat colors. No external
-  assets. Walls use two shades of one color: dark top, lighter front face.
+  assets. At 64 px, give characters and props an outline (about 3 px), one shade and one highlight.
+  Walls use two shades of one color: dark top, lighter front face (with brick joints).
 - **One big world:** the whole level is ONE TileMapLayer world. Walls separate the rooms. There is no
   scene switching per room, and the camera follows the player.
 - **Y-sorting:** everything that stands in the world goes under the `World` node (it has `y_sort_enabled`).
@@ -82,19 +90,21 @@ already up to date.
 
 | Signal | Emitted by | Meaning |
 |---|---|---|
-| `player_hit(hit_position: Vector2, source: Node)` | hazards (B), via `HazardArea` | A hazard hit the player. Emit it **only if `player.is_hittable()`**. |
+| `player_hit(hit_position: Vector2, source: Node)` | hazards (B), via `HazardArea` | A hazard hit the player (= one detection). Emit it **only if `player.is_hittable()`**. |
 | `player_spotted(spotted_position: Vector2)` | GameState (on every hit), cameras (B) | The player's position was revealed. The inspector uses it as the last known position. |
 | `player_dodged(direction: Vector2)` | player (A) | A roll started. Use it for SFX and VFX. |
 | `player_hidden(hide_spot: Node)` / `player_unhidden` | player (A) | The player entered or left a hide spot. |
 | `player_caught` | inspector (C) | The inspector touched the player. GameState then emits `game_lost(&"caught")`. |
 | `player_reached_exit` | exit zone (A) | GameState then emits `game_won` if the player has the diamond. |
-| `alarm_changed(new_level: int)` | GameState | The alarm level changed (0..3). |
-| `lockdown_started` | GameState | The alarm reached `MAX_ALARM`. |
+| `alarm_changed(new_level: int)` | GameState | The alarm level (= detections) changed (0..3). |
+| `detections_changed(detections: int)` | GameState | Same moment as `alarm_changed`. Use this one in new code. |
+| `lockdown_started` | GameState | The 3rd detection. `game_lost(&"detected")` follows at once. |
+| `extra_life_collected` | extra life pickup (A) | GameState removes one detection (min 0). |
 | `key_collected(color: StringName)` | key pickup (A) | GameState stores the key. |
 | `door_opened(color: StringName)` | door (A) | A door opened. |
 | `diamond_stolen` | diamond (A) | GameState sets `has_diamond`. |
 | `cameras_disabled` | control room (A) | Security cameras (B) must switch off. GameState sets `are_cameras_disabled`. |
-| `game_won` / `game_lost(reason: StringName)` | GameState | The run ended. |
+| `game_won` / `game_lost(reason: StringName)` | GameState | The run ended. Reasons: `&"caught"`, `&"detected"`. |
 | `game_reset` | GameState.reset() | A new run started. |
 
 Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&"yellow"`.
@@ -102,9 +112,12 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
 
 ### `GameState` (`scripts/autoload/game_state.gd`, owned by A)
 
-- **Read-only for other areas:** `alarm_level`, `MAX_ALARM` (3), `is_lockdown`, `collected_keys`,
-  `has_diamond`, `is_player_hidden`, `are_cameras_disabled`, `is_game_over`, `has_key(color)`.
-- Methods: `raise_alarm(amount)`, `reset()`, and `restart_level()` (reset + reload scene; bound to **R**).
+- **Read-only for other areas:** `detections` (same counter as the old `alarm_level`),
+  `max_detections` (3, from `MAX_DETECTIONS`; `MAX_ALARM` is the old name), `lives_left()`,
+  `is_lockdown`, `collected_keys`, `has_diamond`, `is_player_hidden`, `are_cameras_disabled`,
+  `is_game_over`, `has_key(color)`.
+- Methods: `raise_alarm(amount)` (adds detections), `remove_detections(amount)`, `reset()`, and
+  `restart_level()` (reset + reload scene; bound to **R**).
 - Do not set its variables from other areas. Emit the matching fact signal instead.
 
 ## Player contract (`scenes/player/player.tscn`, class `Player`)
@@ -114,8 +127,8 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
   while hidden, and after the game ends. **Every hazard must check it.** `HazardArea` already does.
 - `is_invulnerable()`, `is_rolling()` and `is_hiding()` are available too. `facing` is the last move direction.
 - **Interaction (E):** put an `Area2D` on layer `interactables` or `hide_spots`. The Area2D **or its
-  parent** must implement `interact(player: Player)`. E calls it on the nearest one in reach (14 px).
-  See `door.tscn`.
+  parent** must implement `interact(player: Player)`. E calls it on the nearest one in reach (56 px,
+  under a tile). See `door.tscn`.
 - **Hiding (stub):** a hide spot's `interact(player)` calls `player.hide_in(self)`. Pressing E again
   calls `unhide()`. Both emit the Events signals.
 - All tuning values are `@export` in the inspector: speed, acceleration, roll speed/duration/i-frame
@@ -167,7 +180,7 @@ The player and the inspector do not collide with each other. Catching is an Area
     inspector, player
   - `Camera` (`game_camera.gd`: follows `target` with smoothing, limits fitted to the Walls tiles,
     shakes on hits)
-- Tileset: `assets/world/world_tileset.tres`, atlas `placeholder_tiles.png`, source id 0.
+- Tileset: `assets/world/world_tileset.tres` (64x64 tiles), atlas `placeholder_tiles.png`, source id 0.
   The tiles are (0,0) floor A, (1,0) floor B, (2,0) wall top, (3,0) wall face, (0,1)/(1,1) floor
   with shadow. Both wall tiles have full-tile collision on `world`.
 - **Painting walls:** paint any wall tile. `WallsLayer.retile()` picks a face where floor is below
@@ -208,10 +221,14 @@ The player and the inspector do not collide with each other. Catching is an Area
 - Input map: WASD + arrows to move, Space to dodge, E to interact, plus **R = restart** (debug and
   game-over use). Keys use physical keycodes, so the layout works on AZERTY/QWERTZ. There is no gamepad
   mapping yet.
-- Hits use a 1 s post-hit grace (invulnerable, blinking). Without it, a laser would raise the alarm
+- Hits use a 1 s post-hit grace (invulnerable, blinking). Without it, a laser would count a detection
   every frame. Every hit emits `player_spotted`.
-- Laser hitbox: a 2 px line on the floor, under a beam drawn 6 px higher. The player hitbox is a radius-4
-  circle at the feet. Both are smaller than the visuals, as in Gungeon.
+- Laser hitbox: an 8 px line on the floor, under a beam drawn 24 px higher. The player hitbox is a
+  radius-16 circle (a quarter tile) at the feet. Both are smaller than the visuals, as in Gungeon.
+- Lives: 3 detections lose the run; there is no "lockdown but still playing" state. The inspector
+  has speed tiers for 0, 1 and 2 detections (`base_speed + speed_per_alarm_level * tier`).
+- The extra life pickup stays on the floor while the player has 0 detections (`only_when_needed`),
+  so it is never wasted.
 - Physics interpolation is off and pixel snap is on. If camera jitter is a problem, enable
   `physics/common/physics_interpolation` and test.
 - The inspector stub stands still in room B. Touching him ends the game (to test the game_lost flow).
@@ -220,12 +237,13 @@ The player and the inspector do not collide with each other. Catching is an Area
 ## What exists and what is still a stub
 
 - **Done:** project setup, autoloads, player movement and roll, test level (rooms A and B open, vault
-  C behind the red door), pulsing laser template, HazardArea, red door stub, inspector stub
-  (interface only), debug HUD, smoke test.
+  C behind the red door, an extra life in room A), pulsing laser template, HazardArea, red door stub,
+  inspector stub (interface + speed tiers), lives (detections), extra life pickup, debug HUD with the
+  detection eye meter, smoke test.
 - **TODO A:** keys, diamond, exit zone, hide spot scenes and enter/exit animation, locked-door feedback.
 - **TODO B:** sweeping cameras (emit `player_spotted`, react to `cameras_disabled`), turrets with
   light-pulse patterns.
 - **TODO C:** inspector AI (chase/search; use `current_speed()` and `last_known_player_position`),
   the real map.
-- **TODO D:** real HUD (alarm meter, keys), win/lose screens, SFX/VFX (use `player_dodged`,
+- **TODO D:** real HUD (keys; the detection eyes exist), win/lose screens, SFX/VFX (use `player_dodged`,
   `beam_changed` and the Events signals), more tests.

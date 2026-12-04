@@ -15,7 +15,8 @@ Click a button or press **1-5**. In a level: **Esc** = back to the select, **R**
 A vault (diamond, pillar camera, wall that protects the start) and **8 more rooms** walked as a snake.
 After the theft: red light, faster cameras and an inspector who hunts you. Two or three rooms have a
 colored key off the straight line; it opens that room's door (walk over the key, E at the door).
-**Three hits = lockdown = restart.** There are no checkpoints.
+**Detections are lives: the third one = lockdown = the run is lost**, and the level restarts by
+itself. There are no checkpoints and no extra lives in these levels yet.
 
 | Level | Idea |
 |---|---|
@@ -45,6 +46,9 @@ has to escape, and a **careless bot** (just walks) has to lose. Measured now, th
 
 The patient bot knows the future exactly, so its time is a floor and its hit count says only that a
 clean enough run exists. People will be slower and get hit more.
+
+Since the 64 px change (1 tile = 64 px, everything x4) the bots get the same times and hits as
+before; only the distances are 4 times larger.
 
 ## Editing the levels
 
