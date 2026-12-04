@@ -7,20 +7,23 @@ extends Node
 ## GameState emits the derived signals (detections_changed, paint_changed,
 ## game_won, game_lost, game_reset, level_finished, ...).
 ##
-## DETECTIONS: a count with no upper limit. A camera spotting the player, a
-## laser / signal hitting them or a guard seeing them is one detection
-## (Events.player_detected). Detections make Clouseau active and faster. They
-## NEVER lose the game by themselves: only a guard or Clouseau touching the
-## player does (Events.player_caught -> game_lost(&"caught")).
+## DETECTIONS: 0 .. MAX_DETECTIONS (3). A camera spotting the player, a laser /
+## signal hitting them or a guard seeing them is one detection
+## (Events.player_detected). The first wakes Clouseau up, and every one makes
+## him clearly faster. The THIRD is final: LOCKDOWN (Events.lockdown_started,
+## is_lockdown). From then on every guard knows where the player is and chases
+## them, until the run ends. Detections NEVER lose the game by themselves: only
+## a guard or Clouseau touching the player does (player_caught -> game_lost).
 
-## DEPRECATED: the old 3-level alarm. lockdown_started is still emitted (once)
-## when detections reach this, for old code. It does not end the run.
-const MAX_ALARM: int = 3
+## Detections that start the lockdown (the final stage). The count stops here.
+const MAX_DETECTIONS: int = 3
+## Old name of MAX_DETECTIONS.
+const MAX_ALARM: int = MAX_DETECTIONS
 
 ## Paint the player starts each run with (one shared resource for F and Q).
 @export var start_paint: int = 3
 
-## Detections in this run (0 or more, no upper limit).
+## Detections in this run, 0 .. MAX_DETECTIONS.
 var detections: int = 0
 ## Paint the player has now.
 var paint: int = 0
@@ -33,7 +36,8 @@ var has_diamond: bool = false
 var is_player_hidden: bool = false
 var are_cameras_disabled: bool = false
 var is_game_over: bool = false
-## DEPRECATED: true once detections reached MAX_ALARM. Means nothing for the rules now.
+## True from the third detection to the end of the run: every guard hunts the
+## player. An extra life lowers the count, but the lockdown stays.
 var is_lockdown: bool = false
 
 ## DEPRECATED: old name of `detections`.
@@ -83,6 +87,7 @@ func add_detections(amount: int = 1) -> void:
 
 
 ## Take detections away (extra life). Never below 0. Nothing after the run ends.
+## It does not end a lockdown.
 func remove_detections(amount: int = 1) -> void:
 	if is_game_over:
 		return
@@ -94,14 +99,19 @@ func raise_alarm(amount: int = 1) -> void:
 	add_detections(amount)
 
 
+## Detections left before the lockdown.
+func detections_left() -> int:
+	return maxi(MAX_DETECTIONS - detections, 0)
+
+
 func _set_detections(value: int) -> void:
-	var new_count: int = maxi(value, 0)
+	var new_count: int = clampi(value, 0, MAX_DETECTIONS)
 	if new_count == detections:
 		return
 	detections = new_count
 	Events.detections_changed.emit(detections)
 	Events.alarm_changed.emit(detections)
-	if detections >= MAX_ALARM and not is_lockdown:
+	if detections >= MAX_DETECTIONS and not is_lockdown:
 		is_lockdown = true
 		Events.lockdown_started.emit()
 

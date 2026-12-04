@@ -19,8 +19,8 @@ const TILE: float = 64.0
 @export var escape_objective: String = "Reach the exit!"
 
 @export_group("Rules")
-## DEPRECATED (old "3 hits = restart" rule). Detections never lose the game now.
-## On: the third detection shows "LOCKDOWN" and restarts the level anyway.
+## Old "3 hits = restart" rule. Off: the third detection is the lockdown (every
+## guard hunts). On: it shows "LOCKDOWN" and restarts the level instead.
 @export var restart_on_lockdown: bool = false
 ## How long the "LOCKDOWN" message stays before the restart.
 @export_range(0.5, 10.0, 0.1, "suffix:s") var lockdown_restart_delay: float = 1.5
@@ -116,8 +116,10 @@ func spawn_chaser(at: Vector2) -> void:
 		return
 	_countdown = -1.0
 	chaser = CHASER.instantiate() as TempChaseInspector
-	chaser.base_speed = chaser_speed
-	chaser.per_detection_speed = chaser_speed_per_alarm
+	var tiers: Array[float] = []
+	for detections in GameState.MAX_DETECTIONS + 1:
+		tiers.append(chaser_speed + chaser_speed_per_alarm * detections)
+	chaser.speed_tiers = tiers
 	chaser.position = at
 	_world.add_child(chaser)
 	chaser.setup(_floor)
@@ -143,10 +145,11 @@ func _explain_locked_door(at: Vector2) -> void:
 			hud.flash("LOCKED: find the %s key" % door.color_name.to_upper(), 1.5)
 
 
-## DEPRECATED rule: the third detection (lockdown_started) restarts the level if
-## restart_on_lockdown is on.
+## The third detection: lockdown, every guard hunts. With the old
+## restart_on_lockdown option on, the level restarts instead.
 func _on_lockdown_started() -> void:
 	if not restart_on_lockdown:
+		hud.flash("LOCKDOWN!  Everyone knows where you are!", 3.0)
 		return
 	hud.show_banner("LOCKDOWN!  Detected %d times. Restarting..." % GameState.MAX_ALARM)
 	await _wait(lockdown_restart_delay)

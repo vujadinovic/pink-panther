@@ -7,7 +7,8 @@ extends CharacterBody2D
 ##    "inspector", collides with "world".
 ##  - DORMANT until the first detection. Then is_active is true, he emits
 ##    Events.clouseau_activated and walks to the player at current_speed():
-##    base_speed + per_detection_speed * detections, capped at max_speed.
+##    one speed per detection count (speed_tiers), each clearly faster.
+##  - At the third detection (Events.lockdown_started) the guards hunt too.
 ##  - When he sees the player: Events.clouseau_sees_player(position) every
 ##    sighting; when he loses them: Events.clouseau_lost_player. Guards within
 ##    their radius chase while he keeps line of sight.
@@ -17,12 +18,10 @@ extends CharacterBody2D
 ##  - CatchArea touching the player -> Events.player_caught (GameState -> game_lost).
 
 @export_group("Speed")
-## Walking speed with 0 detections (px/s). 220 = about 3.4 tiles per second.
-@export var base_speed: float = 220.0
-## Extra speed per detection (px/s).
-@export var per_detection_speed: float = 48.0
-## Speed cap (px/s). 360 = 5.6 tiles/s, a bit slower than the player (380).
-@export var max_speed: float = 360.0
+## Walking speed (px/s) for 0, 1, 2 and 3 detections. He sleeps at 0, so the first
+## entry is only used if a level wakes him up early. Defaults: 3.4, 4.5 and
+## 5.6 tiles/s; the player walks 380 px/s (5.9 tiles/s).
+@export var speed_tiers: Array[float] = [220.0, 220.0, 290.0, 360.0]
 
 ## True once the first detection woke him up.
 var is_active: bool = false
@@ -31,13 +30,6 @@ var last_known_player_position: Vector2 = Vector2.ZERO
 var has_lead: bool = false
 ## Seconds left of a slip stun.
 var stun_left: float = 0.0
-
-## DEPRECATED: old name of per_detection_speed.
-var speed_per_alarm_level: float:
-	get:
-		return per_detection_speed
-	set(value):
-		per_detection_speed = value
 
 @onready var _catch_area: Area2D = $CatchArea
 
@@ -59,9 +51,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-## base_speed + per_detection_speed * detections, never above max_speed.
+## The speed tier of the current detection count.
 func current_speed() -> float:
-	return minf(base_speed + per_detection_speed * GameState.detections, max_speed)
+	if speed_tiers.is_empty():
+		return 0.0
+	return speed_tiers[clampi(GameState.detections, 0, speed_tiers.size() - 1)]
 
 
 ## Wake up (first detection). Safe to call more than once.

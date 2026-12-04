@@ -45,8 +45,9 @@ signal player_reached_exit
 ## DEPRECATED: use detections_changed. Still emitted with the same number.
 signal alarm_changed(new_level: int)
 
-## DEPRECATED: emitted once when detections reach GameState.MAX_ALARM (3).
-## It means nothing for the rules: detections never lose the game.
+## The third detection (GameState.MAX_DETECTIONS): the final stage. Every guard
+## now knows where the player is and chases them until the run ends
+## (GameState.is_lockdown). It does not lose the game.
 signal lockdown_started
 
 # --- Progression -----------------------------------------------------------
@@ -79,7 +80,7 @@ signal game_reset
 ## sighting is one detection (HazardArea does this through the hit grace time).
 signal player_detected(source: Node, detected_position: Vector2)
 
-## DERIVED (GameState): the detection count changed (0 or more, no limit).
+## DERIVED (GameState): the detection count changed (0 .. GameState.MAX_DETECTIONS).
 signal detections_changed(count: int)
 
 ## FACT (area A): an extra life pickup was taken. GameState removes one detection.

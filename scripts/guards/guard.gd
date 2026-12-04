@@ -10,6 +10,9 @@ extends CharacterBody2D
 ##    unless this guard SAW them blend into the wall.
 ##  - While Clouseau sees the player (Events.clouseau_sees_player), a guard within
 ##    join_chase_radius of the player chases too; on clouseau_lost_player he stops.
+##  - LOCKDOWN (third detection, Events.lockdown_started / GameState.is_lockdown):
+##    EVERY guard knows where the player is (read the "player" group) and chases
+##    them until the run ends. is_hunting is true then.
 ##  - on_noise(position): a paint ball landed within its radius -> investigate.
 ##    slip(seconds): stepped on a paint puddle -> stunned.
 ##  - CatchArea touching the player -> Events.player_caught (GameState -> game_lost).
@@ -33,18 +36,23 @@ var target_position: Vector2 = Vector2.ZERO
 var has_target: bool = false
 ## Seconds left of a slip stun.
 var stun_left: float = 0.0
+## True during the lockdown: he always knows where the player is.
+var is_hunting: bool = false
 
 @onready var _catch_area: Area2D = $CatchArea
 
 
 func _ready() -> void:
 	Events.noise_made.connect(_on_noise_made)
+	Events.lockdown_started.connect(_on_lockdown_started)
+	is_hunting = GameState.is_lockdown
 	_catch_area.body_entered.connect(_on_catch_area_body_entered)
 
 
 func _physics_process(delta: float) -> void:
 	stun_left = maxf(stun_left - delta, 0.0)
-	# TODO(C): patrol, vision cone -> Events.player_detected, join Clouseau's chase.
+	# TODO(C): patrol, vision cone -> Events.player_detected, join Clouseau's chase,
+	# and while is_hunting: chase the player's position at chase_speed.
 	velocity = Vector2.ZERO
 	move_and_slide()
 
@@ -62,6 +70,10 @@ func slip(seconds: float) -> void:
 
 func is_stunned() -> bool:
 	return stun_left > 0.0
+
+
+func _on_lockdown_started() -> void:
+	is_hunting = true
 
 
 func _on_noise_made(noise_position: Vector2, radius: float) -> void:
