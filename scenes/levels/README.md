@@ -15,8 +15,9 @@ Click a button or press **1-5**. In a level: **Esc** = back to the select, **R**
 A vault (diamond, pillar camera, wall that protects the start) and **8 more rooms** walked as a snake.
 After the theft: red light, faster cameras and an inspector who hunts you. Two or three rooms have a
 colored key off the straight line; it opens that room's door (walk over the key, E at the door).
-**Detections are lives: the third one = lockdown = the run is lost**, and the level restarts by
-itself. There are no checkpoints and no extra lives in these levels yet.
+Detections no longer lose the game (core mechanics contract): only the inspector touching you
+does. The old "3 hits = restart" rule is the `restart_on_lockdown` option, now off by default. The
+test still calls a bot that takes 3 hits a loser. There are no checkpoints.
 
 | Level | Idea |
 |---|---|
