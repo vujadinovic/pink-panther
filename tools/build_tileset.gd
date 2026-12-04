@@ -6,7 +6,8 @@ extends SceneTree
 
 const TEXTURE_PATH := "res://assets/world/placeholder_tiles.png"
 const OUT_PATH := "res://assets/world/world_tileset.tres"
-const T := 16
+## Tile size in px (1 tile = 64 px).
+const T := 64
 const FLOORS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 const WALLS: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 0)]
 
