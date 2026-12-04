@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/clouseau.gd" id="1_char"]
+[ext_resource type="Script" path="res://scripts/world/drop_shadow.gd" id="2_shadow"]
+[ext_resource type="Script" path="res://scripts/characters/clouseau_visual.gd" id="3_visual"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 16.0
+
+[node name="Clouseau" type="CharacterBody2D" groups=["characters", "clouseau"]]
+collision_layer = 4
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_char")
+
+[node name="Shadow" type="Node2D" parent="."]
+script = ExtResource("2_shadow")
+radii = Vector2(30, 12)
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("3_visual")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("CircleShape2D_body")
