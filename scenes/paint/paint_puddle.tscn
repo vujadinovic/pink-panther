@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/paint/paint_puddle.gd" id="1_puddle"]
+
+[node name="PaintPuddle" type="Node2D"]
+script = ExtResource("1_puddle")
+
+[node name="Area" type="Area2D" parent="."]
+collision_layer = 256
+collision_mask = 516
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area"]
