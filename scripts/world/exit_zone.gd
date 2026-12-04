@@ -2,11 +2,12 @@
 class_name ExitZone
 extends Area2D
 ## One exit candidate: a mat lying flat on the floor. Origin = BOTTOM-LEFT corner.
-## Trigger logic and the per-viewer look are added with the match rules.
+## What it looks like depends on the exit mode and on who is watching (LocalView).
 
 ## Tile size in px (1 tile = 64 px).
 const TILE: int = 64
 const UNKNOWN_COLOR := Color("8a8a96")
+const EXIT_COLOR := Color("3fbf6a")
 
 ## Id of this exit (0..N-1). Exit 0 is the one in the Panther spawn room.
 @export var exit_id: int = 0
@@ -17,12 +18,36 @@ const UNKNOWN_COLOR := Color("8a8a96")
 		_update_shape()
 		queue_redraw()
 
+var _clock: float = 0.0
+var _pulsing: bool = false
+
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
 	_shape.shape = RectangleShape2D.new()
 	_update_shape()
+	if Engine.is_editor_hint():
+		return
+	LocalView.view_role_changed.connect(_on_state_changed.unbind(1))
+	MatchState.active_exit_changed.connect(_on_state_changed.unbind(1))
+	MatchState.phase_changed.connect(_on_state_changed.unbind(1))
+	MatchState.diamond_holder_changed.connect(_on_state_changed.unbind(1))
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.is_editor_hint() or not MatchState.is_playing():
+		return
+	for body: Node2D in get_overlapping_bodies():
+		if body.is_in_group(Roles.PANTHER):
+			MatchState.report_exit_touched(Roles.PANTHER, exit_id)
+			return
+
+
+func _process(delta: float) -> void:
+	if _pulsing:
+		_clock += delta
+		queue_redraw()
 
 
 ## The mat rect in local coordinates.
@@ -41,8 +66,40 @@ func _update_shape() -> void:
 	_shape.position = get_rect().get_center()
 
 
+func _on_state_changed() -> void:
+	_pulsing = false
+	queue_redraw()
+
+
 func _draw() -> void:
-	_draw_unknown(get_rect().grow(-4.0))
+	var rect: Rect2 = get_rect().grow(-4.0)
+	if Engine.is_editor_hint():
+		_draw_unknown(rect)
+		return
+	if int(MatchState.settings["exit_mode"]) == MatchTypes.ExitMode.FIXED:
+		if exit_id != int(MatchState.settings["fixed_exit_id"]):
+			return
+		_pulsing = MatchState.diamond_holder != &""
+		_draw_exit(rect, _pulsing, false)
+	elif MatchState.get_active_exit_for(LocalView.view_role) == exit_id:
+		_pulsing = true
+		_draw_exit(rect, true, true)
+	else:
+		_draw_unknown(rect)
+
+
+## Green "EXIT" mat; `active` makes it bright and pulsing.
+func _draw_exit(rect: Rect2, active: bool, arrow: bool) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0) if active else 0.0
+	var color: Color = EXIT_COLOR.lightened(0.35 * pulse)
+	draw_rect(rect, Color(color, 0.45 + 0.35 * pulse if active else 0.3))
+	draw_rect(rect, color, false, 4.0)
+	_draw_text(rect, "EXIT", 34, Color.WHITE)
+	if arrow:
+		var tip := Vector2(rect.get_center().x, rect.position.y + 10.0)
+		draw_colored_polygon(PackedVector2Array([
+			tip, tip + Vector2(16.0, 20.0), tip + Vector2(-16.0, 20.0),
+		]), Color.WHITE)
 
 
 ## Neutral grey hatch with a "?": the viewer cannot tell whether this exit is real.

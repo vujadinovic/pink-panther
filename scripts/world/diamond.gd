@@ -2,7 +2,7 @@
 class_name Diamond
 extends Node2D
 ## The diamond on its pedestal. Origin = base of the pedestal.
-## Pickup logic is added with the match rules.
+## The Panther takes it by walking onto it; MatchState judges.
 
 const OUTLINE_COLOR := Color("1b1020")
 const PEDESTAL_TOP := Color("b9b6c4")
@@ -18,6 +18,15 @@ const PEDESTAL_FACE := Color("7e7b8c")
 var _clock: float = 0.0
 
 @onready var _pickup_area: Area2D = $PickupArea
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.is_editor_hint() or not MatchState.is_playing() or MatchState.diamond_holder != &"":
+		return
+	for body: Node2D in _pickup_area.get_overlapping_bodies():
+		if body.is_in_group(Roles.PANTHER):
+			MatchState.report_diamond_touched(Roles.PANTHER)
+			return
 
 
 func _process(delta: float) -> void:
@@ -36,7 +45,8 @@ func _draw() -> void:
 	draw_rect(Rect2(-32.0, -40.0, 64.0, 16.0), PEDESTAL_TOP)
 	draw_rect(Rect2(-26.0, -20.0, 8.0, 16.0), PEDESTAL_FACE.lightened(0.2))
 	draw_rect(Rect2(-32.0, -40.0, 64.0, 40.0), OUTLINE_COLOR, false, 3.0)
-	_draw_gem(Vector2(0.0, -58.0 + sin(_clock * 3.0) * bob_height))
+	if Engine.is_editor_hint() or MatchState.diamond_holder == &"":
+		_draw_gem(Vector2(0.0, -58.0 + sin(_clock * 3.0) * bob_height))
 
 
 func _draw_gem(center: Vector2) -> void:

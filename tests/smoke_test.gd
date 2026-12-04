@@ -26,8 +26,8 @@ func _run() -> void:
 	await _test_characters()
 	await _test_map()
 	await _test_match()
-	# Later phases add: _test_objectives(),
-	# _test_abilities(), _test_fog(), _test_network_hooks()
+	await _test_objectives()
+	# Later phases add: _test_abilities(), _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
 		get_tree().quit(0)
@@ -191,4 +191,73 @@ func _test_match() -> void:
 	var before: float = MatchState.time_left
 	await _frames(30)
 	_check(MatchState.time_left < before, "the timer does not run")
+	await _end_match(match_node)
+
+
+## Put a character in the middle of an exit mat and let the physics see it.
+func _stand_on_exit(character: Character, match_node: Match, exit_id: int) -> void:
+	var exit: ExitZone = match_node.get_map().get_exit(exit_id)
+	character.global_position = exit.global_position + exit.get_rect().get_center()
+	await _frames(3)
+
+
+func _take_diamond(match_node: Match) -> void:
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	panther.global_position = match_node.get_map().get_diamond().global_position
+	await _frames(3)
+
+
+func _test_objectives() -> void:
+	await _test_fixed_exit()
+	await _test_random_exit()
+	await _test_catch()
+	await _test_time_up()
+
+
+func _test_fixed_exit() -> void:
+	var match_node: Match = await _start_match({"exit_mode": MatchTypes.ExitMode.FIXED})
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	await _take_diamond(match_node)
+	_check(MatchState.diamond_holder == Roles.PANTHER, "the Panther did not take the diamond")
+	_check(MatchState.active_exit_id == 0, "fixed mode: active exit is %d" % MatchState.active_exit_id)
+	_check(is_equal_approx(MatchState.get_speed_multiplier(Roles.PANTHER), 0.85), "no carry penalty")
+	await _stand_on_exit(panther, match_node, 1)
+	_check(MatchState.is_playing(), "a wrong exit ended the match")
+	await _stand_on_exit(panther, match_node, 0)
+	_check(MatchState.phase == MatchTypes.Phase.ENDED, "the exit did not end the match")
+	_check(MatchState.winner == Roles.PANTHER and MatchState.end_reason == MatchTypes.REASON_ESCAPED, "wrong escape result")
+	await _end_match(match_node)
+
+
+func _test_random_exit() -> void:
+	var match_node: Match = await _start_match({"exit_mode": MatchTypes.ExitMode.RANDOM, "rng_seed": 7})
+	await _take_diamond(match_node)
+	var active: int = MatchState.active_exit_id
+	_check([0, 1, 2, 3].has(active), "random mode: active exit is %d" % active)
+	_check(MatchState.get_active_exit_for(Roles.CLOUSEAU) == -1, "Clouseau knows the exit")
+	_check(MatchState.get_active_exit_for(Roles.PANTHER) == active, "the Panther does not know the exit")
+	await _stand_on_exit(match_node.get_character(Roles.PANTHER), match_node, active)
+	_check(MatchState.winner == Roles.PANTHER, "random mode: escape failed")
+	await _end_match(match_node)
+
+
+func _test_catch() -> void:
+	var match_node: Match = await _start_match()
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	clouseau.global_position = panther.global_position
+	await _frames(3)
+	_check(MatchState.winner == Roles.CLOUSEAU and MatchState.end_reason == MatchTypes.REASON_CAUGHT, "no catch")
+	var input: ScriptedInput = _scripted(panther)
+	var before: Vector2 = panther.position
+	input.move = Vector2.RIGHT
+	await _frames(10)
+	_check(panther.position.distance_to(before) < 1.0, "the Panther moves after the end")
+	await _end_match(match_node)
+
+
+func _test_time_up() -> void:
+	var match_node: Match = await _start_match({"match_duration": 0.5})
+	await _frames(50)
+	_check(MatchState.winner == Roles.CLOUSEAU and MatchState.end_reason == MatchTypes.REASON_TIME_UP, "no time up")
 	await _end_match(match_node)

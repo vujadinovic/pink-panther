@@ -1,0 +1,104 @@
+extends CanvasLayer
+## Match HUD: timer, viewed role, diamond status, countdown / end text and the exit pointer.
+## Reads only public APIs (MatchState, LocalView). NET-1 owns the UI after the foundation.
+
+## Seconds "GO!" stays on screen.
+const GO_TIME: float = 0.8
+const LOW_TIME: float = 30.0
+## Distance of the exit pointer from the screen edges (px). Top and bottom keep clear of the HUD.
+const POINTER_MARGIN := Vector2(64.0, 200.0)
+## Length of the exit pointer triangle (px).
+const POINTER_SIZE: float = 40.0
+const POINTER_COLOR := Color("3fbf6a")
+const END_TEXTS: Dictionary = {
+	&"escaped": "THE PINK PANTHER ESCAPED WITH THE DIAMOND!",
+	&"caught": "CLOUSEAU CAUGHT THE PANTHER!",
+	&"time_up": "TIME UP: CLOUSEAU WINS!",
+	&"disconnect": "THE OTHER PLAYER LEFT",
+}
+
+var _go_left: float = 0.0
+
+@onready var _timer_label: Label = $Root/TimerLabel
+@onready var _status_label: Label = $Root/StatusLabel
+@onready var _view_label: Label = $Root/ViewLabel
+@onready var _diamond_label: Label = $Root/DiamondLabel
+@onready var _center_label: Label = $Root/CenterLabel
+@onready var _hint_label: Label = $Root/HintLabel
+@onready var _exit_pointer: Control = $Root/ExitPointer
+
+
+func _ready() -> void:
+	MatchState.phase_changed.connect(_on_phase_changed)
+	_exit_pointer.draw.connect(_draw_exit_pointer)
+
+
+func _process(delta: float) -> void:
+	_go_left = maxf(_go_left - delta, 0.0)
+	_update_timer()
+	_update_labels()
+	_update_center()
+	_exit_pointer.queue_redraw()
+
+
+func _on_phase_changed(new_phase: int) -> void:
+	_go_left = GO_TIME if new_phase == MatchTypes.Phase.PLAYING else 0.0
+
+
+func _update_timer() -> void:
+	var seconds: int = ceili(MatchState.time_left)
+	@warning_ignore("integer_division")
+	_timer_label.text = "%d:%02d" % [seconds / 60, seconds % 60]
+	var low: bool = MatchState.is_playing() and MatchState.time_left < LOW_TIME
+	_timer_label.modulate = Color("ff5555") if low else Color.WHITE
+
+
+func _update_labels() -> void:
+	var role: StringName = LocalView.view_role
+	var hint: String = "  [Tab: switch]" if LocalView.allow_switch else ""
+	_view_label.text = Roles.display_name(role).to_upper() + hint
+	var effect_names := PackedStringArray()
+	for effect_id: StringName in MatchState.get_effects(role):
+		effect_names.append(String(effect_id).to_upper())
+	_status_label.text = "  ".join(effect_names)
+	_diamond_label.text = "Diamond: in the vault" if MatchState.diamond_holder == &"" else "DIAMOND STOLEN!"
+
+
+func _update_center() -> void:
+	var center: String = ""
+	var hint: String = ""
+	match MatchState.phase:
+		MatchTypes.Phase.COUNTDOWN:
+			center = str(ceili(MatchState.countdown_left))
+		MatchTypes.Phase.PLAYING:
+			center = "GO!" if _go_left > 0.0 else ""
+		MatchTypes.Phase.ENDED:
+			center = str(END_TEXTS.get(MatchState.end_reason, "MATCH OVER"))
+			hint = "" if Net.is_networked() else "R: play again"
+	_center_label.text = center
+	_hint_label.text = hint
+
+
+## A triangle at the screen edge pointing at the active exit (Panther view only).
+func _draw_exit_pointer() -> void:
+	if LocalView.view_role != Roles.PANTHER or MatchState.phase == MatchTypes.Phase.ENDED:
+		return
+	var exit_id: int = MatchState.get_active_exit_for(Roles.PANTHER)
+	var match_node := MatchState.get_match() as Match
+	if exit_id < 0 or match_node == null:
+		return
+	var exit: ExitZone = match_node.get_map().get_exit(exit_id)
+	if exit == null:
+		return
+	var screen: Vector2 = _exit_pointer.size
+	var target: Vector2 = get_viewport().get_canvas_transform() * (exit.global_position + exit.get_rect().get_center())
+	if Rect2(Vector2.ZERO, screen).has_point(target):
+		return
+	var tip: Vector2 = target.clamp(POINTER_MARGIN, screen - POINTER_MARGIN)
+	var dir: Vector2 = (target - tip).normalized()
+	var side: Vector2 = dir.orthogonal() * POINTER_SIZE * 0.5
+	var back: Vector2 = tip - dir * POINTER_SIZE
+	var points := PackedVector2Array([tip, back + side, back - side])
+	_exit_pointer.draw_colored_polygon(points, POINTER_COLOR)
+	points.append(tip)
+	_exit_pointer.draw_polyline(points, Color("1b1020"), 3.0)
