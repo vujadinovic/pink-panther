@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/world/drop_shadow.gd" id="2_shadow"]
 [ext_resource type="Script" path="res://scripts/characters/clouseau_visual.gd" id="3_visual"]
 [ext_resource type="Script" path="res://scripts/characters/local_keyboard_input.gd" id="4_input"]
+[ext_resource type="Script" path="res://scripts/abilities/ability_slots.gd" id="6_slots"]
+[ext_resource type="Resource" path="res://scenes/abilities/clouseau/clouseau_loadout.tres" id="7_loadout"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_catch"]
 radius = 36.0
@@ -40,3 +42,7 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CatchArea"]
 position = Vector2(0, -12)
 shape = SubResource("CircleShape2D_catch")
+
+[node name="Abilities" type="Node2D" parent="."]
+script = ExtResource("6_slots")
+loadout = ExtResource("7_loadout")

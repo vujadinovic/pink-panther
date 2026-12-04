@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Match HUD: timer, viewed role, diamond status, countdown / end text and the exit pointer.
+## Match HUD: timer, viewed role, diamond status, countdown / end text, exit pointer, ability slots.
 ## Reads only public APIs (MatchState, LocalView). NET-1 owns the UI after the foundation.
 
 ## Seconds "GO!" stays on screen.
@@ -17,7 +17,11 @@ const END_TEXTS: Dictionary = {
 	&"disconnect": "THE OTHER PLAYER LEFT",
 }
 
+const SLOT_VIEW: PackedScene = preload("res://scenes/ui/ability_slot_view.tscn")
+
 var _go_left: float = 0.0
+## The character whose slots the ability bar shows.
+var _bar_character: Character
 
 @onready var _timer_label: Label = $Root/TimerLabel
 @onready var _status_label: Label = $Root/StatusLabel
@@ -26,6 +30,7 @@ var _go_left: float = 0.0
 @onready var _center_label: Label = $Root/CenterLabel
 @onready var _hint_label: Label = $Root/HintLabel
 @onready var _exit_pointer: Control = $Root/ExitPointer
+@onready var _ability_bar: HBoxContainer = $Root/AbilityBar
 
 
 func _ready() -> void:
@@ -38,6 +43,7 @@ func _process(delta: float) -> void:
 	_update_timer()
 	_update_labels()
 	_update_center()
+	_update_ability_bar()
 	_exit_pointer.queue_redraw()
 
 
@@ -77,6 +83,23 @@ func _update_center() -> void:
 			hint = "" if Net.is_networked() else "R: play again"
 	_center_label.text = center
 	_hint_label.text = hint
+
+
+## Rebuild the slots when the viewed character changes (Tab, or a late spawn).
+func _update_ability_bar() -> void:
+	var character: Character = LocalView.get_view_character()
+	if is_instance_valid(_bar_character) and character == _bar_character:
+		return
+	if character == null:
+		return
+	_bar_character = character
+	for child: Node in _ability_bar.get_children():
+		_ability_bar.remove_child(child)
+		child.queue_free()
+	for slot in AbilitySlots.SLOT_COUNT:
+		var view: Control = SLOT_VIEW.instantiate()
+		view.call("bind", character, slot)
+		_ability_bar.add_child(view)
 
 
 ## A triangle at the screen edge pointing at the active exit (Panther view only).

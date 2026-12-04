@@ -27,7 +27,8 @@ func _run() -> void:
 	await _test_map()
 	await _test_match()
 	await _test_objectives()
-	# Later phases add: _test_abilities(), _test_fog(), _test_network_hooks()
+	await _test_abilities()
+	# Later phases add:, _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
 		get_tree().quit(0)
@@ -260,4 +261,53 @@ func _test_time_up() -> void:
 	var match_node: Match = await _start_match({"match_duration": 0.5})
 	await _frames(50)
 	_check(MatchState.winner == Roles.CLOUSEAU and MatchState.end_reason == MatchTypes.REASON_TIME_UP, "no time up")
+	await _end_match(match_node)
+
+
+func _test_abilities() -> void:
+	await _test_dash()
+	await _test_reveal_and_effects()
+
+
+func _test_dash() -> void:
+	var match_node: Match = await _start_match()
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var input: ScriptedInput = _scripted(panther)
+	await _frames(2)
+	var start: Vector2 = panther.position
+	input.press(0)
+	_check(panther.anim == &"roll" or panther.anim == &"slide", "dash plays no animation: '%s'" % panther.anim)
+	await _frames(25)
+	_check(panther.position.distance_to(start) >= 150.0, "dash covered %.0f px" % panther.position.distance_to(start))
+	_check(not panther.request_ability(0), "dash ignores its cooldown")
+	_check(panther.get_abilities().get_cooldown_ratio(0) > 0.5, "no cooldown ratio")
+	_check(not panther.request_ability(1), "the empty slot activated")
+	await _frames(186 - 25)
+	_check(panther.request_ability(0), "dash did not come back after the cooldown")
+	await _end_match(match_node)
+
+
+func _test_reveal_and_effects() -> void:
+	var match_node: Match = await _start_match()
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	var input: ScriptedInput = _scripted(clouseau)
+	MatchState.request_effect(Roles.CLOUSEAU, &"mute", 0.5, {"silenced": true})
+	_check(not clouseau.request_ability(0), "a silenced character used an ability")
+	await _frames(40)
+	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	_check(MatchState.has_effect(Roles.PANTHER, &"revealed"), "no revealed effect")
+	_check(MatchState.is_revealed(Roles.PANTHER), "the Panther is not revealed")
+	await _frames(132)
+	_check(not MatchState.is_revealed(Roles.PANTHER), "the reveal did not expire")
+	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 1.0, {"speed_mult": 0.5})
+	input.move = Vector2.RIGHT
+	await _frames(30)
+	_check(absf(clouseau.move_speed - clouseau.max_speed * 0.5) < 2.0, "slowed speed is %.0f" % clouseau.move_speed)
+	input.move = Vector2.ZERO
+	await _frames(40)
+	MatchState.request_effect(Roles.CLOUSEAU, &"root", 1.0, {"rooted": true})
+	var before: Vector2 = clouseau.position
+	input.move = Vector2.RIGHT
+	await _frames(20)
+	_check(clouseau.position.distance_to(before) < 1.0, "a rooted character moved")
 	await _end_match(match_node)

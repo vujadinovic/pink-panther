@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ability_slot_view.gd" id="1_slot"]
+
+[node name="AbilitySlotView" type="Control"]
+custom_minimum_size = Vector2(112, 112)
+size_flags_vertical = 0
+mouse_filter = 2
+script = ExtResource("1_slot")

@@ -42,7 +42,10 @@ func get_slot_key_label(slot: int) -> String:
 		var code: Key = key.physical_keycode
 		# The headless display server has no keyboard layout.
 		if DisplayServer.get_name() != "headless":
-			code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+			var layout_code: Key = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+			# Some X11 keymaps answer with a keypad key for the comma: keep the physical name then.
+			if layout_code != KEY_NONE and not OS.get_keycode_string(layout_code).begins_with("Kp "):
+				code = layout_code
 		var text: String = OS.get_keycode_string(code)
 		return str(SYMBOLS.get(text, text))
 	return ""

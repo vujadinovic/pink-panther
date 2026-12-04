@@ -8,3 +8,5 @@ Places where the plan did not fully cover a step, and the choice made.
   the plan creates in Phases 5 and 7. Phase 3 added placeholder versions of both.
 - Phase 3: key labels show `,` `.` `/` instead of Godot's names "Comma", "Period", "Slash".
 - Phase 5: `get_snapshot(CLOUSEAU)` also sets `settings.rng_seed` to 0, so a fixed seed cannot give the exit away.
+- Phase 7: on this machine X11 maps the physical comma key to "Kp Period"; the key label falls back to the physical
+  key name when the layout answers with a keypad key.
