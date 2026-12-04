@@ -4,15 +4,16 @@ extends CharacterBody2D
 ##
 ## Interface already wired:
 ##  - listens to Events.player_spotted -> remembers last_known_player_position;
-##  - speed grows with GameState.alarm_level (current_speed());
+##  - speed tier grows with GameState.detections (current_speed()): tiers for
+##    0, 1 and 2 detections. 3 detections end the run, so there is no tier for it;
 ##  - CatchArea touching the player -> Events.player_caught (GameState -> game_lost).
 ## Origin = feet. Collision layer "inspector", collides with "world".
 
 @export_group("Speed")
-## Chase speed at alarm level 0 (px/s).
-@export var base_speed: float = 55.0
-## Extra speed per alarm level (px/s).
-@export var speed_per_alarm_level: float = 12.0
+## Chase speed with 0 detections (px/s). 220 = about 3.4 tiles per second.
+@export var base_speed: float = 220.0
+## Extra speed per detection (px/s): tier 1 and tier 2.
+@export var speed_per_alarm_level: float = 48.0
 
 ## Where the player was last seen / hit. Valid if has_lead is true.
 var last_known_player_position: Vector2 = Vector2.ZERO
@@ -32,8 +33,10 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 
 
+## Speed of the current tier: base_speed, +1 step at 1 detection, +2 at 2.
 func current_speed() -> float:
-	return base_speed + speed_per_alarm_level * GameState.alarm_level
+	var tier: int = clampi(GameState.detections, 0, GameState.max_detections - 1)
+	return base_speed + speed_per_alarm_level * tier
 
 
 func _on_player_spotted(spotted_position: Vector2) -> void:
