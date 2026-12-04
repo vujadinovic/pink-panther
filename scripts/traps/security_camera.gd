@@ -189,6 +189,29 @@ func set_view_angle(degrees: float) -> void:
 	_refresh()
 
 
+## The view angle for each of the next `count` steps of `step` seconds, assuming
+## speed_multiplier stays as it is (for tests and bots).
+func predict_angles(count: int, step: float) -> PackedFloat32Array:
+	var angles := PackedFloat32Array()
+	var angle: float = _angle
+	var direction: float = _sweep_direction
+	var pause: float = _pause_left
+	for i in count:
+		angles.append(angle)
+		var turn: float = absf(rotation_speed) * speed_multiplier * step
+		if mode == Mode.FULL_ROTATION:
+			angle = fposmod(angle + turn * signf(rotation_speed), 360.0)
+		elif pause > 0.0:
+			pause -= step * speed_multiplier
+		else:
+			angle += turn * direction
+			if angle >= sweep_to or angle <= sweep_from:
+				angle = clampf(angle, sweep_from, sweep_to)
+				direction = -1.0 if angle >= sweep_to else 1.0
+				pause = end_pause
+	return angles
+
+
 ## Where the lens is on the floor, in global coordinates.
 func get_eye_position() -> Vector2:
 	return global_position + _eye_offset()
