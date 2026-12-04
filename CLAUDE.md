@@ -158,9 +158,20 @@ Colors are StringNames from `KeyColors.ALL`: `&"red"`, `&"blue"`, `&"green"`, `&
   while hidden, and after the game ends. **Every hazard must check it.** `HazardArea` already does.
 - `is_invulnerable()`, `is_rolling()`, `is_hiding()` (hide spot) and **`is_hidden()`** (hide spot
   OR blended) are available too. `facing` is the last move direction. AI and cameras use `is_hidden()`.
-- **Blending (stub):** `blend_into(wall)` / `unblend()` / `is_blended()`. Blended = hidden, not
-  hittable, cannot move; any movement input calls `unblend()`. They emit `player_blended` /
-  `player_unblended`. The F / Q input handling is TODO(A).
+- **Blending:** `blend_into(wall)` / `unblend()` / `is_blended()` / `get_blend_wall()`. Blended =
+  hidden, not hittable, cannot move; any movement input calls `unblend()`. They emit `player_blended` /
+  `player_unblended`.
+- **Paint (F / Q):** `paint_action()` (F) paints the nearest `PaintableWall` (`scenes/paint/
+  paintable_wall.tscn`; 1 paint the first time, free after) and blends in, or calls `blind(camera_blind_time)`
+  on the nearest `"cameras"` node (1 paint). `throw_paint()` (Q) throws a `PaintBall` (1 paint) at the
+  mouse (if it moved lately) or `facing`; it lands at `throw_range` or before a wall, emits `noise_made`
+  and `puddle_created` and leaves a `PaintPuddle` that calls `slip()`.
+  **Map (C):** put a `PaintableWall` on the front face of a horizontal wall: origin = bottom-left
+  corner of the face, on the floor line, snapped to the grid; set `width_tiles`.
+  **Local signals for SFX (D):** `Player.paint_used(kind)` / `paint_failed`, `PaintableWall.painted`,
+  `PaintBall.landed`, `PaintPuddle.slipped`, `Pickup.taken` (paint can, gem, extra life).
+  Test room without the other branches: `scenes/player/paint_test.tscn` (F6), or
+  `godot --headless --fixed-fps 60 res://scenes/player/paint_test.tscn -- autotest`.
 - **Interaction (E):** put an `Area2D` on layer `interactables` or `hide_spots`. The Area2D **or its
   parent** must implement `interact(player: Player)`. E calls it on the nearest one in reach (56 px,
   under a tile). See `door.tscn`.
@@ -314,8 +325,9 @@ The player, the inspector and the guards do not collide with each other. Catchin
   laser template, HazardArea, cameras with `blind()`, turrets, keys, diamond, exit, red door,
   extra life pickup, inspector stub (dormant, speed formula, `on_noise`, `slip`), guard stub, debug
   HUD (3 detection eyes that pulse in a lockdown, paint, gems, timer), smoke test, five level prototypes.
-- **TODO A:** F (paint a wall + blend, paint a lens), Q (paint ball: noise + puddle), paintable wall,
-  paint can and gem pickups, hide spot scenes, locked-door feedback.
+- **Done A (feature/paint-and-pickups):** F (paint a wall + blend, paint a lens), Q (paint ball: noise
+  + puddle), paintable wall, paint can and gem pickups (shared `Pickup` base with bob and burst).
+- **TODO A:** hide spot scenes, locked-door feedback, place paintable walls / cans / gems in levels (with C).
 - **TODO B:** signal machines, lens paint splat on the camera, react to `cameras_disabled`.
 - **TODO C:** Clouseau AI (dormant -> walk to the player, line of sight, `clouseau_sees_player` /
   `clouseau_lost_player`), guard AI (patrol, vision -> `player_detected`, join the chase, investigate
