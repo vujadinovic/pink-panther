@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/level_hud.gd" id="1_hud"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_small"]
+font_size = 8
+outline_size = 3
+outline_color = Color(0, 0, 0, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_banner"]
+font_size = 10
+font_color = Color(1, 0.86, 0.4, 1)
+outline_size = 4
+outline_color = Color(0, 0, 0, 1)
+
+[node name="LevelHud" type="CanvasLayer"]
+layer = 11
+script = ExtResource("1_hud")
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 176.0
+offset_top = 2.0
+offset_right = 476.0
+offset_bottom = 14.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 2
+
+[node name="Objective" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 126.0
+offset_top = 13.0
+offset_right = 476.0
+offset_bottom = 25.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 2
+
+[node name="Banner" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 176.0
+offset_right = 480.0
+offset_bottom = 192.0
+label_settings = SubResource("LabelSettings_banner")
+horizontal_alignment = 1
+vertical_alignment = 1
