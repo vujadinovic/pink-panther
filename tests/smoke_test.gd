@@ -42,7 +42,7 @@ func _run() -> void:
 	Input.action_press("move_right")
 	await _frames(20)
 	Input.action_release("move_right")
-	_check(player.global_position.x > start_x + 10.0, "player moves right")
+	_check(player.global_position.x > start_x + 40.0, "player moves right")
 
 	# Dodge roll + i-frames.
 	await _frames(10)
@@ -56,7 +56,7 @@ func _run() -> void:
 
 	# Laser hit -> alarm + spotted.
 	await _until(func() -> bool: return laser.is_on)
-	player.global_position = Vector2(420.0, 266.0)
+	player.global_position = Vector2(1680.0, 1064.0)
 	await _frames(3)
 	_check(GameState.alarm_level == 1, "laser hit raises alarm to 1 (got %d)" % GameState.alarm_level)
 	_check(_spotted.size() == 1, "hit emits player_spotted")
@@ -65,20 +65,34 @@ func _run() -> void:
 	_check(GameState.alarm_level == 1, "grace period: no second hit while still in the beam")
 
 	# Leave the beam, wait for the grace period, get hit again.
-	player.global_position = Vector2(420.0, 330.0)
+	player.global_position = Vector2(1680.0, 1320.0)
 	await _frames(int(player.hit_grace_time * 60.0) + 5)
 	await _until(func() -> bool: return laser.is_on)
-	player.global_position = Vector2(420.0, 266.0)
+	player.global_position = Vector2(1680.0, 1064.0)
 	await _frames(3)
 	_check(GameState.alarm_level == 2, "second hit raises alarm to 2 (got %d)" % GameState.alarm_level)
+	_check(GameState.detections == 2 and not GameState.is_game_over, "2 detections: still playing")
 
-	# Lockdown at max alarm.
-	GameState.raise_alarm(5)
-	_check(GameState.alarm_level == GameState.MAX_ALARM and GameState.is_lockdown, "alarm clamps at max, lockdown")
-	_check(_events.has("lockdown"), "lockdown_started emitted")
+	# Inspector speed tiers: 0, 1, 2 detections.
+	var speed_2: float = inspector.current_speed()
+
+	# Extra life: walk over the pickup -> one detection less.
+	var life := main.get_node("Level/World/ExtraLife") as ExtraLifePickup
+	player.global_position = Vector2(1680.0, 1320.0)
+	await _frames(int(player.hit_grace_time * 60.0) + 5)
+	player.global_position = life.global_position
+	await _frames(3)
+	_check(GameState.detections == 1, "extra life pickup removes a detection (got %d)" % GameState.detections)
+	_check(not is_instance_valid(life) or life.is_queued_for_deletion(), "the pickup is used up")
+	var speed_1: float = inspector.current_speed()
+	Events.extra_life_collected.emit()
+	var speed_0: float = inspector.current_speed()
+	Events.extra_life_collected.emit()
+	_check(GameState.detections == 0, "detections never go below 0 (got %d)" % GameState.detections)
+	_check(speed_0 < speed_1 and speed_1 < speed_2, "inspector is faster at each detection tier (%.0f, %.0f, %.0f)" % [speed_0, speed_1, speed_2])
 
 	# Door: locked without key, opens with it.
-	player.global_position = Vector2(432.0, 222.0)
+	player.global_position = Vector2(1728.0, 888.0)
 	await _frames(3)
 	player.interact()
 	_check(not door.is_open, "door stays closed without key")
@@ -91,6 +105,18 @@ func _run() -> void:
 	player.global_position = inspector.global_position
 	await _frames(3)
 	_check(GameState.is_game_over and _events.has("lost_caught"), "inspector touch -> game_lost(caught)")
+
+	# Three detections lose the run.
+	GameState.reset()
+	GameState.raise_alarm(2)
+	_check(not GameState.is_game_over, "2 detections do not end the run")
+	GameState.raise_alarm(5)
+	_check(GameState.detections == GameState.max_detections and GameState.is_lockdown, "detections clamp at max, lockdown")
+	_check(_events.has("lockdown"), "lockdown_started emitted")
+	_check(GameState.is_game_over and _events.has("lost_detected"), "3 detections -> game_lost(detected)")
+	Events.extra_life_collected.emit()
+	_check(GameState.detections == GameState.max_detections, "an extra life after the loss changes nothing")
+	GameState.reset()
 
 
 func _check(condition: bool, label: String) -> void:

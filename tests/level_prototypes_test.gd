@@ -30,6 +30,16 @@ const WAIT_STEP := 0.15
 ## Seconds of path after the longest wait that predictions must cover.
 const HORIZON := 24.0
 
+## Distances in px (1 tile = 64 px; x4 of the 16 px values the bots were tuned with).
+## A waypoint closer than this is reached.
+const ARRIVED := 16.0
+## A beam closer than this to the player's body hits (hitbox radius + half the beam).
+const LASER_REACH := 26.0
+## A pulse closer than sqrt(this) to the player's body hits (radii 16 + 12, a bit less).
+const PULSE_REACH_SQ := 1120.0
+## How far a roll needs free floor.
+const ROLL_REACH := 220.0
+
 var _failures: int = 0
 var _won: bool = false
 var _lost: StringName = &""
@@ -112,7 +122,7 @@ func _common_checks(file: String) -> void:
 ## The route must not run into walls or props (doors may be in the way: keys).
 func _check_route() -> void:
 	var shape := CircleShape2D.new()
-	shape.radius = 3.5
+	shape.radius = 14.0
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = shape
 	query.collision_mask = 1
@@ -207,7 +217,7 @@ func _camera_rules() -> void:
 	var player: Player = _player()
 	camera.rotation_speed = 0.0
 	camera.set_view_angle(0.0)
-	var in_view: Vector2 = camera.global_position + Vector2(90.0, 3.0)
+	var in_view: Vector2 = camera.global_position + Vector2(360.0, 12.0)
 	player.global_position = in_view
 	var hits: Array[int] = [0]
 	var spotted: Array[int] = [0]
@@ -305,20 +315,20 @@ func _gather(points: PackedVector2Array) -> Dictionary:
 		area = area.expand(point)
 	var cameras: Array[Dictionary] = []
 	for camera: SecurityCamera in _level.get_cameras():
-		var reach: float = camera.cone_range + camera.pillar_radius + 8.0
+		var reach: float = camera.cone_range + camera.pillar_radius + 32.0
 		if camera.enabled and area.grow(reach).has_point(camera.global_position):
 			cameras.append({"node": camera, "angles": camera.predict_angles(int((MAX_WAIT + HORIZON) / STEP), STEP),
 				"original": camera.get_view_angle()})
 	var lasers: Array[LaserTrap] = []
 	for laser: LaserTrap in _level.get_lasers():
-		var margin: float = laser.length + 8.0
+		var margin: float = laser.length + 32.0
 		if laser is MovingLaser:
 			margin += (laser as MovingLaser).travel.length()
 		if laser.enabled and area.grow(margin).has_point(laser.global_position):
 			lasers.append(laser)
 	var turrets: Array[Dictionary] = []
 	for turret: LaserTurret in _level.get_turrets():
-		if not turret.enabled or not area.grow(turret.pulse_range + 16.0).has_point(turret.global_position):
+		if not turret.enabled or not area.grow(turret.pulse_range + 64.0).has_point(turret.global_position):
 			continue
 		var volleys: Array[Dictionary] = turret.get_live_volleys()
 		var upcoming: Array[Dictionary] = []
@@ -350,7 +360,7 @@ func _light_at(world: Dictionary, fired: Array, at: Vector2, time: float) -> Str
 			from = (laser as MovingLaser).get_position_after(time)
 		var length: float = laser.get("_effective_length")
 		var to: Vector2 = from + Vector2.from_angle(deg_to_rad(laser.angle_degrees)) * length
-		if Geometry2D.get_closest_point_to_segment(body, from, to).distance_to(body) < 6.5:
+		if Geometry2D.get_closest_point_to_segment(body, from, to).distance_to(body) < LASER_REACH:
 			return laser.name
 	var turrets: Array = world["turrets"]
 	for i in turrets.size():
@@ -365,7 +375,7 @@ func _light_at(world: Dictionary, fired: Array, at: Vector2, time: float) -> Str
 			for n in directions.size():
 				if traveled <= distances[n]:
 					var pulse: Vector2 = turret.global_position + directions[n] * (LaserTurret.MUZZLE + traveled)
-					if pulse.distance_squared_to(body) < 70.0:
+					if pulse.distance_squared_to(body) < PULSE_REACH_SQ:
 						return turret.name
 	return ""
 
@@ -466,12 +476,12 @@ func _decide(world: Dictionary, ghost: Ghost, target: Vector2, time: float) -> D
 ## A roll goes straight: don't start one that would end up against a wall or prop.
 func _can_roll(from: Vector2, direction: Vector2) -> bool:
 	var shape := CircleShape2D.new()
-	shape.radius = 4.0
+	shape.radius = 16.0
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = shape
 	query.collision_mask = 1
 	query.transform = Transform2D(0.0, from + SecurityCamera.PLAYER_CENTER)
-	query.motion = direction * 55.0
+	query.motion = direction * ROLL_REACH
 	return _player().get_world_2d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
@@ -500,7 +510,7 @@ func _simulate(world: Dictionary, points: PackedVector2Array, delay: float, limi
 		var direction := Vector2.ZERO
 		var roll: bool = false
 		if frame >= wait_frames:
-			while ghost.waypoint < points.size() and ghost.position.distance_to(points[ghost.waypoint]) <= 4.0:
+			while ghost.waypoint < points.size() and ghost.position.distance_to(points[ghost.waypoint]) <= ARRIVED:
 				ghost.waypoint += 1
 			if ghost.waypoint >= points.size():
 				break
@@ -539,8 +549,8 @@ func _plan(points: PackedVector2Array) -> float:
 	var patience: float = MAX_WAIT
 	if _level.chaser != null:
 		var gap: float = _level.chaser.global_position.distance_to(_player().global_position)
-		patience = clampf((gap - 40.0) / _level.chaser.current_speed(), 0.0, MAX_WAIT)
-		if gap < 250.0 and _hits < MAX_HITS:
+		patience = clampf((gap - 160.0) / _level.chaser.current_speed(), 0.0, MAX_WAIT)
+		if gap < 1000.0 and _hits < MAX_HITS:
 			penalty = 5.0
 	var best_delay: float = 0.0
 	var best_cost: float = INF
@@ -575,7 +585,7 @@ func _walk(points: PackedVector2Array, careful: bool) -> void:
 		world["cameras"] = []
 	for target: Vector2 in points:
 		var frames: int = 0
-		while player.global_position.distance_to(target) > 4.0 and frames < 900:
+		while player.global_position.distance_to(target) > ARRIVED and frames < 900:
 			if _won or _lost != &"" or (not careful and _hits >= GameState.MAX_ALARM):
 				_release_moves()
 				return
@@ -670,7 +680,7 @@ func _nearest_door() -> Door:
 	var best: Door = null
 	var distance: float = INF
 	for door: Door in _level.get_doors():
-		var center: Vector2 = door.global_position + Vector2(door.size_tiles.x, -door.size_tiles.y) * 8.0
+		var center: Vector2 = door.global_position + Vector2(door.size_tiles.x, -door.size_tiles.y) * Door.TILE * 0.5
 		if center.distance_to(_player().global_position) < distance:
 			distance = center.distance_to(_player().global_position)
 			best = door
