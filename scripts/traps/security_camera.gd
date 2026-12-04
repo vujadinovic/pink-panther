@@ -205,8 +205,7 @@ func can_see(world_point: Vector2) -> bool:
 	var off_axis: float = absf(angle_difference(deg_to_rad(_angle), to_point.angle()))
 	if off_axis > deg_to_rad(cone_angle * 0.5):
 		return false
-	var query := PhysicsRayQueryParameters2D.create(eye, world_point, WORLD_MASK)
-	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	return get_world_2d().direct_space_state.intersect_ray(_sight_query(eye, world_point)).is_empty()
 
 
 # --- Logic ------------------------------------------------------------------
@@ -312,11 +311,18 @@ func _add_edge(eye: Vector2, from: float, from_length: float, to: float, to_leng
 func _ray_length(eye: Vector2, angle: float) -> float:
 	var from: Vector2 = global_position + eye
 	var to: Vector2 = from + Vector2.from_angle(angle) * cone_range
-	var query := PhysicsRayQueryParameters2D.create(from, to, WORLD_MASK)
-	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(_sight_query(from, to))
 	if hit.is_empty():
 		return cone_range
 	return from.distance_to(hit["position"])
+
+
+## A ray against walls. A lens that is inside a wall (a wall built against the
+## pillar) sees nothing, instead of looking through that wall.
+func _sight_query(from: Vector2, to: Vector2) -> PhysicsRayQueryParameters2D:
+	var query := PhysicsRayQueryParameters2D.create(from, to, WORLD_MASK)
+	query.hit_from_inside = true
+	return query
 
 
 ## Editor preview: no physics there, so the cone is not clipped.
