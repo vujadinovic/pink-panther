@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/ui/debug_hud.gd" id="1_hud"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_small"]
-font_size = 8
+font_size = 11
 outline_size = 2
 outline_color = Color(0, 0, 0, 1)
 
 [sub_resource type="LabelSettings" id="LabelSettings_big"]
-font_size = 16
+font_size = 24
 outline_size = 4
 outline_color = Color(0, 0, 0, 1)
 

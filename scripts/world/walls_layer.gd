@@ -3,21 +3,24 @@ class_name WallsLayer
 extends TileMapLayer
 ## Wall TileMapLayer with automatic 3/4 "Gungeon" look (owned by area C).
 ##
-## Paint walls with ANY wall tile. retile() then picks, per cell:
-##  - WALL_FACE (light front face) if the cell below is floor,
-##  - WALL_TOP  (dark top) otherwise,
-## and gives floor tiles directly under a wall a shadow variant.
-## It runs automatically when the game starts. In the editor, use the
-## "Retile walls" button in the Inspector, then save the scene.
+## Atlas (see assets/world/world_tiles.png, 32 px tiles, tile set world_tileset.tres):
+##  - walls: columns 4/5/6 = TOP / FACE_UPPER / FACE_LOWER, one ROW per wall style (0 brick, 1 wood,
+##    2 steel, 3 cream stone). The row you paint is kept: paint a TOP tile in the row you want.
+##  - floors: columns 0..3 = A, B, A with shadow, B with shadow, one ROW per floor type.
+##
+## retile() picks, for every wall cell (keeping its style row):
+##  - FACE_LOWER if the cell below is floor,
+##  - FACE_UPPER if the cell below is a FACE_LOWER (faces are 2 tiles tall, so a horizontal wall is 3 tiles
+##    thick: top + upper face + lower face),
+##  - TOP otherwise,
+## and switches floor tiles directly under a wall to their shadow variant.
+## It runs automatically when the game starts. In the editor, use the "Retile walls" button, then save.
 
 const SOURCE_ID: int = 0
-const FLOOR_A := Vector2i(0, 0)
-const FLOOR_B := Vector2i(1, 0)
-const WALL_TOP := Vector2i(2, 0)
-const WALL_FACE := Vector2i(3, 0)
-const FLOOR_A_SHADOW := Vector2i(0, 1)
-const FLOOR_B_SHADOW := Vector2i(1, 1)
-const BASE_FLOOR_TILES: Array[Vector2i] = [FLOOR_A, FLOOR_B, FLOOR_A_SHADOW, FLOOR_B_SHADOW]
+const COL_TOP: int = 4
+const COL_FACE_UPPER: int = 5
+const COL_FACE_LOWER: int = 6
+const WALL_STYLES: int = 4
 
 ## The floor layer (used to decide where faces go, and for floor shadows).
 @export var floor_layer: TileMapLayer
@@ -40,24 +43,30 @@ func is_floor(cell: Vector2i) -> bool:
 
 
 func retile() -> void:
-	for cell: Vector2i in get_used_cells():
+	var cells: Array[Vector2i] = get_used_cells()
+	var lower: Dictionary = {}
+	for cell: Vector2i in cells:
 		var below: Vector2i = cell + Vector2i.DOWN
-		var face: bool = not is_wall(below) and is_floor(below)
-		set_cell(cell, SOURCE_ID, WALL_FACE if face else WALL_TOP)
+		if not is_wall(below) and is_floor(below):
+			lower[cell] = true
+	for cell: Vector2i in cells:
+		var style: int = clampi(get_cell_atlas_coords(cell).y, 0, WALL_STYLES - 1)
+		var col: int = COL_TOP
+		if lower.has(cell):
+			col = COL_FACE_LOWER
+		elif lower.has(cell + Vector2i.DOWN):
+			col = COL_FACE_UPPER
+		set_cell(cell, SOURCE_ID, Vector2i(col, style))
 
 	if floor_layer == null:
 		return
 	for cell: Vector2i in floor_layer.get_used_cells():
-		# Leave custom floor tiles alone; only re-pick the base checker tiles.
 		if floor_layer.get_cell_source_id(cell) != SOURCE_ID:
 			continue
-		if not BASE_FLOOR_TILES.has(floor_layer.get_cell_atlas_coords(cell)):
+		var atlas: Vector2i = floor_layer.get_cell_atlas_coords(cell)
+		if atlas.x > 3:
 			continue
-		var checker_a: bool = posmod(cell.x + cell.y, 2) == 0
-		var shadow: bool = is_wall(cell + Vector2i.UP)
-		var coords: Vector2i
-		if shadow:
-			coords = FLOOR_A_SHADOW if checker_a else FLOOR_B_SHADOW
-		else:
-			coords = FLOOR_A if checker_a else FLOOR_B
-		floor_layer.set_cell(cell, SOURCE_ID, coords)
+		# Checker parity (A/B) is kept, the shadow variant is picked here.
+		var coords := Vector2i((atlas.x & 1) + (2 if is_wall(cell + Vector2i.UP) else 0), atlas.y)
+		if coords != atlas:
+			floor_layer.set_cell(cell, SOURCE_ID, coords)

@@ -15,7 +15,7 @@ enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
 
 @export_group("Movement")
 ## Top walking speed (px/s).
-@export var max_speed: float = 95.0
+@export var max_speed: float = 76.0
 ## How fast the player reaches max_speed (px/s²). High = snappy.
 @export var acceleration: float = 1400.0
 ## How fast the player stops with no input (px/s²).
@@ -36,8 +36,11 @@ enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
 @export var roll_cooldown: float = 0.3
 ## A roll pressed this early (s) before it is allowed still happens.
 @export var roll_input_buffer: float = 0.12
-## How high the blob hops during the roll (px, visual only).
-@export var roll_hop_height: float = 5.0
+## How high the panther hops during the roll / dodge (px, visual only).
+@export var roll_hop_height: float = 9.0
+## Chance (0..1) that SPACE does a slide instead of a roll. Same speed, duration and i-frames.
+## Roll = goes OVER things (he is in the air), slide = goes UNDER things (he is on the floor).
+@export_range(0.0, 1.0, 0.05) var slide_chance: float = 0.5
 
 @export_group("Hit")
 ## Invulnerability after being hit (s), so one laser does not hit every frame.
@@ -47,26 +50,21 @@ enum State { NORMAL, ROLLING, HIDDEN, DISABLED }
 
 @export_group("Squash & Stretch")
 ## Scale when the roll starts (x = along the roll direction).
-@export var roll_takeoff_scale: Vector2 = Vector2(1.35, 0.7)
+@export var roll_takeoff_scale: Vector2 = Vector2.ONE
 ## Scale in the middle of the roll.
-@export var roll_air_scale: Vector2 = Vector2(0.85, 1.2)
+@export var roll_air_scale: Vector2 = Vector2.ONE
 ## Scale when landing.
-@export var roll_land_scale: Vector2 = Vector2(1.25, 0.8)
-## Body wobble while walking (0 = off).
-@export var walk_wobble: float = 0.07
-## Wobble cycles per second while walking.
-@export var walk_wobble_speed: float = 2.2
-
+@export var roll_land_scale: Vector2 = Vector2.ONE
 var state: State = State.NORMAL
 ## Last non-zero move direction (normalized).
 var facing: Vector2 = Vector2.DOWN
 
 var _roll_dir: Vector2 = Vector2.ZERO
 var _roll_time: float = 0.0
+var _sliding: bool = false
 var _roll_cooldown_left: float = 0.0
 var _roll_buffer_left: float = 0.0
 var _hit_grace_left: float = 0.0
-var _walk_phase: float = 0.0
 var _hide_spot: Node2D = null
 var _scale_tween: Tween
 
@@ -99,7 +97,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 
 	move_and_slide()
-	_update_visual(delta)
+	_update_visual()
 
 
 # --- Public API -------------------------------------------------------------
@@ -119,6 +117,16 @@ func is_hittable() -> bool:
 
 func is_rolling() -> bool:
 	return state == State.ROLLING
+
+
+## True during a dodge that is a slide (low, on the floor: passes UNDER things).
+func is_sliding() -> bool:
+	return state == State.ROLLING and _sliding
+
+
+## True during a dodge that is a roll (in the air: passes OVER things).
+func is_hopping() -> bool:
+	return state == State.ROLLING and not _sliding
 
 
 func is_hiding() -> bool:
@@ -178,6 +186,7 @@ func _start_roll(input_dir: Vector2) -> void:
 	_roll_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing
 	facing = _roll_dir
 	state = State.ROLLING
+	_sliding = randf() < slide_chance
 	_roll_time = 0.0
 	_roll_buffer_left = 0.0
 	velocity = _roll_dir * roll_start_speed
@@ -198,7 +207,7 @@ func _physics_roll(delta: float) -> void:
 	var t: float = clampf(_roll_time / roll_duration, 0.0, 1.0)
 	# Keep most of the speed, then brake hard at the end.
 	velocity = _roll_dir * lerpf(roll_start_speed, roll_end_speed, t * t)
-	_visual.position.y = -sin(t * PI) * roll_hop_height
+	_visual.position.y = 0.0 if _sliding else -sin(t * PI) * roll_hop_height
 	if t >= 1.0:
 		_end_roll()
 
@@ -231,9 +240,12 @@ func _tick_timers(delta: float) -> void:
 	_hit_grace_left = maxf(_hit_grace_left - delta, 0.0)
 
 
-func _update_visual(delta: float) -> void:
+func _update_visual() -> void:
 	_visual.look_dir = facing
 	_visual.invulnerable = state == State.ROLLING and is_invulnerable()
+	# Dodge animation: roll = spinning ball (hops), slide = lying on the floor. Scale exports above stay at 1.
+	_visual.sliding = _sliding
+	_visual.roll_phase = clampf(_roll_time / roll_duration, 0.0, 1.0) if state == State.ROLLING else -1.0
 
 	# Blink during the post-hit grace period.
 	if _hit_grace_left > 0.0:
@@ -242,13 +254,12 @@ func _update_visual(delta: float) -> void:
 	else:
 		_visual.modulate.a = 1.0
 
-	# Gentle wobble while walking.
-	if state == State.NORMAL and velocity.length_squared() > 25.0:
-		_walk_phase = fmod(_walk_phase + delta * walk_wobble_speed * TAU, TAU)
-		_visual.wobble = sin(_walk_phase) * walk_wobble
-	else:
-		_walk_phase = 0.0
-		_visual.wobble = move_toward(_visual.wobble, 0.0, delta)
+	# The walk cycle follows the real walking speed (no sliding feet).
+	_visual.move_speed = velocity.length() if state == State.NORMAL else 0.0
+
+	# The shadow shrinks while he is in the air (roll hop), so the hop reads as a real jump.
+	var air: float = clampf(-_visual.position.y / maxf(roll_hop_height, 0.01), 0.0, 1.0)
+	_shadow.scale = Vector2.ONE * (1.0 - 0.35 * air)
 
 
 ## Swap x/y of a squash scale when rolling mostly vertically,

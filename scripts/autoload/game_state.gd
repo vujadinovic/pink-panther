@@ -14,6 +14,9 @@ var has_diamond: bool = false
 var is_player_hidden: bool = false
 var are_cameras_disabled: bool = false
 var is_game_over: bool = false
+## Total worth of the loot collected this run (dollars) and how many pieces.
+var loot_value: int = 0
+var loot_count: int = 0
 
 
 func _ready() -> void:
@@ -27,6 +30,7 @@ func _ready() -> void:
 	Events.key_collected.connect(_on_key_collected)
 	Events.diamond_stolen.connect(_on_diamond_stolen)
 	Events.cameras_disabled.connect(_on_cameras_disabled)
+	Events.loot_collected.connect(_on_loot_collected)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,6 +63,8 @@ func reset() -> void:
 	is_player_hidden = false
 	are_cameras_disabled = false
 	is_game_over = false
+	loot_value = 0
+	loot_count = 0
 	Events.game_reset.emit()
 	Events.alarm_changed.emit(alarm_level)
 
@@ -106,6 +112,11 @@ func _on_key_collected(color: StringName) -> void:
 
 func _on_diamond_stolen() -> void:
 	has_diamond = true
+
+
+func _on_loot_collected(_kind: StringName, value: int) -> void:
+	loot_value += value
+	loot_count += 1
 
 
 func _on_cameras_disabled() -> void:

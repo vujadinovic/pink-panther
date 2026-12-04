@@ -18,6 +18,7 @@ script = ExtResource("1_player")
 
 [node name="Shadow" type="Node2D" parent="."]
 script = ExtResource("2_shadow")
+radii = Vector2(8, 3.5)
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3_visual")

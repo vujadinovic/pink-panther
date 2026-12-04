@@ -11,6 +11,7 @@ func _ready() -> void:
 	Events.lockdown_started.connect(_refresh)
 	Events.key_collected.connect(_refresh.unbind(1))
 	Events.diamond_stolen.connect(_refresh)
+	Events.loot_collected.connect(_refresh.unbind(2))
 	Events.player_hidden.connect(_refresh.unbind(1))
 	Events.player_unhidden.connect(_refresh)
 	Events.cameras_disabled.connect(_refresh)
@@ -33,6 +34,7 @@ func _refresh() -> void:
 			"  LOCKDOWN!" if GameState.is_lockdown else ""],
 		"KEYS: %s" % keys,
 		"DIAMOND: %s" % ("yes" if GameState.has_diamond else "no"),
+		"LOOT: $%d (%d)" % [GameState.loot_value, GameState.loot_count],
 	]
 	if GameState.is_player_hidden:
 		lines.append("HIDDEN")
@@ -47,7 +49,7 @@ func _on_game_reset() -> void:
 
 
 func _on_game_won() -> void:
-	_message.text = "ESCAPED WITH THE DIAMOND!\nPress R to restart"
+	_message.text = "ESCAPED WITH THE DIAMOND!\nLOOT: $%d\nPress R to restart" % GameState.loot_value
 
 
 func _on_game_lost(reason: StringName) -> void:

@@ -11,8 +11,15 @@ extends Camera2D
 @export var hit_shake: float = 3.0
 ## How fast the shake fades (px/s).
 @export var shake_decay: float = 14.0
+## Little zoom "blip" when something is picked up: relative zoom-in for the cheapest item and for the diamond.
+@export var pickup_blip_min: float = 0.025
+@export var pickup_blip_max: float = 0.09
+## How fast the blip settles (higher = snappier).
+@export var blip_decay: float = 9.0
 
 var _shake: float = 0.0
+var _blip: float = 0.0
+var _base_zoom: Vector2 = Vector2.ONE
 
 
 func _ready() -> void:
@@ -21,7 +28,10 @@ func _ready() -> void:
 	if target != null:
 		global_position = target.global_position
 		reset_smoothing()
+	_base_zoom = zoom
 	Events.player_hit.connect(_on_player_hit)
+	Events.loot_collected.connect(_on_loot_collected)
+	Events.key_collected.connect(_on_key_collected)
 
 
 func _process(delta: float) -> void:
@@ -32,6 +42,11 @@ func _process(delta: float) -> void:
 		offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round()
 	else:
 		offset = Vector2.ZERO
+	if _blip > 0.0:
+		_blip = lerpf(_blip, 0.0, 1.0 - exp(-blip_decay * delta))
+		if _blip < 0.0004:
+			_blip = 0.0
+		zoom = _base_zoom * (1.0 + _blip)
 
 
 ## Add screen shake (px). Anyone can call this through a reference to the camera.
@@ -54,3 +69,17 @@ func _fit_limits(layer: TileMapLayer) -> void:
 
 func _on_player_hit(_hit_position: Vector2, _source: Node) -> void:
 	shake(hit_shake)
+
+
+## Zoom in a little and settle back (relative amount, 0.05 = 5%).
+func blip(amount: float) -> void:
+	_blip = maxf(_blip, amount)
+	zoom = _base_zoom * (1.0 + _blip)
+
+
+func _on_loot_collected(_kind: StringName, value: int) -> void:
+	blip(lerpf(pickup_blip_min, pickup_blip_max, clampf(value / 5000.0, 0.0, 1.0)))
+
+
+func _on_key_collected(_color: StringName) -> void:
+	blip(pickup_blip_min * 1.6)

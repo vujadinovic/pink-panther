@@ -57,6 +57,10 @@ signal door_opened(color: StringName)
 ## The diamond was picked up.
 signal diamond_stolen
 
+## A loot pickup (gold bar, ruby, ...) was collected. kind is the item name, value its worth in dollars.
+## (Keys and the diamond use key_collected / diamond_stolen instead.)
+signal loot_collected(kind: StringName, value: int)
+
 ## The camera control room was used: security cameras should switch off.
 signal cameras_disabled
 
