@@ -10,7 +10,7 @@ func is_networked() -> bool:
 
 ## The scene main.gd opens at startup. NET-1 returns its menu scene here.
 func get_start_scene_path() -> String:
-	return "res://scenes/characters/anim_preview.tscn"
+	return "res://scenes/match/match.tscn"
 
 
 ## The role this computer plays in a network session; &"" in local mode (both roles on one PC).

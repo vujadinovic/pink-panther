@@ -7,3 +7,4 @@ Places where the plan did not fully cover a step, and the choice made.
 - Phase 3: `Character` needs `MatchState.can_move/can_act/get_speed_multiplier` and the type `AbilitySlots`, which
   the plan creates in Phases 5 and 7. Phase 3 added placeholder versions of both.
 - Phase 3: key labels show `,` `.` `/` instead of Godot's names "Comma", "Period", "Slash".
+- Phase 5: `get_snapshot(CLOUSEAU)` also sets `settings.rng_seed` to 0, so a fixed seed cannot give the exit away.

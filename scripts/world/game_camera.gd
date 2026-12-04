@@ -5,6 +5,8 @@ extends Camera2D
 
 ## Node to follow (usually a character).
 @export var target: Node2D
+## Follow the character LocalView shows (replaces `target`).
+@export var follow_local_view: bool = true
 ## If set, the camera limits are fitted to this layer's used tiles.
 @export var bounds_layer: TileMapLayer
 ## How fast the shake fades (px/s).
@@ -19,10 +21,18 @@ func _ready() -> void:
 	if target != null:
 		global_position = target.global_position
 		reset_smoothing()
+	if follow_local_view:
+		LocalView.view_role_changed.connect(_on_view_role_changed)
 
 
 func _process(delta: float) -> void:
-	if target != null:
+	if follow_local_view and not is_instance_valid(target):
+		# Characters spawn after the camera is ready: pick the target up and jump to it.
+		target = LocalView.get_view_character()
+		if target != null:
+			global_position = target.global_position
+			reset_smoothing()
+	if is_instance_valid(target):
 		global_position = target.global_position
 	if _shake > 0.0:
 		_shake = maxf(_shake - shake_decay * delta, 0.0)
@@ -34,6 +44,11 @@ func _process(delta: float) -> void:
 ## Add screen shake (px). Anyone can call this through a reference to the camera.
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
+
+
+func _on_view_role_changed(_role: StringName) -> void:
+	# No jump: position smoothing pans over to the other character.
+	target = LocalView.get_view_character()
 
 
 func _fit_limits(layer: TileMapLayer) -> void:

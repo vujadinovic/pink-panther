@@ -25,7 +25,8 @@ func _run() -> void:
 	await _test_boot()
 	await _test_characters()
 	await _test_map()
-	# Later phases add: _test_match(), _test_objectives(),
+	await _test_match()
+	# Later phases add: _test_objectives(),
 	# _test_abilities(), _test_fog(), _test_network_hooks()
 	if _failures.is_empty():
 		print("SMOKE TEST: PASS")
@@ -147,3 +148,47 @@ func _walk_through_door(map: Map, door: Door) -> void:
 	await _frames(ceili(door.close_delay * Engine.physics_ticks_per_second) + 20)
 	_check(not door.is_open, "the door did not close")
 	panther.queue_free()
+
+
+## A fresh match, added to the tree. `rules` overrides Match exports before _ready.
+func _start_match(rules: Dictionary = {}) -> Match:
+	var match_node := (load("res://scenes/match/match.tscn") as PackedScene).instantiate() as Match
+	match_node.countdown_time = 0.0
+	for property: String in rules:
+		match_node.set(property, rules[property])
+	add_child(match_node)
+	await _frames(3)
+	return match_node
+
+
+func _end_match(match_node: Match) -> void:
+	match_node.queue_free()
+	await _frames(2)
+	MatchState.reset()
+	LocalView.set_view_role(Roles.PANTHER)
+
+
+func _test_match() -> void:
+	var match_node: Match = await _start_match()
+	await _frames(2)
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	_check(panther != null and clouseau != null, "characters were not spawned")
+	if panther == null or clouseau == null:
+		await _end_match(match_node)
+		return
+	var root: Node = match_node.get_map().get_characters_root()
+	_check(panther.get_parent() == root and clouseau.get_parent() == root, "characters are not under Characters")
+	_check(panther.global_position.distance_to(match_node.get_map().get_spawn_position(Roles.PANTHER)) < 2.0, "Panther is not at its spawn")
+	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "the match is not playing")
+	_check(LocalView.view_role == Roles.PANTHER, "the view is not the Panther")
+	var camera := match_node.get_node("ViewCamera") as GameCamera
+	_check(camera.target == panther, "the camera does not follow the Panther")
+	LocalView.toggle_view()
+	await _frames(2)
+	_check(camera.target == clouseau, "the camera did not switch to Clouseau")
+	_check(panther.is_locally_controlled() and clouseau.is_locally_controlled(), "characters are not locally controlled")
+	var before: float = MatchState.time_left
+	await _frames(30)
+	_check(MatchState.time_left < before, "the timer does not run")
+	await _end_match(match_node)
