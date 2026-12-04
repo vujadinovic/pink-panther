@@ -10,6 +10,7 @@ extends CanvasLayer
 
 func _ready() -> void:
 	Events.alarm_changed.connect(_refresh.unbind(1))
+	Events.lockdown_started.connect(_refresh)
 	Events.paint_changed.connect(_refresh.unbind(1))
 	Events.gem_collected.connect(_refresh)
 	Events.player_blended.connect(_refresh)
@@ -31,7 +32,9 @@ func _refresh() -> void:
 	if not GameState.collected_keys.is_empty():
 		keys = " ".join(PackedStringArray(GameState.collected_keys))
 	var lines: PackedStringArray = [
-		"DETECTED %d   PAINT %d   GEMS %d" % [GameState.detections, GameState.paint, GameState.gems],
+		"DETECTED %d/%d%s" % [GameState.detections, GameState.MAX_DETECTIONS,
+			"  LOCKDOWN: EVERYONE HUNTS YOU" if GameState.is_lockdown else ""],
+		"PAINT %d   GEMS %d" % [GameState.paint, GameState.gems],
 		"KEYS: %s" % keys,
 		"DIAMOND: %s" % ("yes" if GameState.has_diamond else "no"),
 	]

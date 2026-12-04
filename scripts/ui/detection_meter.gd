@@ -1,9 +1,9 @@
 @tool
 class_name DetectionMeter
 extends Control
-## Detections (owned by area D): an eye, shut while nobody has seen the player,
-## open and red after the first detection, with the count next to it ("x 4").
-## There is no upper limit; detections never lose the game.
+## Detections as eyes (owned by area D): one eye per detection up to
+## GameState.MAX_DETECTIONS (3). A detection opens the next eye, red; an extra
+## life closes it again. Three open eyes = LOCKDOWN: they pulse, every guard hunts.
 ## It only reads GameState and listens to Events.
 
 ## Seconds an eye that just changed keeps pulsing.
@@ -23,19 +23,18 @@ const POP_TIME: float = 0.45
 @export var closed_color: Color = Color("6c6485")
 @export var outline_color: Color = Color("1b1020")
 
-## Font size of the count (px).
-const COUNT_FONT_SIZE: int = 40
-## Room for the count next to the eye (px).
-const COUNT_WIDTH: float = 120.0
-
 var _count: int = 0
+var _max: int = 3
+var _pop_index: int = -1
 var _pop_left: float = 0.0
+var _clock: float = 0.0
 
 
 func _ready() -> void:
 	_update_size()
 	if Engine.is_editor_hint():
 		return
+	_max = GameState.MAX_DETECTIONS
 	_count = GameState.detections
 	Events.detections_changed.connect(_on_detections_changed)
 
@@ -44,31 +43,34 @@ func _process(delta: float) -> void:
 	if _pop_left > 0.0:
 		_pop_left = maxf(_pop_left - delta, 0.0)
 		queue_redraw()
+	if not Engine.is_editor_hint() and GameState.is_lockdown:
+		_clock += delta
+		queue_redraw()
 
 
 func _update_size() -> void:
-	custom_minimum_size = Vector2(eye_size.x + gap + COUNT_WIDTH, eye_size.y + 8.0)
+	custom_minimum_size = Vector2(_max * eye_size.x + (_max - 1) * gap, eye_size.y + 8.0)
 	size = custom_minimum_size
 	queue_redraw()
 
 
 func _on_detections_changed(detections: int) -> void:
 	if detections != _count:
+		_pop_index = maxi(detections, _count) - 1
 		_pop_left = POP_TIME
 	_count = detections
 	queue_redraw()
 
 
 func _draw() -> void:
-	var center := Vector2(eye_size.x * 0.5, eye_size.y * 0.5 + 4.0)
-	var scale_factor: float = 1.0 + 0.35 * sin(_pop_left / POP_TIME * PI)
-	_draw_eye(center, eye_size * 0.5 * scale_factor, _count > 0)
-	var font: Font = ThemeDB.fallback_font
-	var baseline := Vector2(eye_size.x + gap, center.y + COUNT_FONT_SIZE * 0.35)
-	var text: String = "x %d" % _count
-	draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, COUNT_FONT_SIZE, 10, outline_color)
-	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, COUNT_FONT_SIZE,
-		open_color if _count > 0 else Color("f4f1e8"))
+	for i in _max:
+		var center := Vector2(eye_size.x * 0.5 + i * (eye_size.x + gap), eye_size.y * 0.5 + 4.0)
+		var scale_factor: float = 1.0
+		if i == _pop_index and _pop_left > 0.0:
+			scale_factor = 1.0 + 0.35 * sin(_pop_left / POP_TIME * PI)
+		elif not Engine.is_editor_hint() and GameState.is_lockdown:
+			scale_factor = 1.0 + 0.12 * absf(sin(_clock * 6.0))
+		_draw_eye(center, eye_size * 0.5 * scale_factor, i < _count)
 
 
 ## An almond eye: open = white with a red iris, closed = a grey shut lid.
