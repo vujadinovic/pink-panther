@@ -20,6 +20,17 @@ const FACING_MIN_SPEED: float = 24.0
 @export var acceleration: float = 5600.0
 ## Deceleration with no input (px/s²).
 @export var friction: float = 6400.0
+@export_group("Roll")
+## Speed at the start of a roll (px/s). 840 = 13 tiles/s.
+@export var roll_start_speed: float = 840.0
+## Speed at the end of a roll (px/s). 320 = 5 tiles/s.
+@export var roll_end_speed: float = 320.0
+## Seconds a roll takes. With the speeds above it covers about 3 tiles.
+@export var roll_duration: float = 0.32
+## Seconds after a roll before the next one. Without it, spamming the key would beat running.
+@export var roll_cooldown: float = 1.0
+## Chance that a roll shows the slide animation instead (only for art that has one).
+@export_range(0.0, 1.0) var roll_slide_chance: float = 0.0
 @export_group("Vision")
 ## Sight radius in tiles (fog of war and seeing the opponent). 8 tiles = 512 px.
 @export var vision_radius_tiles: float = 8.0
@@ -48,6 +59,8 @@ var _forced_time: float = 0.0
 var _forced_duration: float = 0.0
 var _action_time: float = 0.0
 var _action_duration: float = 0.0
+## Seconds until the next roll (the running roll included).
+var _roll_wait: float = 0.0
 ## id -> { "mult": float, "left": float }
 var _speed_modifiers: Dictionary = {}
 
@@ -73,6 +86,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir: Vector2 = input.get_move_vector() if input != null else Vector2.ZERO
 	_move_input = dir
+	_roll_wait = maxf(_roll_wait - delta, 0.0)
 	_tick_speed_modifiers(delta)
 	if not MatchState.can_move(role):
 		_end_forced_move()
@@ -124,6 +138,28 @@ func set_input(new_input: CharacterInput) -> void:
 ## The move vector read this frame (zero for remote characters).
 func get_move_input() -> Vector2:
 	return _move_input
+
+
+## Roll toward the move input (or `facing`). Every character has it; it is not an ability slot.
+## False while it is not this peer's character, it cannot move, another forced move runs or the
+## cooldown is not over.
+func request_roll() -> bool:
+	if not is_locally_controlled() or not MatchState.can_move(role):
+		return false
+	if _forced or _roll_wait > 0.0:
+		return false
+	var dir: Vector2 = _move_input.normalized()
+	if dir == Vector2.ZERO:
+		dir = facing
+	var anim_name: StringName = &"slide" if randf() < roll_slide_chance else &"roll"
+	_roll_wait = roll_duration + roll_cooldown
+	start_forced_move(dir * roll_start_speed, dir * roll_end_speed, roll_duration, anim_name)
+	return true
+
+
+## Seconds until request_roll() can work again (0 = ready).
+func get_roll_cooldown_left() -> float:
+	return _roll_wait
 
 
 ## THE single entry point for using an ability (slot 0..2).
@@ -205,15 +241,21 @@ func _apply_visual() -> void:
 func _connect_input() -> void:
 	if input != null and not input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.connect(_on_ability_pressed)
+		input.roll_pressed.connect(_on_roll_pressed)
 
 
 func _disconnect_input() -> void:
 	if input != null and input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.disconnect(_on_ability_pressed)
+		input.roll_pressed.disconnect(_on_roll_pressed)
 
 
 func _on_ability_pressed(slot: int) -> void:
 	request_ability(slot)
+
+
+func _on_roll_pressed() -> void:
+	request_roll()
 
 
 func _end_forced_move() -> void:

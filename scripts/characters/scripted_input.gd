@@ -9,6 +9,11 @@ func get_move_vector() -> Vector2:
 	return move.limit_length(1.0)
 
 
+## Press the roll key.
+func press_roll() -> void:
+	roll_pressed.emit()
+
+
 ## Press an ability key (slot 0..2).
 func press(slot: int) -> void:
 	ability_pressed.emit(slot)

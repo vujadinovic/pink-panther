@@ -12,3 +12,6 @@ Places where the plan did not fully cover a step, and the choice made.
   key name when the layout answers with a keypad key.
 - Phase 8: the fog mask reaches 8000 px (`fog_reach`), not 2400: with 2400 the long map showed unfogged while the
   camera panned after Tab. With `nofog` or `enabled = false` the opponent is also always drawn.
+- After the foundation: roll became a base `Character` action on Space for both roles, abilities moved to I/O/P,
+  Dash left the Panther loadout, Clouseau got roll frames (`tools/generate_detective_roll.py`). Phases 1-9 and
+  section 5 of the plan describe the state before this change; `CLAUDE.md` is current.

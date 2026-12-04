@@ -6,6 +6,7 @@ const ARCHIVED_CLASSES: Array[String] = [
 	"Player", "PlayerVisual", "Inspector", "PaintableWall", "HazardArea", "Key" + "Colors",
 ]
 const INPUT_ACTIONS: Array[String] = [
+	"p1_roll", "p2_roll",
 	"p1_move_left", "p1_move_right", "p1_move_up", "p1_move_down",
 	"p1_ability_1", "p1_ability_2", "p1_ability_3",
 	"p2_move_left", "p2_move_right", "p2_move_up", "p2_move_down",
@@ -266,26 +267,41 @@ func _test_time_up() -> void:
 
 
 func _test_abilities() -> void:
-	await _test_dash()
+	await _test_roll()
 	await _test_reveal_and_effects()
 
 
-func _test_dash() -> void:
+func _test_roll() -> void:
 	var match_node: Match = await _start_match()
-	var panther: Character = match_node.get_character(Roles.PANTHER)
-	var input: ScriptedInput = _scripted(panther)
-	await _frames(2)
-	var start: Vector2 = panther.position
-	input.press(0)
-	_check(panther.anim == &"roll" or panther.anim == &"slide", "dash plays no animation: '%s'" % panther.anim)
-	await _frames(25)
-	_check(panther.position.distance_to(start) >= 150.0, "dash covered %.0f px" % panther.position.distance_to(start))
-	_check(not panther.request_ability(0), "dash ignores its cooldown")
-	_check(panther.get_abilities().get_cooldown_ratio(0) > 0.5, "no cooldown ratio")
-	_check(not panther.request_ability(1), "the empty slot activated")
-	await _frames(186 - 25)
-	_check(panther.request_ability(0), "dash did not come back after the cooldown")
+	for role: StringName in Roles.ALL:
+		await _check_roll(match_node.get_character(role))
 	await _end_match(match_node)
+
+
+func _check_roll(character: Character) -> void:
+	var who: String = character.role
+	var input: ScriptedInput = _scripted(character)
+	input.move = Vector2.RIGHT
+	await _frames(3)
+	var start: Vector2 = character.position
+	input.press_roll()
+	input.move = Vector2.ZERO
+	var anims: Array[StringName] = [&"roll"]
+	if character.role == Roles.PANTHER:
+		anims.append(&"slide")
+	_check(anims.has(character.anim), "%s: roll animation is '%s'" % [who, character.anim])
+	_check(not character.request_roll(), "%s: rolled during a roll" % who)
+	await _frames(25)
+	var covered: float = character.position.x - start.x
+	_check(covered > 150.0 and covered < 260.0, "%s: roll covered %.0f px" % [who, covered])
+	_check(not character.request_roll(), "%s: roll ignores its cooldown" % who)
+	await _frames(65)
+	MatchState.request_effect(character.role, &"root", 0.5, {"rooted": true})
+	_check(not character.request_roll(), "%s: rolled while rooted" % who)
+	await _frames(40)
+	MatchState.request_effect(character.role, &"mute", 0.5, {"silenced": true})
+	_check(character.request_roll(), "%s: roll did not come back (silence must not block it)" % who)
+	await _frames(30)
 
 
 func _test_reveal_and_effects() -> void:
@@ -398,7 +414,8 @@ func _test_character_hooks() -> void:
 	await _frames(3)
 	_check(spawned.size() == 2, "character_spawned fired %d times" % spawned.size())
 	var panther: Character = match_node.get_character(Roles.PANTHER)
-	var slots: AbilitySlots = panther.get_abilities()
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	var slots: AbilitySlots = clouseau.get_abilities()
 
 	var changed: Array[CharacterInput] = []
 	panther.input_changed.connect(func(new_input: CharacterInput) -> void: changed.append(new_input))
@@ -411,20 +428,20 @@ func _test_character_hooks() -> void:
 	_check(panther.position.distance_to(before) < 1.0, "a character with a plain input moves on keys")
 
 	var routed: Array[int] = []
-	panther.ability_router = func(_character: Character, slot: int) -> bool:
+	clouseau.ability_router = func(_character: Character, slot: int) -> bool:
 		routed.append(slot)
 		return true
-	_check(panther.request_ability(0) and routed == [0], "the ability router was not used")
-	_check(slots.get_cooldown_left(0) == 0.0 and not panther.is_forced_moving(), "a routed request ran the ability")
-	panther.ability_router = Callable()
+	_check(clouseau.request_ability(0) and routed == [0], "the ability router was not used")
+	_check(slots.get_cooldown_left(0) == 0.0, "a routed request ran the ability")
+	clouseau.ability_router = Callable()
 
 	slots.play_remote(0)
 	await _frames(2)
-	_check(slots.get_cooldown_left(0) == 0.0 and not panther.is_forced_moving(), "play_remote ran the ability")
+	_check(slots.get_cooldown_left(0) == 0.0 and not MatchState.is_revealed(Roles.PANTHER), "play_remote ran the ability")
 	var activated: Array = []
 	slots.ability_activated.connect(func(slot: int, id: StringName) -> void: activated.append([slot, id]))
-	_check(panther.request_ability(0), "the dash did not activate")
-	_check(activated == [[0, &"dash"]], "ability_activated: %s" % str(activated))
+	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	_check(activated == [[0, &"reveal"]], "ability_activated: %s" % str(activated))
 
 	var objects: Array[String] = []
 	slots.world_object_spawned.connect(

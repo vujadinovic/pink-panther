@@ -1,6 +1,7 @@
 class_name DashAbility
 extends Ability
-## Placeholder Panther ability: a quick dash (roll or slide).
+## Example self-effect ability: a quick dash (roll or slide). Not in the loadout, because every
+## character now rolls with Space (Character.request_roll).
 # TODO(ABIL-P): the real Panther abilities (docs/MULTIPLAYER_PLAN.md 6.3).
 
 ## Speed at the start of the dash (px/s). 840 = 13 tiles/s.

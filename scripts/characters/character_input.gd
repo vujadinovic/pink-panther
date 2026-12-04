@@ -6,6 +6,9 @@ extends Node
 ## An ability key was pressed (slot 0..2). The character connects it to request_ability().
 @warning_ignore("unused_signal")
 signal ability_pressed(slot: int)
+## The roll key was pressed. The character connects it to request_roll().
+@warning_ignore("unused_signal")
+signal roll_pressed
 
 
 ## Desired move direction, length 0..1.

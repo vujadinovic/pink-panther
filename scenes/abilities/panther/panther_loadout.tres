@@ -1,8 +1,7 @@
 [gd_resource type="Resource" script_class="AbilityLoadout" format=3]
 
 [ext_resource type="Script" path="res://scripts/abilities/ability_loadout.gd" id="1_loadout"]
-[ext_resource type="PackedScene" path="res://scenes/abilities/panther/dash.tscn" id="2_slot0"]
 
 [resource]
 script = ExtResource("1_loadout")
-slots = Array[PackedScene]([ExtResource("2_slot0"), null, null])
+slots = Array[PackedScene]([null, null, null])

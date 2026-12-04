@@ -1675,9 +1675,9 @@ How to add an ability:
 1. Script `scripts/abilities/<role>/<name>_ability.gd`: `class_name <Name>Ability extends Ability`. Set
    `ability_id`, `display_name`, `cooldown`, `hud_color` (or `icon`) as export defaults.
 2. Scene `scenes/abilities/<role>/<name>.tscn`: root = that script (Node2D). Child nodes for visuals are fine.
-3. Put the scene in a slot of your loadout `.tres` (slots 0, 1, 2 = keys 1, 2, 3). Replace the placeholder
-   (Dash / Magnifier) or keep it.
-4. Test: `godot` (local mode; Panther keys 1/2/3, Clouseau `,` `.` `/`), plus your own headless test in
+3. Put the scene in a slot of your loadout `.tres` (slots 0, 1, 2 = keys I, O, P). Replace the placeholder
+   (Magnifier) or keep it. The Panther's slots are empty (Space already rolls).
+4. Test: `godot` (local mode; Panther keys I/O/P, Clouseau `,` `.` `/`), plus your own headless test in
    `tests/abil_p/` or `tests/abil_c/` (`ScriptedInput.press(slot)` + `MatchState` checks).
 
 Rules:
@@ -1757,7 +1757,8 @@ Small commits. At the end tell me exactly how to test it with two instances and 
 Read CLAUDE.md first (whole file), then docs/MULTIPLAYER_PLAN.md section 6.3. Godot 4.7.2 stable (standard),
 command `godot`. 1 tile = 64 px.
 
-You are ABIL-P: the Pink Panther's 3 abilities (keys 1, 2, 3) in a 1v1 game against Clouseau.
+You are ABIL-P: the Pink Panther's 3 abilities (keys I, O, P) in a 1v1 game against Clouseau. Space is already
+the roll every character has; do not use it for an ability.
 Branch: abil-p/abilities from main. You own ONLY: scripts/abilities/panther/, scenes/abilities/panther/
 (including panther_loadout.tres), assets/abilities/panther/, tests/abil_p/.
 Frozen (do not edit): MatchState, Character and its scenes, Ability/AbilitySlots/AbilityLoadout, match scene,
@@ -1766,12 +1767,12 @@ in CLAUDE.md and tell me.
 
 Design 3 abilities that fit a thief who must steal the diamond and escape (stealth, misdirection, escape),
 for example a paint blend that makes him invisible while still (see archive/scripts/player/player.gd blend_into
-and archive/scripts/paint/), a paint puddle that slows or stops Clouseau, a decoy. The Dash placeholder may stay
-in one slot. Rules: _activate() runs only on the owner's peer; change your own character only through the
+and archive/scripts/paint/), a paint puddle that slows or stops Clouseau, a decoy. Your three slots are empty
+(scripts/abilities/panther/dash_ability.gd is an example). Rules: _activate() runs only on the owner's peer; change your own character only through the
 Character API; affect Clouseau ONLY with MatchState.request_effect(...); world objects only with
 spawn_world_object(...) and they judge overlaps only when MatchState.is_authority. That makes them work over
 the network without changes. Placeholder _draw() art, @export tuning with sizes in tiles, a cooldown per ability.
-Write a headless test in tests/abil_p/. Test by hand in local mode (Panther = WASD + 1/2/3, Tab switches view).
+Write a headless test in tests/abil_p/. Test by hand in local mode (Panther = WASD + Space + I/O/P, Tab switches view).
 Before merging: the verify commands in CLAUDE.md. Small commits. At the end tell me how to run and test it.
 ```
 
@@ -1781,8 +1782,8 @@ Before merging: the verify commands in CLAUDE.md. Small commits. At the end tell
 Read CLAUDE.md first (whole file), then docs/MULTIPLAYER_PLAN.md section 6.3. Godot 4.7.2 stable (standard),
 command `godot`. 1 tile = 64 px.
 
-You are ABIL-C: Inspector Clouseau's 3 abilities (keys 1, 2, 3; in local mode , . /) in a 1v1 game against the
-Pink Panther. Branch: abil-c/abilities from main. You own ONLY: scripts/abilities/clouseau/,
+You are ABIL-C: Inspector Clouseau's 3 abilities (keys I, O, P; in local mode , . /) in a 1v1 game against the
+Pink Panther. Every character already has a roll (Space; Enter in local mode). Branch: abil-c/abilities from main. You own ONLY: scripts/abilities/clouseau/,
 scenes/abilities/clouseau/ (including clouseau_loadout.tres), assets/abilities/clouseau/, tests/abil_c/.
 Frozen (do not edit): MatchState, Character and its scenes, Ability/AbilitySlots/AbilityLoadout, match scene,
 project.godot, everything of ABIL-P. Need a new effect param or Character hook: add it to "Pending additions"
@@ -1795,8 +1796,8 @@ The Magnifier placeholder may stay in one slot. Rules: _activate() runs only on 
 character only through the Character API; affect the Panther ONLY with MatchState.request_effect(...); world
 objects only with spawn_world_object(...) and they judge overlaps only when MatchState.is_authority. That makes
 them work over the network without changes. Placeholder _draw() art, @export tuning with sizes in tiles, a
-cooldown per ability. Write a headless test in tests/abil_c/. Test by hand in local mode (Clouseau = arrows +
-, . /, Tab switches view). Before merging: the verify commands in CLAUDE.md. Small commits. At the end tell me
+cooldown per ability. Write a headless test in tests/abil_c/. Test by hand in local mode (Clouseau = arrows,
+Enter = roll, , . / = abilities, Tab switches view). Before merging: the verify commands in CLAUDE.md. Small commits. At the end tell me
 how to run and test it.
 ```
 
@@ -1831,10 +1832,12 @@ how to run and test it.
 12. **Diamond theft is public** (both HUDs say "DIAMOND STOLEN"); only the exit is secret.
 13. **Tuning defaults:** match 240 s, countdown 3 s, carry 0.85, Panther 380 px/s, Clouseau 360 px/s, catch radius
     36 px, Dash 3 s cooldown (3.3 tiles), Magnifier 12 s cooldown (2 s reveal).
-14. **Keys:** Panther WASD + 1/2/3; Clouseau arrows + `,` `.` `/` (and Numpad 1/2/3 as a second binding);
-    Tab = switch view; R = restart (local only). Physical keycodes. Network peers use the `any` set.
-15. **Placeholders:** Panther Dash (self effect, shows the roll and slide animations), Clouseau Magnifier (effect on
-    the other player through MatchState). They prove both ability paths.
+14. **Keys:** WASD + Space (roll) + I/O/P (abilities) for each player on their own computer. In local test mode
+    Clouseau uses arrows + Enter / Numpad 0 + `,` `.` `/` (and Numpad 1/2/3). Tab = switch view; R = restart
+    (local only). Physical keycodes. Network peers use the `any` set. (Changed after the foundation; phases 1-9
+    above still describe keys 1/2/3.)
+15. **Roll and placeholders:** every character has a base roll (not an ability). The Panther's Dash placeholder is
+    out of his loadout; Clouseau's Magnifier (effect on the other player through MatchState) stays.
 16. **Ability objects** have a frozen spawn API now so ability teams can make networked world objects later.
 17. **Ownership after the foundation:** HUD/menus -> NET-1, fog/visibility -> NET-2, map/characters/match -> LEAD.
 18. **The smoke test keeps its path** (`tests/smoke_test.tscn`) so the verify commands stay the same.

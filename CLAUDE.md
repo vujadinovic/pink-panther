@@ -20,8 +20,10 @@ computer.
   **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
 - **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, walls
   and closed doors block it). The opponent is drawn only when the viewing player can see him.
-- **3 ability slots** per character (keys 1/2/3). Placeholders now: Panther **Dash** (slot 1),
-  Clouseau **Magnifier** (slot 1, reveals the Panther through walls for 2 s). Real abilities: ABIL-P / ABIL-C.
+- **Roll** (Space): both characters have it, about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the
+  Panther's rolls are slides. No invulnerability: Clouseau can catch a rolling Panther.
+- **3 ability slots** per character (keys I/O/P). Placeholder now: Clouseau **Magnifier** (slot 1, reveals
+  the Panther through walls for 2 s). The Panther's slots are empty. Real abilities: ABIL-P / ABIL-C.
 
 ## Tech
 
@@ -54,13 +56,15 @@ Other tools: `godot --headless --script res://tools/build_map.gd` (map),
 
 ### Controls (local mode, one computer)
 
-| | Panther | Clouseau |
+| | Panther | Clouseau (test keys) |
 |---|---|---|
 | Move | WASD | Arrow keys |
-| Abilities 1 / 2 / 3 | 1 / 2 / 3 | `,` `.` `/` (or Numpad 1 2 3) |
+| Roll | Space | Enter (or Numpad 0) |
+| Abilities 1 / 2 / 3 | I / O / P | `,` `.` `/` (or Numpad 1 2 3) |
 
 Tab switches whose view (camera, fog, HUD) is shown; both stay controllable. R restarts.
-Over the network each player uses WASD + 1/2/3 (input action set `any`) and sees only their own view.
+The Clouseau keys exist only so two characters fit on one keyboard. **Over the network each player, Clouseau
+too, uses WASD + Space + I/O/P** on their own computer (input action set `any`) and sees only their own view.
 
 ## Architecture
 
@@ -130,8 +134,12 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
   `get_vision_radius()`, `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
   `add_speed_modifier(id, mult, duration)`, `play_action_anim(anim, duration)`, `get_visual()`,
   `Character.find(tree, role)`.
+- Roll: `request_roll()`, `get_roll_cooldown_left()`, exports `roll_start_speed`, `roll_end_speed`,
+  `roll_duration`, `roll_cooldown`, `roll_slide_chance`. It is a forced move, so `rooted` blocks it and
+  `silenced` does not. It syncs over the network through `position`, `anim` and `anim_phase`.
 - Input: `CharacterInput` (base, no input), `LocalKeyboardInput` (`action_set` p1 / p2 / any),
-  `ScriptedInput` (tests, bots). API: `get_move_vector()`, `get_slot_key_label(slot)`, signal `ability_pressed(slot)`.
+  `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`). API: `get_move_vector()`,
+  `get_slot_key_label(slot)`, signals `ability_pressed(slot)`, `roll_pressed`.
 - Visuals: `PantherVisual` / `ClouseauVisual`: `look_dir`, `move_speed`, `anim` (`&""`, `&"roll"`, `&"slide"`),
   `anim_phase`, `flash()`, `get_current_texture()`.
 
@@ -212,6 +220,8 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Sight is a 360 degree circle (8 tiles), not a cone. Fog leaves the map faintly readable.
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
 - Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
+- Roll is a base action of every character, not an ability: 840 -> 320 px/s over 0.32 s, 1 s cooldown.
+  Carrying the diamond and `speed_mult` effects do not slow a roll.
 - Movement is owner-authoritative; match state is host-authoritative.
 - The fog mask reaches 8000 px (`fog_reach`), so the long map stays dark while the camera pans after Tab.
 - "Pink Heist MP" is a placeholder name.

@@ -1,6 +1,6 @@
 extends Node2D
 ## Quick movement test room: 20 x 12 tiles, walls around it and two blocks inside.
-## Run:  godot res://scenes/characters/character_test.tscn   (WASD = Panther, arrows = Clouseau)
+## Run:  godot res://scenes/characters/character_test.tscn   (WASD + Space = Panther, arrows + Enter = Clouseau)
 
 const TILE: float = 64.0
 const ROOM := Rect2(0.0, 0.0, 20.0 * TILE, 12.0 * TILE)

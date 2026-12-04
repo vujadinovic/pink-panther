@@ -50,10 +50,12 @@ func _physics_process(delta: float) -> void:
 	_animate(_clouseau, _clouseau_home)
 	if _time >= ROLL_START and not _rolled:
 		_rolled = true
-		_play_special(&"roll", Vector2.RIGHT)
+		_play_special(_panther, &"roll", Vector2.RIGHT)
+		_play_special(_clouseau, &"roll", Vector2.RIGHT)
 	if _time >= SLIDE_START and not _slid:
 		_slid = true
-		_play_special(&"slide", Vector2.LEFT)
+		_play_special(_panther, &"slide", Vector2.LEFT)
+		_play_special(_clouseau, &"roll", Vector2.LEFT)
 	if _autotest:
 		_collect()
 		if _total >= TEST_TIME:
@@ -81,8 +83,8 @@ func _animate(character: Character, home: Vector2) -> void:
 	scripted.move = (tangent + (wanted - character.position) / CIRCLE_RADIUS).normalized()
 
 
-func _play_special(anim_name: StringName, dir: Vector2) -> void:
-	_panther.start_forced_move(dir * SPECIAL_START_SPEED, dir * SPECIAL_END_SPEED, SPECIAL_TIME, anim_name)
+func _play_special(character: Character, anim_name: StringName, dir: Vector2) -> void:
+	character.start_forced_move(dir * SPECIAL_START_SPEED, dir * SPECIAL_END_SPEED, SPECIAL_TIME, anim_name)
 
 
 func _collect() -> void:
@@ -100,6 +102,7 @@ func _finish() -> void:
 	set_physics_process(false)
 	var reason: String = ""
 	var paths: String = " ".join(PackedStringArray(_panther_textures.keys()))
+	var clouseau_paths: String = " ".join(PackedStringArray(_clouseau_textures.keys()))
 	if _panther_textures.size() < 6:
 		reason = "Panther showed only %d textures" % _panther_textures.size()
 	elif _clouseau_textures.size() < 6:
@@ -108,6 +111,8 @@ func _finish() -> void:
 		reason = "no roll frame seen"
 	elif not paths.contains("/slide/"):
 		reason = "no slide frame seen"
+	elif not clouseau_paths.contains("/roll/"):
+		reason = "no Clouseau roll frame seen"
 	if reason == "":
 		print("ANIM PREVIEW: PASS")
 		get_tree().quit(0)
