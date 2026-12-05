@@ -8,6 +8,10 @@ const OUTLINE_COLOR := Color("1b1020")
 const PEDESTAL_TOP := Color("b9b6c4")
 const PEDESTAL_FACE := Color("7e7b8c")
 
+## Effect id (and seconds) while the Panther reaches for the diamond: he cannot move.
+const GRAB_EFFECT: StringName = &"diamond_grab"
+const GRAB_TIME: float = 0.5
+
 ## How far the gem bobs up and down (px).
 @export var bob_height: float = 4.0
 @export var gem_color: Color = Color("7fe8ff"):
@@ -27,6 +31,19 @@ func _ready() -> void:
 	var arrow := DiamondArrow.new()
 	arrow.name = "DiamondArrow"
 	add_child(arrow)
+	MatchState.diamond_holder_changed.connect(_on_holder_changed)
+
+
+## The Panther took it: the pickup animation on every peer, and the authority holds him still for a moment
+## (a `rooted` effect) so it looks like he really reaches for it.
+func _on_holder_changed(holder: StringName) -> void:
+	if holder != Roles.PANTHER:
+		return
+	var match_node := MatchState.get_match() as Match
+	if match_node != null and is_inside_tree():
+		DiamondPickupFx.play(match_node)
+	if MatchState.is_authority:
+		MatchState.request_effect(Roles.PANTHER, GRAB_EFFECT, GRAB_TIME, {MatchTypes.PARAM_ROOTED: true})
 
 
 func _physics_process(_delta: float) -> void:

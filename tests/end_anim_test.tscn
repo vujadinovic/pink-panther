@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/end_anim_test.gd" id="1_endanim"]
+
+[node name="EndAnimTest" type="Node"]
+script = ExtResource("1_endanim")

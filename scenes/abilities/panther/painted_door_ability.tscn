@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/abilities/panther/painted_door_ability.gd" id="1_ability"]
+[ext_resource type="Texture2D" path="res://assets/abilities/panther/painted_door.png" id="icon_tex"]
 
 [node name="PaintedDoorAbility" type="Node2D"]
 script = ExtResource("1_ability")
+icon = ExtResource("icon_tex")

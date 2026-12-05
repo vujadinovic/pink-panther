@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 	if phase == MatchTypes.Phase.PLAYING:
 		_intro_left = maxf(_intro_left - delta, 0.0)
 	_score_label.text = "ROUND %d   %s" % [MatchSeries.round_index, MatchSeries.score_text()]
-	_score_label.visible = phase != MatchTypes.Phase.ENDED
+	_score_label.visible = false  # the round and score are in the small top bar now (TopBarView)
 	_intro.visible = phase == MatchTypes.Phase.IDLE or phase == MatchTypes.Phase.COUNTDOWN or (
 			phase == MatchTypes.Phase.PLAYING and _intro_left > 0.0)
 	_result.visible = phase == MatchTypes.Phase.ENDED
@@ -99,6 +99,8 @@ func _update_intro() -> void:
 	_intro_map.text = "MAP: %s" % MapCatalog.get_map_name(MatchSeries.map_id).to_upper()
 	if MatchSeries.round_index > 1:
 		_intro_map.text += "     SCORE: %s" % MatchSeries.score_text()
+	if MatchSeries.local_player() >= 0 and PlayerProfile.get_rival_name() != "":
+		_intro_map.text += "     VS %s" % PlayerProfile.get_rival_name()
 	var me: int = MatchSeries.local_player()
 	if me >= 0:
 		var role: StringName = MatchSeries.role_of_player(me)
@@ -132,7 +134,7 @@ func _update_result() -> void:
 		if MatchSeries.series_winner == me:
 			_result_title.text = "YOU WIN THE GAME!"
 		elif me >= 0:
-			_result_title.text = "YOUR RIVAL WINS THE GAME"
+			_result_title.text = "%s WINS THE GAME" % MatchSeries.player_name(MatchSeries.series_winner)
 		else:
 			_result_title.text = "%s WINS THE GAME!" % MatchSeries.player_name(MatchSeries.series_winner)
 		_result_line.text = "Two rounds in a row, as both characters.   Final score: %s" % MatchSeries.score_text()
@@ -143,7 +145,7 @@ func _update_result() -> void:
 	elif winner == me:
 		_result_title.text = "YOU WIN ROUND %d" % MatchSeries.round_index
 	elif me >= 0:
-		_result_title.text = "YOUR RIVAL WINS ROUND %d" % MatchSeries.round_index
+		_result_title.text = "%s WINS ROUND %d" % [MatchSeries.player_name(winner), MatchSeries.round_index]
 	else:
 		_result_title.text = "%s WINS ROUND %d" % [MatchSeries.player_name(winner), MatchSeries.round_index]
 	var next_role: String = ""

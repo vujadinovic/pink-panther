@@ -22,6 +22,13 @@ const SLOT_VIEW: PackedScene = preload("res://scenes/ui/ability_slot_view.tscn")
 var _go_left: float = 0.0
 ## The character whose slots the ability bar shows.
 var _bar_character: Character
+## The roll's cooldown icon, left of the ability slots (the roll is not an ability slot).
+var _roll_view: RollCooldownView
+## Clouseau's boost cooldown icon, left of the roll icon (hidden for the Panther).
+var _boost_view: BoostCooldownView
+## The small top bar (role, series, timer, diamond) that replaced the big labels.
+var _top_bar: TopBarView
+var _alarm: AlarmOverlay
 
 @onready var _timer_label: Label = $Root/TimerLabel
 @onready var _status_label: Label = $Root/StatusLabel
@@ -46,6 +53,11 @@ func _ready() -> void:
 	banner.name = "EndBanner"
 	$Root.add_child(banner)
 	_exit_pointer.draw.connect(_draw_exit_pointer)
+	_build_roll_view()
+	_build_top_bar()
+	_alarm = AlarmOverlay.new()
+	_alarm.name = "Alarm"
+	add_child(_alarm)
 
 
 func _process(delta: float) -> void:
@@ -95,6 +107,37 @@ func _update_center() -> void:
 	_hint_label.text = hint
 
 
+## The top bar draws the role, the series, the timer and the diamond; the big labels stay in the scene (tests and
+## other scripts may read them) but are hidden.
+func _build_top_bar() -> void:
+	for label: Label in [_timer_label, _status_label, _view_label, _diamond_label]:
+		label.visible = false
+	_top_bar = TopBarView.new()
+	_top_bar.name = "TopBar"
+	$Root.add_child(_top_bar)
+
+
+## The roll icon sits left of the 3 slots (the bar is 424 px wide and centered), its bottom on the slots' bottom.
+## Clouseau's boost icon sits left of the roll icon.
+func _build_roll_view() -> void:
+	_boost_view = BoostCooldownView.new()
+	_boost_view.name = "BoostView"
+	_boost_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_boost_view.offset_left = -212.0 - 24.0 - RollCooldownView.BOX_SIZE * 2.0 - 20.0
+	_boost_view.offset_right = -212.0 - 24.0 - RollCooldownView.BOX_SIZE - 20.0
+	_boost_view.offset_top = -60.0 - RollCooldownView.BOX_SIZE
+	_boost_view.offset_bottom = -60.0
+	$Root.add_child(_boost_view)
+	_roll_view = RollCooldownView.new()
+	_roll_view.name = "RollView"
+	_roll_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_roll_view.offset_left = -212.0 - 24.0 - RollCooldownView.BOX_SIZE
+	_roll_view.offset_right = -212.0 - 24.0
+	_roll_view.offset_top = -60.0 - RollCooldownView.BOX_SIZE
+	_roll_view.offset_bottom = -60.0
+	$Root.add_child(_roll_view)
+
+
 ## Rebuild the slots when the viewed character changes (Tab, or a late spawn).
 func _update_ability_bar() -> void:
 	var character: Character = LocalView.get_view_character()
@@ -103,6 +146,8 @@ func _update_ability_bar() -> void:
 	if character == null:
 		return
 	_bar_character = character
+	_roll_view.bind(character)
+	_boost_view.bind(character)
 	for child: Node in _ability_bar.get_children():
 		_ability_bar.remove_child(child)
 		child.queue_free()

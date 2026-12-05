@@ -181,6 +181,7 @@ func leave(emit_end: bool = true) -> void:
 	_state = State.OFFLINE
 	_roles.clear()
 	_client_id = 0
+	PlayerProfile.set_rival_name("")
 	_reset_handshake()
 	MatchSeries.stop()
 	NetSync.end_session()
@@ -273,6 +274,12 @@ func _on_server_disconnected() -> void:
 		get_tree().change_scene_to_file(MENU_SCENE)
 
 
+## Both sides: the other player's name (PlayerProfile).
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_player_name(player_name: String) -> void:
+	PlayerProfile.set_rival_name(player_name)
+
+
 ## Client: the host sent the roles.
 @rpc("authority", "call_remote", "reliable")
 func _rpc_session_start(roles: Dictionary) -> void:
@@ -283,6 +290,9 @@ func _rpc_session_start(roles: Dictionary) -> void:
 func _begin_session() -> void:
 	_state = State.IN_SESSION
 	last_message = ""
+	# Tell the other computer the player's name (HUD, result screens); theirs comes the same way.
+	if multiplayer.get_peers().size() > 0:
+		_rpc_player_name.rpc(PlayerProfile.get_player_name())
 	NetSync.begin_session()
 	_set_status("Connected! You play %s." % Roles.display_name(get_local_role()))
 	session_ready.emit()

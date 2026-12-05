@@ -33,6 +33,7 @@ var _status_label: Label
 var _ip_edit: LineEdit
 var _connect_button: Button
 var _port_edit: LineEdit
+var _name_edit: LineEdit
 var _advanced_row: Control
 var _page: Page = Page.HOME
 
@@ -151,6 +152,8 @@ func _build_folder() -> void:
 	folder.add_header("01 · WHO ARE YOU?", 40.0)
 	folder.add_header("02 · SCENE OF THE CRIME", 470.0)
 	folder.add_header("03 · HOW DO YOU PLAY?", 715.0)
+
+	_build_name_field(folder)
 
 	_panther_card = D2RoleCard.new()
 	_panther_card.setup(Roles.PANTHER, "THE THIEF", "PINK PANTHER", "Steal the diamond and escape.")
@@ -395,6 +398,25 @@ func _left_aligned(control: Control) -> Control:
 	var row := HBoxContainer.new()
 	row.add_child(control)
 	return row
+
+
+## "NAME": the player's name (PlayerProfile), at the right of the first header; saved while typing and sent to the
+## other player in a network game.
+func _build_name_field(folder: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(D2Style.label("NAME", D2Style.MONO_BOLD, 18, D2Style.PAPER_BROWN, 2))
+	_name_edit = _line_edit(PlayerProfile.get_player_name(), 300.0, 22)
+	_name_edit.max_length = PlayerProfile.MAX_LENGTH
+	_name_edit.placeholder_text = PlayerProfile.DEFAULT_NAME
+	_name_edit.add_theme_color_override("font_color", D2Style.INK)
+	_name_edit.add_theme_color_override("font_placeholder_color", Color(D2Style.PAPER_BROWN, 0.6))
+	_name_edit.add_theme_stylebox_override("normal", _edit_box(Color("fffaf0"), D2Style.PAPER_BROWN))
+	_name_edit.add_theme_stylebox_override("focus", _edit_box(Color("fffaf0"), D2Style.PINK))
+	_name_edit.text_changed.connect(PlayerProfile.set_player_name)
+	row.add_child(_name_edit)
+	D2Style.place(row, Vector2(D2Folder.FOLDER_SIZE.x - D2Folder.MARGIN - 500.0, 26.0))
+	folder.add_child(row)
 
 
 func _line_edit(text: String, width: float, font_size: int) -> LineEdit:

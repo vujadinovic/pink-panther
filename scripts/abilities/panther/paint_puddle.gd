@@ -40,6 +40,11 @@ func setup(data: Dictionary) -> void:
 	_effect_id = StringName(data.get("effect_id", _effect_id))
 	_color = data.get("color", _color) as Color
 	_spill_point = position
+	# The throw animation (arm, pail, spray) on the Panther; it does not touch his movement.
+	var throw_dir: Vector2 = data.get("dir", Vector2.ZERO) as Vector2
+	var panther: Character = Character.find(get_tree(), Roles.PANTHER) if is_inside_tree() else null
+	if panther != null and throw_dir != Vector2.ZERO:
+		PaintThrowFx.play(panther, throw_dir, _spill_length())
 	position = _spill_point + Vector2(0.0, -SORT_LIFT)
 	_paint = Node2D.new()
 	_paint.name = "Paint"
@@ -73,6 +78,14 @@ func _judge_clouseau() -> void:
 		})
 		MatchState.request_effect(Roles.PANTHER, SAFE_EFFECT, _stun_time, {MatchTypes.PARAM_UNCATCHABLE: true})
 	_clouseau_inside = inside
+
+
+## How far the paint reaches from the spill point (px): the throw's droplets fly this far.
+func _spill_length() -> float:
+	var longest: float = 0.0
+	for point: Vector2 in _points:
+		longest = maxf(longest, point.length())
+	return maxf(longest, 96.0)
 
 
 ## 0 = just spilled, 1 = spread to the full shape.

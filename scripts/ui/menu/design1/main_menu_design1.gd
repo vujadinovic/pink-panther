@@ -25,6 +25,7 @@ var _status_label: Label
 var _ip_edit: LineEdit
 var _connect_button: Button
 var _port_edit: LineEdit
+var _name_edit: LineEdit
 var _advanced_row: Control
 var _map_preview: D1MapPreview
 var _map_name: Label
@@ -122,6 +123,10 @@ func _build() -> void:
 	_map_next = _arrow_button(1)
 	map_row.add_child(_map_next)
 	var map_line := _row(0)
+	map_line.add_child(_build_name_panel())
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(28.0, 0.0)
+	map_line.add_child(gap)
 	map_line.add_child(map_panel)
 	_place(map_line, Vector2(0.0, 568.0), Vector2(size_full().x, 0.0))
 
@@ -165,6 +170,28 @@ func _build() -> void:
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel_area.add_child(_status_label)
+
+
+## "YOUR NAME": the player's name (PlayerProfile), saved while typing and sent to the other player in a network game.
+func _build_name_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var box: D1Box = D1Style.box(D1Style.WHITE, D1Style.INK, 5.0, D1Style.INK)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 10.0
+	box.content_margin_bottom = 14.0
+	panel.add_theme_stylebox_override("panel", box)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+	column.add_child(D1Style.label("YOUR NAME", &"caps", 20, D1Style.INK, 1))
+	_name_edit = _line_edit(PlayerProfile.get_player_name(), 300.0)
+	_name_edit.custom_minimum_size.y = 48.0
+	_name_edit.max_length = PlayerProfile.MAX_LENGTH
+	_name_edit.placeholder_text = PlayerProfile.DEFAULT_NAME
+	_name_edit.text_changed.connect(PlayerProfile.set_player_name)
+	column.add_child(_name_edit)
+	return panel
 
 
 ## Top right: "ADVANCED" opens the port field under it.

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/diamond_guard_test.gd" id="1_guard"]
+
+[node name="DiamondGuardTest" type="Node"]
+script = ExtResource("1_guard")

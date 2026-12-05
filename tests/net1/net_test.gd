@@ -36,6 +36,8 @@ func _run() -> void:
 # --- Host (this process) -------------------------------------------------------
 
 func _run_host() -> void:
+	PlayerProfile.persist = false
+	PlayerProfile.set_player_name("Host Hero")
 	_check(Net.host(TEST_PORT, Roles.PANTHER) == OK, "host() failed")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CLIENT_LOG))
 	var args := PackedStringArray([
@@ -71,11 +73,13 @@ func _run_host() -> void:
 			"host: the client's Clouseau never moved here")
 	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), 10.0),
 			"host: the client's forwarded request did not arrive")
-	# The client's Net (slot 0) makes a world object that must appear here too (NET-2 replicates it).
+	# The client's Lasso (slot 1; slot 0 is Speed Up, which makes no world object) makes a world object that must appear here too (NET-2 replicates it).
 	var objects: Node = match_scene.get_map().get_ability_objects_root()
 	_check(await _wait_until(func() -> bool: return objects.get_child_count() > 0, 10.0),
-			"host: the client's Net object did not appear")
+			"host: the client's Lasso object did not appear")
 	_check(Net.get_ping_ms() >= 0, "host: no ping")
+	_check(await _wait_until(func() -> bool: return PlayerProfile.get_rival_name() == "CLIENT KID", 10.0),
+			"host: the client's name did not arrive (got '%s')" % PlayerProfile.get_rival_name())
 
 	# End the match, then rematch.
 	await _frames(20)
@@ -110,6 +114,8 @@ func _run_host() -> void:
 # --- Client (second process) ---------------------------------------------------
 
 func _run_client() -> void:
+	PlayerProfile.persist = false
+	PlayerProfile.set_player_name("Client Kid")
 	_check(Net.join("127.0.0.1", TEST_PORT) == OK, "join() failed")
 	_check(await _wait_until(func() -> bool: return MatchState.get_match() != null and MatchState.is_playing(), 30.0),
 			"the match did not start")
@@ -139,7 +145,10 @@ func _run_client() -> void:
 	_check(not MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), "the client stored an effect itself")
 	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), 10.0),
 			"the forwarded effect did not come back in a snapshot")
-	_check(clouseau.request_ability(0), "the Net did not activate")
+	_check(clouseau.request_ability(1), "the Lasso did not activate")
+	_check(await _wait_until(func() -> bool: return PlayerProfile.get_rival_name() == "HOST HERO", 10.0),
+			"the host's name did not arrive (got '%s')" % PlayerProfile.get_rival_name())
+	_check(MatchSeries.player_name(0) == "HOST HERO", "the series does not show the host's name")
 	_check(Net.get_ping_ms() >= 0, "no ping")
 
 	_check(await _wait_until(func() -> bool: return MatchState.phase == MatchTypes.Phase.ENDED, 20.0),

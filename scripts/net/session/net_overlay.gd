@@ -69,8 +69,10 @@ func _process(_delta: float) -> void:
 		_ping_label.text = "PING %d ms" % ping
 		_ping_label.modulate = Color("6fe07a") if ping < GOOD_MS else (Color("ffd24a") if ping < OK_MS else Color("ff5555"))
 	var ended: bool = MatchState.phase == MatchTypes.Phase.ENDED
-	_end_box.visible = ended
-	if ended:
+	# The buttons wait for the end animation (the catch, the escape) like the end banner does.
+	var show_end: bool = ended and EndCutscene.banner_ready()
+	_end_box.visible = show_end
+	if show_end:
 		var can_rematch: bool = Net.is_host() and Net.get_other_peer_id() != 0
 		_rematch_button.visible = can_rematch
 		if MatchSeries.active:

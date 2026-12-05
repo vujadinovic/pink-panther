@@ -77,6 +77,7 @@ func _activate() -> void:
 		"stun_time": stun_time,
 		"effect_id": SLIP_EFFECT,
 		"color": hud_color,
+		"dir": dir,
 	})
 
 

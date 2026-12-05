@@ -1,6 +1,7 @@
 extends Control
 ## One ability slot in the HUD: color or icon, cooldown overlay, key label, name.
 
+## The icons are 32x32 pixel art, drawn at 3.5x (112 px, nearest filter): a pixel is 3 or 4 screen pixels wide.
 const BOX_SIZE: float = 112.0
 const FLASH_TIME: float = 0.25
 const OUTLINE_COLOR := Color("1b1020")
@@ -40,19 +41,19 @@ func _draw() -> void:
 		if _character.input != null:
 			key_label = _character.input.get_slot_key_label(_slot)
 	if ability == null:
-		_text("-", BOX_SIZE * 0.65, 48, Color(1, 1, 1, 0.35))
+		_text("-", BOX_SIZE * 0.65, 44, Color(1, 1, 1, 0.35))
 	else:
-		var inner: Rect2 = box.grow(-12.0)
 		if ability.icon != null:
-			draw_texture_rect(ability.icon, inner, false)
+			# The icon is a full plate with its own outline and rim: it fills the whole box.
+			draw_texture_rect(ability.icon, box, false)
 		else:
-			draw_rect(inner, ability.hud_color)
+			draw_rect(box.grow(-12.0), ability.hud_color)
 		var ratio: float = ability.get_cooldown_ratio()
 		if ratio > 0.0:
 			draw_rect(Rect2(0.0, 0.0, BOX_SIZE, BOX_SIZE * ratio), Color(0, 0, 0, 0.65))
-			_text("%.1f" % ability.get_cooldown_left(), BOX_SIZE * 0.65, 40, Color.WHITE)
-		_text(ability.display_name, BOX_SIZE + 26.0, 24, Color.WHITE)
-		_text(ability.get_hud_text(), BOX_SIZE + 52.0, 20, Color(1, 1, 1, 0.75))
+			_text("%.1f" % ability.get_cooldown_left(), BOX_SIZE * 0.65, 36, Color.WHITE)
+		_text(ability.display_name, BOX_SIZE + 24.0, 22, Color.WHITE)
+		_text(ability.get_hud_text(), BOX_SIZE + 47.0, 18, Color(1, 1, 1, 0.75))
 	if _flash_left > 0.0:
 		draw_rect(box, Color(1.0, 0.2, 0.2, 0.6 * _flash_left / FLASH_TIME))
 	draw_rect(box, OUTLINE_COLOR, false, 4.0)

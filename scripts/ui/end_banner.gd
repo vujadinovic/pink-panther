@@ -80,6 +80,8 @@ func _process(delta: float) -> void:
 		visible = false
 		_shown_winner = &"-"
 		return
+	if not EndCutscene.banner_ready():
+		return  # the catch / escape animation is still playing: the full-screen banner would hide it
 	if not visible:
 		visible = true
 		_pop_in()

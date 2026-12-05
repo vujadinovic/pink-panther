@@ -43,6 +43,9 @@ func _ready() -> void:
 	MatchState.setup(build_settings())
 	get_map().get_characters_root().child_entered_tree.connect(_on_character_entered)
 	MatchState.register_match(self)
+	EndCutscene.reset()
+	MatchState.match_ended.connect(_on_match_ended)
+	_add_diamond_guard()
 	if MatchSeries.active:
 		# A series of rounds (roles swap, a new map every round): scripts/match/match_series.gd.
 		add_child(SeriesDirector.new())
@@ -101,14 +104,33 @@ func start_match() -> void:
 	MatchState.start_countdown()
 
 
+## The end-of-round animation (the catch, the escape through the floor); see EndCutscene.
+func _on_match_ended(_winner: StringName, reason: StringName) -> void:
+	EndCutscene.begin(self, reason)
+
+
 func _on_character_entered(node: Node) -> void:
 	var character := node as Character
 	if character == null:
 		return
 	characters[character.role] = character
+	if character.role == Roles.CLOUSEAU:
+		# He may not come within 2 tiles of the diamond (DiamondGuard): his body masks in its wall.
+		character.collision_mask |= DiamondGuard.LAYER
 	if character.role == Roles.PANTHER:
 		_add_footprint_trail(character)
 	character_spawned.emit(character)
+
+
+## The no-entry ring around the diamond (Clouseau only), on the floor under the fog.
+func _add_diamond_guard() -> void:
+	var diamond: Diamond = get_map().get_diamond()
+	if diamond == null:
+		return
+	var guard := DiamondGuard.new()
+	guard.name = "DiamondGuard"
+	get_map().get_node("FloorDecals").add_child(guard)
+	guard.global_position = diamond.global_position
 
 
 ## The Panther's paw print trail, on the floor under the fog (seen by whoever can see that floor).

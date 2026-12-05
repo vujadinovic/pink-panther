@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/abilities/clouseau/net_ability.gd" id="1_ability"]
+[ext_resource type="Texture2D" path="res://assets/abilities/clouseau/net.png" id="icon_tex"]
 
 [node name="NetThrow" type="Node2D"]
 script = ExtResource("1_ability")
+icon = ExtResource("icon_tex")

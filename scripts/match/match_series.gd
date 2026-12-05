@@ -15,7 +15,8 @@ extends RefCounted
 ## Off by default: a match scene opened without start() (tests, `godot -- local`) is a single match.
 
 ## Next round: this many seconds after a round ends (unless someone presses NEXT ROUND / R first).
-const NEXT_ROUND_DELAY: float = 7.0
+## (9 s: the end animation plays for about 3 s first, then the end screen shows for 6 s.)
+const NEXT_ROUND_DELAY: float = 9.0
 
 ## True while a series runs (a match started from the menu).
 static var active: bool = false
@@ -111,12 +112,30 @@ static func local_player() -> int:
 	return 0 if Net.is_host() else 1
 
 
-## "YOU" / "RIVAL" over the network, "PLAYER 1" / "PLAYER 2" on one computer.
+## "YOU" and the rival's name (or "RIVAL") over the network, "PLAYER 1" / "PLAYER 2" on one computer.
 static func player_name(player: int) -> String:
 	var me: int = local_player()
 	if me >= 0:
-		return "YOU" if player == me else "RIVAL"
+		if player == me:
+			return "YOU"
+		var rival: String = PlayerProfile.get_rival_name()
+		return rival if rival != "" else "RIVAL"
 	return "PLAYER %d" % (player + 1)
+
+
+## The name shown for a player in the HUD: the chosen name of the player at this computer, the rival's name sent over
+## the network, or PLAYER 1 / PLAYER 2 on one computer (player 1 uses the chosen name there too, if there is one).
+static func display_name_of_player(player: int) -> String:
+	var me: int = local_player()
+	if me >= 0:
+		if player == me:
+			return PlayerProfile.get_display_name()
+		var rival: String = PlayerProfile.get_rival_name()
+		return rival if rival != "" else "RIVAL"
+	if player == 0 and PlayerProfile.get_player_name() != "":
+		return PlayerProfile.get_display_name()
+	return "PLAYER %d" % (player + 1)
+
 
 
 ## Record the result of the current round (once per round). Called on every computer when the match

@@ -86,7 +86,7 @@ func _test_loadout() -> void:
 	var clouseau := s["clouseau"] as Character
 	var slots: AbilitySlots = clouseau.get_abilities()
 	var ids: Array[StringName] = [&"speed_up", &"lasso", &"blackout"]
-	var cooldowns: Array[float] = [10.0, 10.0, 22.5]
+	var cooldowns: Array[float] = [10.0, 10.0, 30.0]
 	for i in 3:
 		var ability: Ability = slots.get_ability(i)
 		_check(ability != null and ability.ability_id == ids[i], "slot %d is not '%s'" % [i, ids[i]])
@@ -322,7 +322,7 @@ func _test_blackout() -> void:
 	var spill_before: float = spill._build_triangle(Vector2(8.5, 7.5) * TILE, Vector2.UP).size()
 	_check(Vision.can_see(clouseau, panther) and Vision.can_see(panther, clouseau), "they do not see each other before the blackout")
 	(s["cin"] as ScriptedInput).press(2)
-	_check(clouseau.get_abilities().get_cooldown_left(2) > 22.4, "the blackout has no 22.5 s cooldown")
+	_check(clouseau.get_abilities().get_cooldown_left(2) > 29.9, "the blackout has no 30 s cooldown")
 	await _frames(2)
 	_check(BlackoutAbility.is_dark(), "the lights did not go out")
 	_check(is_equal_approx(panther.get_sight_radius(), 2.0 * TILE), "the Panther sees %.0f px in the dark (want 2 tiles)" % panther.get_sight_radius())
@@ -337,11 +337,11 @@ func _test_blackout() -> void:
 	var shade := clouseau.get_abilities().get_ability(2).get_node("BlackoutOverlay").get_child(0) as ColorRect
 	await _frames(12)
 	_check(shade.color.a > 0.3, "the lights do not flicker out (overlay alpha %.2f)" % shade.color.a)
-	# 4 s.
-	await _frames(int(3.6 * 60.0))
-	_check(BlackoutAbility.is_dark(), "the blackout is shorter than 4 s")
+	# 5 s.
+	await _frames(int(4.6 * 60.0))
+	_check(BlackoutAbility.is_dark(), "the blackout is shorter than 5 s")
 	await _frames(30)
-	_check(not BlackoutAbility.is_dark(), "the blackout is longer than 4 s")
+	_check(not BlackoutAbility.is_dark(), "the blackout is longer than 5 s")
 	_check(is_equal_approx(panther.get_sight_radius(), 8.0 * TILE) and is_equal_approx(clouseau.get_sight_radius(), 8.0 * TILE), "sight did not come back to 8 tiles")
 	_check(Vision.can_see(panther, clouseau), "the Panther does not see Clouseau after the blackout")
 	await _end(match_node)
