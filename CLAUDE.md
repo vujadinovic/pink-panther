@@ -14,7 +14,10 @@ are out of date); this file is current.
   animation preview, ABIL-C, ABIL-P (3 tests), series, museum, small maps, winding maps, both menu designs, the A/B
   engine test, the net test (host + client process), the end-animation test and the diamond-guard test.
 - **Played on two real computers on the same Wi-Fi: confirmed by the team (2026-12-05).** `MREZA_VODIC.txt` (Serbian)
-  lists what the network authors did and did not test; the host leaving mid-match is written but not in a test.
+  lists what the network authors did and did not test. Leaving at awkward moments (the host or the client, mid-match,
+  in the countdown, during the end animation, on the end screen, during the next-round load, a crashed host), NEXT ROUND
+  pressed early or twice, 5 rounds in a row, the secret exit, lag spikes and a lossy link are covered by
+  `tests/net1/net_edge_test.tscn` (2026-12-05).
 - **Walls and the map art are a "Louvre look"** (ivory marble, paintings, sconces, tables, lamps, busts: `MuseumDecor`,
   decoration only, no collision). Characters are sprites; the rest is `_draw()` art.
 - **Old clone:** after `git pull`, run `rm -rf .godot` and `godot --headless --import`. A branch made from the old
@@ -283,6 +286,8 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/maps_abilit
 (the Panther's abilities), `res://tests/{museum,small_maps,winding_maps}_test.tscn` (map builds, distances, fairness),
 `res://tests/net1/menu_design{1,2}_test.tscn` (menus), `res://tests/ab/ab_test.tscn` (A/B engine),
 `res://tests/net1/net_test.tscn` (host + a second client process on 127.0.0.1; wait a few seconds between two runs: the port must be free),
+`res://tests/net1/net_edge_test.tscn` (`NET EDGE TEST: PASS`; 18 network edge cases, each a host + client process pair on
+UDP 7790-7807, lossy relay on 7905; about 6-7 minutes; `-- list`, `-- only=<scenario>`; logs in `user://net_edge_*.log`),
 `res://tests/player_profile_test.tscn` (names), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
 donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
 (needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
