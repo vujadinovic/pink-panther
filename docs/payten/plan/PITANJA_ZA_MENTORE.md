@@ -1,5 +1,18 @@
 # Pitanja za Payten mentore
 
+## Odgovoreno prvom pravom uplatom (2026-12-05, porudžbina `PH128D2BA2C43166A1`, test MC kartica)
+
+- **2:** `https://entegrasyon.asseco-see.com.tr/chipcard/pay3d/<token>` je prava HPP strana.
+- **4:** povratak je **POST** forma, i `RETURNURL` `http://127.0.0.1:8765/payten/return` je prihvaćen.
+- **5 (delom):** stižu i `sdSha512` i `SD_SHA512`, oba po 128 heks znakova, ali **različita**. Bez `secretKey` se ne
+  poklapa nijedan (probano: prazan ključ, lozinka trgovca, ime trgovca). I dalje pitati za ključ i koje polje važi.
+- **8:** `AMOUNT=199.00` prolazi (povratak kaže `amount: "199"`).
+- **9: PROBLEM.** Bez `EXTRA` HPP radi **`transactionType: PREAUTH`**, ne SALE: novac je samo rezervisan, nije
+  naplaćen. Treba `EXTRA` sa `"SALE":"YES"` (PDF str. 6). Pitati kako tačno kodirati `EXTRA` (jednom ili dvaput).
+- **10, 11:** `CUSTOMEREMAIL/NAME/PHONE` nisu potrebni; `LANGUAGE=en` prolazi.
+- **12:** banka je **Halk Banka** (`HALK_SRB`), pa granica od 20 znakova (Raiffeisen) ne važi, a za MIT važe Halk
+  dodaci sa str. 4 (`COFINDICATOR`, `COFTRACEID`; povratak već nosi `COFTRACEID`).
+
 Izvori: `CitMit-Hackaton.pdf` (v1.2, str. 1-18), slajdovi sa hakatona (fotografije, LVL 7, 9, 10, 16, 17, 38) i javna
 MSU dokumentacija `https://www.merchantsafeunipay.com/msu/api/v2/doc` (pročitana delimično; stranica je predugačka i
 deo se ne učitava). Za svako pitanje: šta piše gde, i šta radimo dok ne dobijemo odgovor ("privremeno").
