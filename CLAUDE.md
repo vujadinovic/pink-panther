@@ -151,8 +151,9 @@ ability tests in `tests/abil_p/` and `tests/abil_c/` use the standard map's cell
 Big maps: **Panther starts top-left, Clouseau bottom-left, the diamond is in a vault at the far right on the middle
 row; exits 0 = Panther's corner, 1 = Clouseau's corner, 2 and 3 = top and bottom middle**. The spawn-to-diamond times
 quoted in older notes (museum about 22 s Panther / 23.5 s Clouseau; winding maps about 16.5 s) came from
-`tools/analyze_map.gd`, whose speed constants are still the old 380 / 360 px/s: with the current speeds they are about
-11% longer.
+`tools/analyze_map.gd` with the old 380 / 360 px/s. Its constants now match the real speeds (342 / 324 px/s, carry
+0.85x), so it prints about 11% longer times (museum: Panther 24.7 s, Clouseau 26.1 s). Keep them in step with
+`panther.gd` / `clouseau.gd` `max_speed`.
 
 ### Payments (Gallery paywall)
 
@@ -522,7 +523,6 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 
 ## Known issues and open work
 
-- `tools/analyze_map.gd` still uses the old speeds (380 / 360 px/s), so its seconds are about 11% short.
 - `tests/net1/net_test.tscn` failed once right after a long run of other tests (the client's Clouseau did not move); it
   passed every time on its own. Run it alone, with a few seconds since the last run.
 - `scripts/ui/end_banner.gd` (`EndBanner`) and `scripts/net/session/main_menu.gd` are only fallbacks now.

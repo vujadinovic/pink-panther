@@ -6,9 +6,9 @@ extends SceneTree
 ## converted to seconds with the speeds from CLAUDE.md. Doors count as open floor.
 
 var layout_path: String = "res://tools/maps/museum.txt"
-const PANTHER_SPEED: float = 380.0 / 64.0   ## tiles per second
-const CARRY_SPEED: float = 380.0 * 0.85 / 64.0
-const CLOUSEAU_SPEED: float = 360.0 / 64.0
+const PANTHER_SPEED: float = 342.0 / 64.0   ## tiles per second
+const CARRY_SPEED: float = 342.0 * 0.85 / 64.0
+const CLOUSEAU_SPEED: float = 324.0 / 64.0
 const SQRT2: float = 1.41421356
 
 var _rows: PackedStringArray
@@ -81,6 +81,7 @@ func _center(cells: Array) -> Vector2i:
 	var sum := Vector2i.ZERO
 	for cell: Vector2i in cells:
 		sum += cell
+	@warning_ignore("integer_division")
 	return sum / cells.size()
 
 
