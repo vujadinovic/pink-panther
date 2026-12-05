@@ -149,6 +149,17 @@ func get_effect_flag(role: StringName, flag: StringName) -> bool:
 	return false
 
 
+## The smallest `vision_tiles` param of the role's active effects, or -1.0 when none limits sight.
+func get_vision_limit_tiles(role: StringName) -> float:
+	var limit: float = -1.0
+	for entry: Dictionary in get_effects(role).values():
+		var params: Dictionary = entry["params"]
+		if params.has(MatchTypes.PARAM_VISION_TILES):
+			var tiles: float = float(params[MatchTypes.PARAM_VISION_TILES])
+			limit = tiles if limit < 0.0 else minf(limit, tiles)
+	return limit
+
+
 func is_revealed(role: StringName) -> bool:
 	return get_effect_flag(role, MatchTypes.PARAM_REVEALED)
 

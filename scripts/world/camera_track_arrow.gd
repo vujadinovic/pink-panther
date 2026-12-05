@@ -37,12 +37,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var clouseau: Character = Character.find(get_tree(), Roles.CLOUSEAU)
 	var panther: Character = Character.find(get_tree(), Roles.PANTHER)
-	var show: bool = clouseau != null and panther != null \
+	var shown: bool = clouseau != null and panther != null \
 		and LocalView.view_role == Roles.CLOUSEAU \
 		and MatchState.is_playing() \
 		and MatchState.has_effect(Roles.PANTHER, TRACK_EFFECT)
-	visible = show
-	if not show:
+	visible = shown
+	if not shown:
 		return
 	var center: Vector2 = clouseau.global_position + Vector2(0.0, -body_height)
 	var to_panther: Vector2 = panther.global_position + Vector2(0.0, -body_height) - center

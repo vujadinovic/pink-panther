@@ -17,3 +17,4 @@ const PARAM_SILENCED: StringName = &"silenced"       ## bool, cannot use abiliti
 const PARAM_REVEALED: StringName = &"revealed"       ## bool, visible to the opponent through walls
 const PARAM_INVISIBLE: StringName = &"invisible"     ## bool, hidden from the opponent even in sight
 const PARAM_UNCATCHABLE: StringName = &"uncatchable" ## bool, a touch does not catch
+const PARAM_VISION_TILES: StringName = &"vision_tiles" ## float, sight radius in tiles (the smallest active one wins)

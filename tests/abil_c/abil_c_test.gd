@@ -1,5 +1,5 @@
 extends Node
-## Clouseau's abilities: net (I), lasso (O), fake diamond (P) and the Enter boost.
+## Clouseau's abilities: net (I), lasso (O), blackout (P) and the Enter boost.
 ## Run: godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn (the fixed rate keeps effect timers and physics frames in step)
 ## All cases happen in the Panther's start room (tiles x 1..14, y 2..9): no walls between the characters.
 
@@ -19,9 +19,8 @@ func _run() -> void:
 	await _test_net_cut()
 	await _test_lasso()
 	await _test_lasso_miss()
-	await _test_lure_hit()
-	await _test_lure_miss()
-	await _test_lure_range()
+	await _test_lasso_near()
+	await _test_blackout()
 	_test_boost_key()
 	if _failures.is_empty():
 		print("ABIL-C TEST: PASS")
@@ -79,7 +78,7 @@ func _test_loadout() -> void:
 	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(12.5, 4.5))
 	var clouseau := s["clouseau"] as Character
 	var slots: AbilitySlots = clouseau.get_abilities()
-	var ids: Array[StringName] = [&"net", &"lasso", &"lure"]
+	var ids: Array[StringName] = [&"net", &"lasso", &"blackout"]
 	var cooldowns: Array[float] = [7.5, 10.0, 22.5]
 	for i in 3:
 		var ability: Ability = slots.get_ability(i)
@@ -172,33 +171,53 @@ func _test_lasso() -> void:
 	var panther := s["panther"] as Character
 	(s["cin"] as ScriptedInput).press(1)
 	_check(clouseau.get_abilities().get_cooldown_left(1) > 9.9, "the lasso has no 10 s cooldown")
-	await _frames(50)
-	_check(MatchState.has_effect(Roles.PANTHER, &"lasso"), "the lasso did not catch a Panther 7 tiles away")
-	_check(is_equal_approx(MatchState.get_speed_multiplier(Roles.PANTHER), 0.9), "lasso slow is %f" % MatchState.get_speed_multiplier(Roles.PANTHER))
-	_check(MatchState.get_effect_time_left(Roles.PANTHER, &"lasso") > 1.0 and MatchState.get_effect_time_left(Roles.PANTHER, &"lasso") <= 2.0, "the lasso does not last 2 s")
-	# He runs away: the rope stops him at 10 tiles.
-	(s["pin"] as ScriptedInput).move = Vector2.RIGHT
-	var farthest: float = 0.0
-	for i in 60:
-		await _frames(1)
-		farthest = maxf(farthest, panther.global_position.distance_to(clouseau.global_position))
-	_check(farthest <= 10.0 * TILE + 2.0, "the Panther got %.0f px away (leash is 640)" % farthest)
-	_check(farthest > 10.0 * TILE - 30.0, "the Panther did not reach the end of the leash (%.0f)" % farthest)
-	(s["pin"] as ScriptedInput).move = Vector2.ZERO
-	await _frames(20)
-	var before_pull: float = panther.global_position.distance_to(clouseau.global_position)
-	# Wait for the rope to let go: the Panther is pulled 1 tile toward Clouseau.
 	var guard: int = 0
-	while MatchState.has_effect(Roles.PANTHER, &"lasso") and guard < 400:
+	while not MatchState.has_effect(Roles.PANTHER, &"lasso") and guard < 90:
 		await _frames(1)
 		guard += 1
-	await _frames(30)
-	var after_pull: float = panther.global_position.distance_to(clouseau.global_position)
-	_check(absf((before_pull - after_pull) - TILE) < 12.0, "the pull moved the Panther %.0f px (want 64)" % (before_pull - after_pull))
-	await _frames(40)
+	_check(MatchState.has_effect(Roles.PANTHER, &"lasso"), "the lasso did not catch a Panther 7 tiles away")
+	_check(not MatchState.can_act(Roles.PANTHER), "a lassoed Panther can use abilities")
+	_check(is_equal_approx(MatchState.get_speed_multiplier(Roles.PANTHER), 0.35), "pull speed is %f" % MatchState.get_speed_multiplier(Roles.PANTHER))
+	_check(MatchState.get_effect_time_left(Roles.PANTHER, &"lasso") > 1.1, "the lasso pulls shorter than 1.2 s")
+	await _frames(2)
+	_check(not MatchState.can_move(Roles.CLOUSEAU), "Clouseau does not stand still while he hauls")
+	# The Panther's keys are ignored: he is pulled toward Clouseau even if he pushes away.
+	(s["pin"] as ScriptedInput).move = Vector2.RIGHT
+	var start_x: float = panther.global_position.x
+	await _frames(20)
+	_check(panther.global_position.x < start_x - 20.0, "the lassoed Panther is not pulled toward Clouseau (moved %.0f)" % (panther.global_position.x - start_x))
+	_check(not panther.request_roll(), "a lassoed Panther rolled")
+	guard = 0
+	while MatchState.has_effect(Roles.PANTHER, &"lasso") and guard < 200:
+		await _frames(1)
+		guard += 1
+	var pulled: float = start_x - panther.global_position.x
+	_check(pulled > 1.8 * TILE and pulled < 3.2 * TILE, "the lasso pulled him %.0f px (want about 2.5 tiles)" % pulled)
+	await _frames(10)
+	_check(not panther.is_move_overridden(), "the pull goes on after the lasso")
+	_check(MatchState.can_move(Roles.CLOUSEAU), "Clouseau stays rooted after the lasso")
+	# He has his keys back.
+	var free_x: float = panther.global_position.x
+	await _frames(20)
+	_check(panther.global_position.x > free_x + 20.0, "the Panther cannot walk away after the lasso")
+	(s["pin"] as ScriptedInput).move = Vector2.ZERO
+	await _frames(60)
 	_check(_objects(match_node) == 0, "the lasso object stays after it let go")
 	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "the lasso ended the match")
 	await _end(match_node)
+
+
+## Lassoed from 2 tiles: the pull stops outside Clouseau's reach, so the lasso alone does not catch.
+func _test_lasso_near() -> void:
+	var s: Dictionary = await _setup(Vector2(2.5, 7.5), Vector2(4.5, 7.5))
+	var panther := s["panther"] as Character
+	var clouseau := s["clouseau"] as Character
+	(s["cin"] as ScriptedInput).press(1)
+	await _frames(120)
+	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "the lasso pulled the Panther into a catch")
+	var gap: float = panther.global_position.distance_to(clouseau.global_position)
+	_check(gap > 1.3 * TILE and gap < 2.05 * TILE, "the near pull left a gap of %.0f px" % gap)
+	await _end(s["match"] as Match)
 
 
 func _test_lasso_miss() -> void:
@@ -212,65 +231,38 @@ func _test_lasso_miss() -> void:
 	await _end(match_node)
 
 
-func _test_lure_hit() -> void:
-	# 5 tiles away: inside the 6 tile range.
-	var s: Dictionary = await _setup(Vector2(2.5, 7.5), Vector2(7.5, 7.5))
+func _test_blackout() -> void:
+	# 3 tiles apart, nothing between them.
+	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(6.5, 7.5))
 	var match_node := s["match"] as Match
 	var clouseau := s["clouseau"] as Character
 	var panther := s["panther"] as Character
+	var spill := panther.get_abilities().get_ability(1) as PaintSpillAbility
+	var spill_before: float = spill._build_triangle(Vector2(8.5, 7.5) * TILE, Vector2.UP).size()
+	_check(Vision.can_see(clouseau, panther) and Vision.can_see(panther, clouseau), "they do not see each other before the blackout")
 	(s["cin"] as ScriptedInput).press(2)
-	_check(clouseau.get_abilities().get_cooldown_left(2) > 22.4, "the fake diamond has no 22.5 s cooldown")
-	await _frames(70)
-	_check(MatchState.has_effect(Roles.PANTHER, &"charm"), "the glint did not charm a Panther 5 tiles away")
-	_check(not MatchState.can_act(Roles.PANTHER), "a charmed Panther can use abilities")
-	_check(not MatchState.can_move(Roles.CLOUSEAU), "Clouseau does not stand still while he waves the diamond")
-	_check(MatchState.get_effect_time_left(Roles.PANTHER, &"charm") > 2.0, "the charm is shorter than 3 s")
-	# The Panther's keys are ignored: he walks toward Clouseau even if he pushes away.
-	(s["pin"] as ScriptedInput).move = Vector2.RIGHT
-	var start_x: float = panther.global_position.x
+	_check(clouseau.get_abilities().get_cooldown_left(2) > 22.4, "the blackout has no 22.5 s cooldown")
+	await _frames(2)
+	_check(BlackoutAbility.is_dark(), "the lights did not go out")
+	_check(is_equal_approx(panther.get_sight_radius(), 2.0 * TILE), "the Panther sees %.0f px in the dark (want 2 tiles)" % panther.get_sight_radius())
+	_check(is_equal_approx(clouseau.get_sight_radius(), 3.5 * TILE), "Clouseau sees %.0f px in the dark (want 3.5 tiles)" % clouseau.get_sight_radius())
+	_check(Vision.can_see(clouseau, panther), "Clouseau does not see the Panther 3 tiles away in the dark")
+	_check(not Vision.can_see(panther, clouseau), "the Panther sees Clouseau 3 tiles away in the dark")
+	_check(panther.is_sight_limited() and clouseau.is_sight_limited(), "the fog is not darker in the blackout")
+	_check(is_equal_approx(panther.get_vision_radius(), 8.0 * TILE), "the blackout changed the base sight (ability ranges)")
+	_check(spill._build_triangle(Vector2(8.5, 7.5) * TILE, Vector2.UP).size() == spill_before, "the blackout changed Paint Spill")
+	_check(MatchState.can_move(Roles.PANTHER) and MatchState.can_act(Roles.PANTHER), "the blackout stops the Panther")
+	var shade := clouseau.get_abilities().get_ability(2).get_node("BlackoutOverlay").get_child(0) as ColorRect
+	await _frames(12)
+	_check(shade.color.a > 0.3, "the lights do not flicker out (overlay alpha %.2f)" % shade.color.a)
+	# 7 s.
+	await _frames(int(6.6 * 60.0))
+	_check(BlackoutAbility.is_dark(), "the blackout is shorter than 7 s")
 	await _frames(30)
-	_check(panther.global_position.x < start_x - 20.0, "the charmed Panther does not walk toward Clouseau (moved %.0f)" % (panther.global_position.x - start_x))
-	_check(absf(panther.move_speed - panther.max_speed * 0.2) < 4.0, "the charmed Panther walks %.0f px/s (want 20%% = %.0f)" % [panther.move_speed, panther.max_speed * 0.2])
-	_check(not panther.request_roll(), "a charmed Panther rolled")
-	(s["pin"] as ScriptedInput).move = Vector2.ZERO
-	# At 20% speed he covers only about 3.6 tiles in 3 s: he does not reach Clouseau from 5 tiles.
-	await _frames(170)
-	_check(not MatchState.has_effect(Roles.PANTHER, &"charm"), "the charm did not end")
-	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "a charmed Panther 5 tiles away was caught")
-	_check(panther.global_position.x < start_x - 150.0 and panther.global_position.x > 3.5 * TILE, "the charm moved him %.0f px" % (start_x - panther.global_position.x))
-	_check(MatchState.can_move(Roles.CLOUSEAU), "Clouseau stays rooted after the charm")
+	_check(not BlackoutAbility.is_dark(), "the blackout is longer than 7 s")
+	_check(is_equal_approx(panther.get_sight_radius(), 8.0 * TILE) and is_equal_approx(clouseau.get_sight_radius(), 8.0 * TILE), "sight did not come back to 8 tiles")
+	_check(Vision.can_see(panther, clouseau), "the Panther does not see Clouseau after the blackout")
 	await _end(match_node)
-
-	# A Panther 3 tiles away is led to Clouseau and caught by the touch.
-	var near: Dictionary = await _setup(Vector2(2.5, 7.5), Vector2(5.5, 7.5))
-	(near["cin"] as ScriptedInput).press(2)
-	await _frames(240)
-	_check(MatchState.phase == MatchTypes.Phase.ENDED and MatchState.winner == Roles.CLOUSEAU, "a Panther charmed from 3 tiles was not caught")
-	await _end(near["match"] as Match)
-
-
-func _test_lure_miss() -> void:
-	# Aimed away from the Panther.
-	var s: Dictionary = await _setup(Vector2(8.5, 7.5), Vector2(2.5, 7.5))
-	var match_node := s["match"] as Match
-	var clouseau := s["clouseau"] as Character
-	(s["cin"] as ScriptedInput).press(2)
-	await _frames(20)
-	_check(MatchState.can_move(Roles.CLOUSEAU), "Clouseau is rooted before the glint hit anything")
-	await _frames(120)
-	_check(not MatchState.has_effect(Roles.PANTHER, &"charm"), "the glint hit a Panther behind Clouseau")
-	_check(_objects(match_node) == 0, "the missed glint was not cleaned up")
-	_check(not ClouseauArmRig.for_character(clouseau).visible, "the arm stays out after a miss")
-	await _end(match_node)
-
-
-func _test_lure_range() -> void:
-	# 7 tiles away: outside the 6 tile range.
-	var s: Dictionary = await _setup(Vector2(2.5, 7.5), Vector2(9.5, 7.5))
-	(s["cin"] as ScriptedInput).press(2)
-	await _frames(100)
-	_check(not MatchState.has_effect(Roles.PANTHER, &"charm"), "the glint reached farther than 6 tiles")
-	await _end(s["match"] as Match)
 
 
 func _test_boost_key() -> void:

@@ -10,7 +10,7 @@
 - **Works:** one-PC local match: generated map, doors, diamond, exits (fixed / random), catch, timer, HUD, fog of
   war, the Panther's roll, Clouseau's speed boost, ability slots.
 - **Not built:** networking (NET-1 connection and menu, NET-2 sync) and the real abilities (ABIL-P: all three
-  Panther slots are empty). Clouseau's three abilities (net, lasso, fake diamond) are built (branch `closeau`).
+  Panther slots are empty). Clouseau's three abilities (net, lasso, blackout) are built (branch `closeau`).
 - **Tested:** headless smoke test, animation preview, scripted key presses. **No full match has been played by hand.**
 - **Your task:** find your area below. Its contract is in `docs/MULTIPLAYER_PLAN.md` section 6 and its brief in
   section 7. Sections 1-5 of that file are the history of the foundation; their rules (including "do not implement
@@ -57,8 +57,8 @@ computer.
 - **Exits:** `exit_mode` on the Match node. **Random** (default): 4 exit candidates; when the diamond is taken
   one becomes active at random and only the Panther sees which one (Clouseau sees 4 identical hatches).
   **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
-- **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, walls
-  and closed doors block it). The opponent is drawn only when the viewing player can see him.
+- **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, less in
+  Clouseau's blackout; walls and closed doors block it). The opponent is drawn only when the viewing player can see him.
 - **Panther's roll** (Space): about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the rolls are slides.
   No invulnerability: Clouseau can catch a rolling Panther. **Clouseau does not roll.**
 - **Clouseau's speed boost** (Space over the network, Enter in local mode; input actions `p1_roll` / `p2_boost`): +15% speed for 2 s, then it is
@@ -75,13 +75,15 @@ computer.
     after T** (while the net closes) the net is cut, falls apart and he is not caught. The "before" half works
     because the Scissors effect `ScissorsAbility.CUT_EFFECT` runs 0.5 s; the "after" half is the closing time
     (`NetProjectile.CLOSE_TIME`). Net and Scissors are tested together in `tests/abil_c/` (run it with `--fixed-fps 60`).
-  - **O Lasso** (10 s): a rope loop thrown 8 tiles. A hit holds the Panther for 2 s: effect `lasso` (`speed_mult`
-    0.9 = 10% slower) and he cannot get farther than 10 tiles from Clouseau (his own peer clamps him). When the time
-    is up the rope pulls him 1 tile toward Clouseau (forced move) and falls off. A miss is hauled back.
-  - **P Fake diamond** (22.5 s, like Ahri's Charm): Clouseau takes the fake diamond out of his pocket, waves it and
-    sends a glint 6 tiles. A hit Panther is charmed for 3 s: effect `charm` (`speed_mult` 0.2, `silenced`), hearts around
-    him, and he walks toward Clouseau at 20% speed (about 3.6 tiles in 3 s; `Character.set_move_override`), ignoring his keys. Clouseau stands still
-    (`lure_pose` = rooted) and keeps waving. A charmed Panther who gets to Clouseau is caught by the normal touch (only when he was hit from about 3.5 tiles or closer).
+  - **O Lasso** (10 s): a rope loop thrown 8 tiles. A hit pulls the Panther toward Clouseau for 1.2 s (works like
+    a charm): effect `lasso` (`speed_mult` 0.35, `silenced`), he walks toward Clouseau ignoring his keys
+    (`Character.set_move_override`, about 2.5 tiles) and cannot roll or use abilities. Clouseau stands still and
+    hauls (`lasso_pose` = rooted). The pull stops 1.5 tiles from Clouseau, so the lasso alone never catches. A miss
+    is hauled back.
+  - **P Blackout** (22.5 s): all the lights go out for 7 s. Effect `blackout` on both players with the param
+    `vision_tiles`: the **Panther sees 2 tiles, Clouseau 3.5** (normal 8). The fog is almost black meanwhile
+    (`FogOfWar.dark_fog_color`). Every peer shows the lights flickering out ("LIGHTS OUT!") and flickering back.
+    Ability ranges (Paint Spill) use the base sight and do not shrink.
   All numbers are exports on the ability scripts (`scripts/abilities/clouseau/*_ability.gd`). Tests:
   `godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn` (must print `ABIL-C TEST: PASS`).
 
@@ -162,14 +164,15 @@ Authoritative state: `phase` (`MatchTypes.Phase`: IDLE, COUNTDOWN, PLAYING, ENDE
 | `request_forwarded(method, args)` | non-authority: send this request to the host (NET-2) |
 
 Queries: `can_move(role)`, `can_act(role)`, `get_speed_multiplier(role)`, `has_effect`, `get_effect_time_left`,
-`get_effects`, `get_effect_flag`, `is_revealed`, `is_invisible`, `is_catchable`, `get_active_exit_for(role)`.
+`get_effects`, `get_effect_flag`, `get_vision_limit_tiles(role)`, `is_revealed`, `is_invisible`, `is_catchable`, `get_active_exit_for(role)`.
 Reports (authority judges): `report_diamond_touched(role)`, `report_exit_touched(role, exit_id)`, `report_catch()`.
 Requests (forwarded): `request_effect(target_role, effect_id, duration, params)`, `request_end(winner_role, reason)`.
 Network hooks: `get_snapshot(for_role)` (hides the random exit from Clouseau), `apply_snapshot(snapshot)`,
 `handle_forwarded_request(method, args)` (whitelist). Setup: `setup(settings)`, `reset()`, `start_countdown()`.
 
 **Effects** are how one player affects the other. Params understood by the foundation
-(`MatchTypes.PARAM_*`): `speed_mult` (float), `rooted`, `silenced`, `revealed`, `invisible`, `uncatchable` (bool).
+(`MatchTypes.PARAM_*`): `speed_mult` (float), `rooted`, `silenced`, `revealed`, `invisible`, `uncatchable` (bool),
+`vision_tiles` (float, sight radius in tiles; the smallest wins).
 Any `effect_id` is fine; re-requesting the same id refreshes its time.
 
 ### `LocalView` (`scripts/autoload/local_view.gd`, FROZEN)
@@ -194,7 +197,8 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
   `add_child`; `_enter_tree` sets the multiplayer authority). `role`.
 - `is_locally_controlled()`, `set_input(input)`, `get_move_input()`, **`request_ability(slot)` (the only way
   to use an ability)**, `execute_ability(slot)`, `ability_router` (Callable), `get_abilities()`,
-  `get_vision_radius()`, `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
+  `get_vision_radius()` (base sight; ability ranges), `get_sight_radius()` / `is_sight_limited()` (with `vision_tiles`
+  effects; fog and `Vision.can_see`), `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
   `add_speed_modifier(id, mult, duration)`, `play_action_anim(anim, duration)`, `get_visual()`,
   `Character.find(tree, role)`.
 - Roll: `request_roll()`, `get_roll_cooldown_left()`, exports `roll_enabled` (false for Clouseau),

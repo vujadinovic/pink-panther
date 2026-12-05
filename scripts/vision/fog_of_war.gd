@@ -15,6 +15,8 @@ const WALL_STEP_PX: float = 8.0
 @export var ray_count: int = 240
 ## A ray that hits a wall goes on through it to its far side; at least this far (px, under one tile).
 @export var wall_reveal_px: float = 56.0
+## Fog color while the viewer's sight is limited by an effect (Clouseau's blackout): almost black.
+@export var dark_fog_color: Color = Color(0.0, 0.0, 0.02, 0.985)
 ## How far the darkness reaches around the sight polygon (px). Covers the whole map, also while
 ## the camera pans after a view switch.
 @export var fog_reach: float = 8000.0
@@ -45,6 +47,7 @@ func _physics_process(_delta: float) -> void:
 		_mask.polygon = _dark_polygon()
 		return
 	if _mask.visible:
+		_mask.color = dark_fog_color if viewer.is_sight_limited() else fog_color
 		_mask.polygon = _visibility_polygon(viewer)
 	for node: Node in get_tree().get_nodes_in_group("characters"):
 		var other := node as Character
@@ -55,7 +58,7 @@ func _physics_process(_delta: float) -> void:
 func _visibility_polygon(viewer: Character) -> PackedVector2Array:
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var origin: Vector2 = viewer.global_position
-	var radius: float = viewer.get_vision_radius()
+	var radius: float = viewer.get_sight_radius()
 	var points := PackedVector2Array()
 	points.resize(ray_count)
 	for i in ray_count:

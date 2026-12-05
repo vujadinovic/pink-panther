@@ -238,6 +238,19 @@ func get_vision_radius() -> float:
 	return vision_radius_tiles * TILE
 
 
+## Sight radius in px right now: get_vision_radius(), made smaller by `vision_tiles` effects
+## (Clouseau's blackout). The fog and Vision.can_see use this; ranges of abilities use the base one.
+func get_sight_radius() -> float:
+	var limit: float = MatchState.get_vision_limit_tiles(role)
+	var base: float = get_vision_radius()
+	return minf(base, limit * TILE) if limit >= 0.0 else base
+
+
+## True while an effect makes the sight smaller than normal (the fog is darker then).
+func is_sight_limited() -> bool:
+	return get_sight_radius() < get_vision_radius()
+
+
 ## Move with a velocity that goes from `from_velocity` to `to_velocity` over `duration` seconds,
 ## ignoring input. `anim_name` (for example &"roll") plays over the same time.
 func start_forced_move(from_velocity: Vector2, to_velocity: Vector2, duration: float, anim_name: StringName = &"") -> void:

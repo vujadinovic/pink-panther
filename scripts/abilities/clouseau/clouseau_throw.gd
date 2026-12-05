@@ -1,6 +1,6 @@
 class_name ClouseauThrow
 extends Node2D
-## Base of the world objects made by Clouseau's three throwing abilities (net, lasso, lure).
+## Base of the world objects made by Clouseau's three throwing abilities (net, lasso).
 ## It exists on every peer (spawn_world_object), plays the whole animation (arm, thrown thing, rope) and
 ## reacts to the Panther's effects. **Only the authority judges a hit** (it asks MatchState for an effect);
 ## the other peers follow the effect, so every peer shows the same thing.

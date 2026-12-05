@@ -1,10 +1,11 @@
 class_name LassoProjectile
 extends ClouseauThrow
 ## The thrown lasso: Clouseau swings a loop overhead and throws it. If the loop lands on the Panther it
-## tightens: the Panther is slowed and cannot get farther than `leash_px` from Clouseau while the rope holds.
-## When it runs out the rope hauls him 1 tile closer and falls off. A miss is hauled back by its rope.
+## tightens and Clouseau hauls him in (like a charm): for `hold_time` the Panther walks toward Clouseau at
+## `pull_mult` of his speed, ignoring his keys, and cannot use abilities; Clouseau stands still and pulls.
+## The pull stops `stop_px` from Clouseau, so it does not walk him into a catch. A miss is hauled back.
 
-enum Stage { WINDUP, FLIGHT, HOLD, PULL, RETURN }
+enum Stage { WINDUP, FLIGHT, HOLD, RETURN }
 
 ## The loop spins overhead this long before the throw (s).
 const WINDUP_TIME: float = 0.22
@@ -17,31 +18,35 @@ const RADIUS_TIGHT: float = 17.0
 const HIT_PAD: float = 10.0
 const START_OFFSET: float = 30.0
 const RETURN_SPEED: float = 1200.0
-## The rope hauls the Panther in this time (s).
-const PULL_TIME: float = 0.3
 const EFFECT_ID: StringName = &"lasso"
+## Clouseau stands still (rooted) while he hauls the rope in.
+const SELF_EFFECT_ID: StringName = &"lasso_pose"
 
 var range_px: float = 512.0
 var speed: float = 1100.0
-var leash_px: float = 640.0
-var hold_time: float = 2.0
-## Speed multiplier while held (0.9 = 10% slower).
-var slow_mult: float = 0.9
-var pull_px: float = 64.0
+var hold_time: float = 1.2
+## Speed of the pulled Panther as a part of his own (0.35 = 35%).
+var pull_mult: float = 0.35
+## The pull stops this close to Clouseau (px).
+var stop_px: float = 96.0
 
 var _origin: Vector2 = Vector2.ZERO
 var _radius: float = RADIUS_START
 var _spin: float = 0.0
-var _pulled: bool = false
+
+
+func _init() -> void:
+	super()
+	# Before the characters move: the pulled Panther's walk direction is set for this frame.
+	process_physics_priority = -10
 
 
 func _begin(data: Dictionary) -> void:
 	range_px = float(data.get("range", range_px))
 	speed = float(data.get("speed", speed))
-	leash_px = float(data.get("leash", leash_px))
 	hold_time = float(data.get("hold_time", hold_time))
-	slow_mult = float(data.get("slow_mult", slow_mult))
-	pull_px = float(data.get("pull", pull_px))
+	pull_mult = float(data.get("pull_mult", pull_mult))
+	stop_px = float(data.get("stop", stop_px))
 	_origin = global_position
 	head = _origin + dir * START_OFFSET
 	rig.begin(self, dir)
@@ -70,8 +75,6 @@ func _tick(delta: float) -> void:
 			_fly(delta)
 		Stage.HOLD:
 			_hold(delta)
-		Stage.PULL:
-			_pull(delta)
 		Stage.RETURN:
 			_return(delta)
 
@@ -84,7 +87,9 @@ func _fly(delta: float) -> void:
 	var flown: float = clampf((head - _origin).length() / range_px, 0.0, 1.0)
 	_radius = lerpf(RADIUS_START, RADIUS_END, smoothstep(0.0, 0.5, flown))
 	if MatchState.is_authority and _panther_hittable() and panther.global_position.distance_to(head) <= _radius + HIT_PAD:
-		MatchState.request_effect(Roles.PANTHER, EFFECT_ID, hold_time, {MatchTypes.PARAM_SPEED_MULT: slow_mult})
+		MatchState.request_effect(Roles.PANTHER, EFFECT_ID, hold_time, {
+			MatchTypes.PARAM_SPEED_MULT: pull_mult, MatchTypes.PARAM_SILENCED: true,
+		})
 		if stage == Stage.HOLD:
 			return
 	if bool(swept["blocked"]) or (head - _origin).length() >= range_px:
@@ -97,43 +102,26 @@ func _hold(_delta: float) -> void:
 		return
 	head = panther.global_position
 	_radius = lerpf(_radius, RADIUS_TIGHT, 0.3)
-	# Bracing against the pull: the arm is out and trembles a little.
-	rig.set_pose(0.55, 4.0, sin(stage_time * 40.0) * 1.2)
-	var to_panther: Vector2 = head - clouseau.global_position
-	if clouseau.is_locally_controlled() and to_panther != Vector2.ZERO:
-		clouseau.set_facing_lock(to_panther, 0.1)
-		rig.aim = to_panther.normalized()
-	# The Panther's own peer keeps him inside the leash (movement is owner-authoritative).
+	# Hauling the rope in, hand over hand: the arm goes out and back.
+	var haul: float = 0.5 + 0.5 * sin(stage_time * 14.0)
+	rig.set_pose(lerpf(0.55, 0.0, haul), 4.0 + haul * 4.0, 0.0)
+	var to_clouseau: Vector2 = clouseau.global_position - panther.global_position
+	if clouseau.is_locally_controlled() and to_clouseau != Vector2.ZERO:
+		clouseau.set_facing_lock(-to_clouseau, 0.1)
+	if to_clouseau != Vector2.ZERO:
+		rig.aim = (-to_clouseau).normalized()
+	# The Panther's own peer walks him toward Clouseau (movement is owner-authoritative).
 	if panther.is_locally_controlled():
-		_apply_leash()
+		panther.set_move_override(to_clouseau.normalized() if to_clouseau.length() > stop_px else Vector2.ZERO)
 	# Safety net: the effect is gone (for example the match ended) without the end signal reaching us.
 	if stage_time > hold_time + 0.6:
-		_enter(Stage.PULL)
+		_release()
 
 
-## Keep the Panther within `leash_px` of Clouseau.
-func _apply_leash() -> void:
-	var offset: Vector2 = panther.global_position - clouseau.global_position
-	if offset.length() <= leash_px:
-		return
-	var outward: Vector2 = offset.normalized()
-	panther.global_position = clouseau.global_position + outward * leash_px
-	var along: float = panther.velocity.dot(outward)
-	if along > 0.0:
-		panther.velocity -= outward * along
-
-
-func _pull(_delta: float) -> void:
-	if panther == null:
-		_enter(Stage.RETURN)
-		return
-	head = panther.global_position
-	var t: float = clampf(stage_time / PULL_TIME, 0.0, 1.0)
-	_radius = RADIUS_TIGHT
-	# Clouseau hauls the rope in.
-	rig.set_pose(lerpf(0.55, -1.0, smoothstep(0.0, 1.0, t)), 4.0)
-	if stage_time >= PULL_TIME:
-		_enter(Stage.RETURN)
+func _release() -> void:
+	if panther != null and panther.is_locally_controlled():
+		panther.clear_move_override()
+	_enter(Stage.RETURN)
 
 
 func _return(delta: float) -> void:
@@ -148,36 +136,36 @@ func _return(delta: float) -> void:
 	head += to_hand.normalized() * step
 
 
-func _on_effect_started(role: StringName, effect_id: StringName, _duration: float, _params: Dictionary) -> void:
+func _on_effect_started(role: StringName, effect_id: StringName, duration: float, _params: Dictionary) -> void:
 	if role != Roles.PANTHER or effect_id != EFFECT_ID or stage == Stage.HOLD:
 		return
 	_enter(Stage.HOLD)
 	if panther != null:
 		panther.get_visual().call("flash", 0.2)
+	if clouseau.is_locally_controlled():
+		MatchState.request_effect(Roles.CLOUSEAU, SELF_EFFECT_ID, duration + 0.1, {MatchTypes.PARAM_ROOTED: true})
 
 
 func _on_effect_ended(role: StringName, effect_id: StringName) -> void:
 	if role != Roles.PANTHER or effect_id != EFFECT_ID or stage != Stage.HOLD:
 		return
-	_enter(Stage.PULL)
-	# The Panther's own peer pulls him 1 tile toward Clouseau (a forced move).
-	if panther != null and panther.is_locally_controlled() and not _pulled:
-		_pulled = true
-		var offset: Vector2 = clouseau.global_position - panther.global_position
-		var distance: float = minf(pull_px, maxf(offset.length() - 40.0, 0.0))
-		if distance > 1.0:
-			var velocity: Vector2 = offset.normalized() * distance / PULL_TIME
-			panther.start_forced_move(velocity, velocity, PULL_TIME)
+	_release()
+
+
+func _exit_tree() -> void:
+	super()
+	if is_instance_valid(panther):
+		panther.clear_move_override()
 
 
 func _draw() -> void:
 	if stage == Stage.WINDUP:
 		return
 	var hand: Vector2 = _hand()
-	if stage == Stage.HOLD or stage == Stage.PULL:
+	if stage == Stage.HOLD:
 		var body: Vector2 = _panther_body()
 		# A taut rope: almost no sag. The loop is a ring around his waist.
-		_draw_rope(hand, body + Vector2(-_radius * 0.6, 0.0), 1.5 if stage == Stage.HOLD else 0.0)
+		_draw_rope(hand, body + Vector2(-_radius * 0.6, 0.0), 1.0)
 		_draw_loop(body, _radius, 0.55)
 		return
 	var center: Vector2 = head + Vector2(0.0, -AIR_HEIGHT)

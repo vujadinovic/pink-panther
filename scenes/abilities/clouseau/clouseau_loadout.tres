@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/abilities/ability_loadout.gd" id="1_loadout"]
 [ext_resource type="PackedScene" path="res://scenes/abilities/clouseau/net.tscn" id="2_slot0"]
 [ext_resource type="PackedScene" path="res://scenes/abilities/clouseau/lasso.tscn" id="3_slot1"]
-[ext_resource type="PackedScene" path="res://scenes/abilities/clouseau/lure.tscn" id="4_slot2"]
+[ext_resource type="PackedScene" path="res://scenes/abilities/clouseau/blackout.tscn" id="4_slot2"]
 
 [resource]
 script = ExtResource("1_loadout")

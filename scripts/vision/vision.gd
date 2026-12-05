@@ -22,7 +22,7 @@ static func can_see(viewer: Character, target: Character) -> bool:
 		return true
 	if MatchState.is_invisible(target.role):
 		return false
-	if viewer.global_position.distance_to(target.global_position) > viewer.get_vision_radius():
+	if viewer.global_position.distance_to(target.global_position) > viewer.get_sight_radius():
 		return false
 	var space: PhysicsDirectSpaceState2D = viewer.get_world_2d().direct_space_state
 	var eye: Vector2 = viewer.global_position + EYE_OFFSET
