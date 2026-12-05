@@ -300,13 +300,13 @@ func _check_roll(character: Character) -> void:
 	_check(not character.request_roll(), "%s: rolled during a roll" % who)
 	await _frames(25)
 	var covered: float = character.position.x - start.x
-	_check(covered > 200.0 and covered < 260.0, "%s: roll covered %.0f px (want about 3.6 tiles)" % [who, covered])
+	_check(covered > 270.0 and covered < 320.0, "%s: roll covered %.0f px (want about 4.6 tiles)" % [who, covered])
 	_check(not character.request_roll(), "%s: roll ignores its cooldown" % who)
 	# Right after the roll he is slow for a moment.
 	_check(character.is_recovering_from_roll(), "%s: no slowdown after the roll" % who)
 	input.move = Vector2.RIGHT
 	await _frames(10)
-	_check(character.move_speed < character.max_speed * 0.6, "%s: speed %.0f right after a roll (want slowed)" % [who, character.move_speed])
+	_check(character.move_speed < character.max_speed * 0.85, "%s: speed %.0f right after a roll (want slowed)" % [who, character.move_speed])
 	await _frames(20)
 	_check(not character.is_recovering_from_roll() and character.move_speed > character.max_speed * 0.95, "%s: the slowdown after a roll did not end" % who)
 	input.move = Vector2.ZERO

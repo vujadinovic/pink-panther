@@ -23,20 +23,20 @@ const FACING_MIN_SPEED: float = 24.0
 @export_group("Roll")
 ## Both characters roll the same way (decided 2026-12-05). False: request_roll() does nothing.
 @export var roll_enabled: bool = true
-## Speed at the start of a roll (px/s). 840 = 13 tiles/s.
-@export var roll_start_speed: float = 840.0
-## Speed at the end of a roll (px/s). 320 = 5 tiles/s.
-@export var roll_end_speed: float = 320.0
-## Seconds a roll takes. With the speeds above it covers about 3.6 tiles.
+## Speed at the start of a roll (px/s). 1080 = 17 tiles/s.
+@export var roll_start_speed: float = 1080.0
+## Speed at the end of a roll (px/s). 400 = 6.25 tiles/s.
+@export var roll_end_speed: float = 400.0
+## Seconds a roll takes. With the speeds above it covers about 4.6 tiles.
 @export var roll_duration: float = 0.4
 ## Seconds after a roll before the next one. Without it, spamming the key would beat running.
 @export var roll_cooldown: float = 1.0
 ## Chance that a roll shows the slide animation instead (only for art that has one).
 @export_range(0.0, 1.0) var roll_slide_chance: float = 0.0
-## Speed multiplier right after a roll (0.55 = 45% slower): the roll costs a moment, so it does not pay to spam it.
-@export var roll_recovery_multiplier: float = 0.55
+## Speed multiplier right after a roll (0.8 = 20% slower): the roll costs a moment, so it does not pay to spam it.
+@export var roll_recovery_multiplier: float = 0.8
 ## Seconds the slowdown after a roll lasts.
-@export var roll_recovery_duration: float = 0.35
+@export var roll_recovery_duration: float = 0.25
 @export_group("Boost")
 ## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
 @export var boost_enabled: bool = false
