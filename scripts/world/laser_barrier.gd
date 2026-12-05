@@ -1,7 +1,8 @@
 class_name LaserBarrier
 extends Node2D
-## A pulsing laser beam across a corridor. Only the Panther cares: touching the beam while it is on
-## reveals him to Clouseau (through the fog) and slows him down for a moment. It never kills.
+## A laser beam across a corridor (always on by default; `always_on` = false makes it pulse). Only the
+## Panther cares: touching the beam while it is on reveals him to Clouseau (through the fog) and slows
+## him down for a moment. It never kills. A roll (Space) passes through the beam unharmed.
 ## Origin = the first end of the beam, on the floor. The beam is drawn `beam_height` px higher (3/4 look)
 ## but the hitbox is the line on the floor. Timing comes from MatchState.match_time, so every peer
 ## shows the same beam. Only the authority judges the hit (MatchState.request_effect forwards).
@@ -15,6 +16,8 @@ const OUTLINE_COLOR := Color("1b1020")
 @export var length: float = 256.0
 ## Beam direction: 0 = right, 90 = down.
 @export_range(-180.0, 180.0, 90.0, "suffix:deg") var angle_degrees: float = 90.0
+## The beam never switches off (the on / off / warning timing below is then ignored).
+@export var always_on: bool = true
 ## Seconds the beam is on.
 @export var on_time: float = 1.0
 ## Seconds the beam is off. Make it long enough to cross (a roll covers about 3 tiles).
@@ -40,7 +43,7 @@ var _is_warning: bool = false
 func _physics_process(_delta: float) -> void:
 	var cycle: float = on_time + off_time
 	var phase: float = fposmod(MatchState.match_time + phase_offset, cycle)
-	var on: bool = phase < on_time
+	var on: bool = always_on or phase < on_time
 	var warn: bool = not on and phase >= cycle - warning_time
 	if on != is_on or warn != _is_warning:
 		is_on = on
@@ -50,6 +53,10 @@ func _physics_process(_delta: float) -> void:
 		return
 	var panther: Character = Character.find(get_tree(), Roles.PANTHER)
 	if panther == null:
+		return
+	# A rolling (or sliding) Panther passes through the beam unharmed. `anim` is synced, so the
+	# authority sees the roll of a remote Panther too.
+	if panther.anim == &"roll" or panther.anim == &"slide":
 		return
 	var a: Vector2 = global_position
 	var b: Vector2 = a + _direction() * length

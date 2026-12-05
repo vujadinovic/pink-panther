@@ -48,8 +48,9 @@ computer.
   and bottom middle. Spawn to diamond about 22 s (Panther) / 23.5 s (Clouseau). Test: `godot --headless res://tests/museum_test.tscn`.
 - **Museum hazards (affect only the Panther, never kill; layout symbols `h v n s e w`):** 6 **laser barriers**
   (`LaserBarrier`) and 8 **security cameras** (`SecurityCamera`, sweeping cone). A laser hit or being seen **reveals
-  the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). Timing comes from
-  `MatchState.match_time`. Hazards live under `Map/World/Hazards`.
+  the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). **Lasers are always on**
+  (`always_on`; off = the old on/off pulse) and **a roll or slide passes through a beam unharmed**. Camera timing
+  comes from `MatchState.match_time`. Hazards live under `Map/World/Hazards`.
 - **Panther wins** by taking the diamond (walk onto it) and reaching the **active exit**. He is slower while
   carrying it (`carry_speed_multiplier`, 0.85).
 - **Clouseau wins** by touching the Panther, or when the match timer (`match_duration`, 240 s) runs out.
@@ -60,9 +61,9 @@ computer.
   and closed doors block it). The opponent is drawn only when the viewing player can see him.
 - **Panther's roll** (Space): about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the rolls are slides.
   No invulnerability: Clouseau can catch a rolling Panther. **Clouseau does not roll.**
-- **Clouseau's speed boost** (Space over the network, Enter in local mode; input actions `p1_roll` / `p2_boost`): +30% speed for 2 s, then it is
+- **Clouseau's speed boost** (Space over the network, Enter in local mode; input actions `p1_roll` / `p2_boost`): +15% speed for 2 s, then it is
   ready again 3 s after the start (the cooldown includes the 2 s). A base action like the roll, not an ability slot. It multiplies with slows from the Panther's
-  abilities (a 50% slow plus the boost = 0.65x). Silence does not block it, `rooted` and the countdown do.
+  abilities (a 50% slow plus the boost = 0.575x). Silence does not block it, `rooted` and the countdown do.
   The HUD does not show it yet (the HUD belongs to NET-1).
 - **3 ability slots** per character (keys I/O/P; in local mode Clouseau uses `,` `.` `/`). The Panther's slots
   are empty (ABIL-P). **Clouseau's abilities** (all aimed along the way he looks = his last move direction, all
@@ -200,7 +201,7 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
   `roll_start_speed`, `roll_end_speed`, `roll_duration`, `roll_cooldown`, `roll_slide_chance`. It is a forced move,
   so `rooted` blocks it and `silenced` does not. It syncs over the network through `position`, `anim` and `anim_phase`.
 - Boost: `request_boost()`, `get_boost_cooldown_left()`, `is_boosting()`, exports `boost_enabled` (true for Clouseau),
-  `boost_multiplier` (1.3), `boost_duration` (2 s), `boost_cooldown` (3 s from the start). It is a local
+  `boost_multiplier` (1.15), `boost_duration` (2 s), `boost_cooldown` (3 s from the start). It is a local
   `add_speed_modifier(&"boost", ...)` on the owner's peer, so nothing extra is synced (the position carries it).
 - Input: `CharacterInput` (base, no input), `LocalKeyboardInput` (`action_set` p1 / p2 / any),
   `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`, `press_boost()`). API: `get_move_vector()`,
@@ -294,7 +295,7 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
 - Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
 - The Panther's roll is a base action, not an ability: 840 -> 320 px/s over 0.32 s, 1 s cooldown.
-  Carrying the diamond and `speed_mult` effects do not slow a roll. Clouseau has no roll: he has a boost (+30%, 2 s,
+  Carrying the diamond and `speed_mult` effects do not slow a roll. Clouseau has no roll: he has a boost (+15%, 2 s,
   3 s cooldown) on Enter instead (decided 2026-12-05).
 - Movement is owner-authoritative; match state is host-authoritative.
 - The fog mask reaches 8000 px (`fog_reach`), so the long map stays dark while the camera pans after Tab.
