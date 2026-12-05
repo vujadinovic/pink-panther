@@ -61,7 +61,7 @@ computer.
 - **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, less in
   Clouseau's blackout; walls and closed doors block it). The opponent is drawn only when the viewing player can see him.
 - **Roll, the same for both** (Space; local Clouseau: Right Shift / Numpad Enter): about 4.6 tiles in 0.4 s, then
-  **0.25 s at 80% speed** (`roll_recovery_*`, so spamming it does not pay) and a 1 s cooldown. Half of the Panther's
+  **0.2 s at 90% speed** (`roll_recovery_*`, so spamming it does not pay) and a 1 s cooldown. Half of the Panther's
   rolls are slides. No invulnerability: Clouseau can catch a rolling Panther. Clouseau's roll jumps over Paint Spill (no slip while rolling; landing in the paint slips him).
 - **Clouseau's speed boost** (Enter / Numpad 0, input action `p2_boost`, also over the network): +15% speed for 2 s, then it is
   ready again 3 s after the start (the cooldown includes the 2 s). A base action like the roll, not an ability slot. It multiplies with slows from the Panther's
@@ -301,7 +301,7 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
 - Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
 - The roll is a base action, not an ability, **the same for both characters** (decided 2026-12-05, tuned the same day): 1080 -> 400 px/s
-  over 0.4 s (4.6 tiles), then 0.25 s at 0.8x speed, 1 s cooldown. Carrying the diamond and `speed_mult` effects do not slow a
+  over 0.4 s (4.6 tiles), then 0.2 s at 0.9x speed, 1 s cooldown. Carrying the diamond and `speed_mult` effects do not slow a
   roll. Clouseau also keeps his boost (+15%, 2 s, 3 s cooldown) on Enter.
 - Movement is owner-authoritative; match state is host-authoritative.
 - The fog mask reaches 8000 px (`fog_reach`), so the long map stays dark while the camera pans after Tab.
