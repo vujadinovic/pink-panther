@@ -118,6 +118,11 @@ func _build(rows: PackedStringArray) -> Node2D:
 	hazards.y_sort_enabled = true
 	_add_lasers(map, hazards, markers)
 	_add_cameras(map, hazards, markers)
+	# Paintings, sconces, tables, lamps: placed from the cells when the map enters the tree.
+	var decor := Node2D.new()
+	decor.set_script(load("res://scripts/world/museum_decor.gd"))
+	_add(map, world, decor, "Decor")
+	decor.y_sort_enabled = true
 	var ability_objects: Node2D = _add(map, world, Node2D.new(), "AbilityObjects")
 	ability_objects.y_sort_enabled = true
 	var characters: Node2D = _add(map, world, Node2D.new(), "Characters")

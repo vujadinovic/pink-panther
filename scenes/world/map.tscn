@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/walls_layer.gd" id="id_4"]
 [ext_resource type="PackedScene" path="res://scenes/world/door.tscn" id="id_5"]
 [ext_resource type="PackedScene" path="res://scenes/world/diamond.tscn" id="id_6"]
+[ext_resource type="Script" path="res://scripts/world/museum_decor.gd" id="id_7"]
 
 [node name="Map" type="Node2D"]
 script = ExtResource("id_1")
@@ -126,6 +127,13 @@ size_tiles = Vector2i(1, 2)
 
 [node name="Diamond" parent="World" instance=ExtResource("id_6")]
 position = Vector2(6944, 888)
+
+[node name="Hazards" type="Node2D" parent="World"]
+y_sort_enabled = true
+
+[node name="Decor" type="Node2D" parent="World"]
+y_sort_enabled = true
+script = ExtResource("id_7")
 
 [node name="AbilityObjects" type="Node2D" parent="World"]
 y_sort_enabled = true
