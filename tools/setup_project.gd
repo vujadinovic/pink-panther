@@ -48,7 +48,9 @@ func _initialize() -> void:
 	ProjectSettings.set_setting("application/config/description", "1v1 LAN heist: Pink Panther vs Inspector Clouseau.")
 
 	for i in 10:
-		var value: Variant = LAYERS[i] if i < LAYERS.size() else null
+		var value: Variant = null
+		if i < LAYERS.size():
+			value = LAYERS[i]
 		ProjectSettings.set_setting("layer_names/2d_physics/layer_%d" % (i + 1), value)
 
 	for action: String in REMOVED_ACTIONS:

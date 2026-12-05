@@ -87,12 +87,12 @@ func _shoulder_world() -> Vector2:
 	return _diamond.global_position + SHOULDER
 
 
-func _set_carry_hidden(hidden: bool) -> void:
+func _set_carry_hidden(do_hide: bool) -> void:
 	if not is_instance_valid(_panther):
 		return
 	var carry := _panther.get_node_or_null("CarryIcon") as Node2D
 	if carry != null:
-		carry.visible = not hidden and MatchState.diamond_holder == Roles.PANTHER
+		carry.visible = not do_hide and MatchState.diamond_holder == Roles.PANTHER
 
 
 ## Squash while reaching, a hop when the gem lands on his head (the sprite node's scale and position only).

@@ -109,9 +109,9 @@ func _process(delta: float) -> void:
 
 
 ## Hide (or bring back) the real characters (sprite, shadow, diamond icon).
-func _hide_real(hidden: bool) -> void:
-	CutsceneActor.set_real_hidden(_panther, hidden)
-	CutsceneActor.set_real_hidden(_clouseau, hidden)
+func _hide_real(do_hide: bool) -> void:
+	CutsceneActor.set_real_hidden(_panther, do_hide)
+	CutsceneActor.set_real_hidden(_clouseau, do_hide)
 
 
 func _shake(amount: float) -> void:

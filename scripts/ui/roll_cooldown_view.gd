@@ -18,7 +18,6 @@ const FLASH_TIME: float = 0.25
 var _character: Character
 var _clock: float = 0.0
 var _flash_left: float = 0.0
-var _last_wait: float = 0.0
 
 
 func _ready() -> void:

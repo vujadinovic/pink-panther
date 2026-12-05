@@ -119,8 +119,8 @@ func _draw_timer() -> void:
 	@warning_ignore("integer_division")
 	var text: String = "%d:%02d" % [seconds / 60, seconds % 60]
 	var low: bool = MatchState.is_playing() and MatchState.time_left < LOW_TIME
-	var size: int = S_TIMER
-	var width: float = _text_width(text, size, FONT) + 43.0
+	var font_size: int = S_TIMER
+	var width: float = _text_width(text, font_size, FONT) + 43.0
 	var rect := Rect2((self.size.x - width) * 0.5, MARGIN, width, PLATE_HEIGHT + 2.0)
 	var color: Color = TEXT
 	var plate_color: Color = PLATE
@@ -129,7 +129,7 @@ func _draw_timer() -> void:
 		color = ALERT.lerp(Color.WHITE, 0.25 * beat)
 		plate_color = Color(0.32, 0.06, 0.1, 0.85).lerp(Color(0.5, 0.08, 0.14, 0.9), beat)
 	_plate(rect, plate_color)
-	_text(text, Vector2(rect.position.x + 21.0, rect.position.y + rect.size.y * 0.5 + 13.0), size, FONT, color)
+	_text(text, Vector2(rect.position.x + 21.0, rect.position.y + rect.size.y * 0.5 + 13.0), font_size, FONT, color)
 
 
 # --- Right: the diamond -----------------------------------------------------------------------------------

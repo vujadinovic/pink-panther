@@ -115,9 +115,9 @@ func _draw_siren(at: Vector2, side: float, strength: float) -> void:
 	# The beam: three wedges, the thin one brightest, so the edge is soft.
 	for k in 2:
 		var dir: float = angle + PI * float(k)
-		for layer: Vector2 in [Vector2(0.26, 0.035), Vector2(0.17, 0.05), Vector2(0.09, 0.07)]:
-			var spread: float = layer.x
-			var alpha: float = layer.y
+		for wedge: Vector2 in [Vector2(0.26, 0.035), Vector2(0.17, 0.05), Vector2(0.09, 0.07)]:
+			var spread: float = wedge.x
+			var alpha: float = wedge.y
 			var points := PackedVector2Array([
 				at,
 				at + Vector2.from_angle(dir - spread) * 1100.0,
