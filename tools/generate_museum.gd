@@ -269,7 +269,9 @@ func _carve_arenas() -> void:
 		var height: int = _row_y[r1] + _row_h[r1] - y0
 		_fill(Rect2i(x0, y0, width, height), ".", not is_hall)
 		# Openings on the sides (the mirrored twin gets its own).
+		@warning_ignore("integer_division")
 		var cm: int = (c0 + c1) / 2
+		@warning_ignore("integer_division")
 		var rm: int = (r0 + r1) / 2
 		_open_mirrored(Vector2i(c0, rm), Vector2i(c0 - 1, rm))
 		_open_mirrored(Vector2i(c1, rm), Vector2i(c1 + 1, rm))
@@ -284,6 +286,7 @@ func _carve_arenas() -> void:
 				_both(Rect2i(px, y0 + 2, 2, 2), "#")
 				px += 6
 			if arena[5]:
+				@warning_ignore("integer_division")
 				_fill(Rect2i(x0 + (width - 2) / 2, 21, 2, 5), "#")
 		else:
 			_both(Rect2i(x0 + 3, y0 + 2, 2, 2), "#")

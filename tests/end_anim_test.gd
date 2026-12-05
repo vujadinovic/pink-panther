@@ -10,7 +10,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	await _test_icons()
+	_test_icons()
 	await _test_roll_view()
 	await _test_top_bar()
 	await _test_paint_throw()
