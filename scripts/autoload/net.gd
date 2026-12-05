@@ -56,6 +56,8 @@ var _client_match_ready: bool = false
 var _client_characters_ready: bool = false
 var _spawned: bool = false
 var _sync_stopped: bool = false
+## Host: a match load is on its way (stops a second Rematch / NEXT ROUND press).
+var _loading: bool = false
 
 
 func _ready() -> void:
@@ -180,6 +182,7 @@ func leave(emit_end: bool = true) -> void:
 	_roles.clear()
 	_client_id = 0
 	_reset_handshake()
+	MatchSeries.stop()
 	NetSync.end_session()
 	if was_networked and emit_end:
 		session_ended.emit(END_LEFT)
@@ -187,13 +190,17 @@ func leave(emit_end: bool = true) -> void:
 
 ## Leave the session and open the menu.
 func go_to_menu() -> void:
+	if MatchSeries.active:
+		MapCatalog.selected_id = MatchSeries.first_map_id  # the menu shows the map picked there
 	leave()
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
-## Host: load a fresh match on both computers (the end screen's Rematch button).
+## Host: load a fresh match on both computers (the end screen's button). In a series (MatchSeries) this
+## is the next round (roles swapped, a new map), or a new series once the last one is decided.
 func request_rematch() -> void:
-	if is_host() and _client_id != 0:
+	if is_host() and _client_id != 0 and not _loading:
+		MatchSeries.prepare_next_round()
 		_load_match()
 
 
@@ -220,6 +227,8 @@ func _on_peer_connected(id: int) -> void:
 	_roles[id] = Roles.other(StringName(_roles[1]))
 	_rpc_session_start.rpc_id(id, _roles)
 	_begin_session()
+	# One game = a series of rounds; the host's role and map choice are round 1's.
+	MatchSeries.start(StringName(_roles[1]), MapCatalog.selected_id)
 	_load_match()
 
 
@@ -284,6 +293,7 @@ func _begin_session() -> void:
 ## Host: open the match here first, then on the client. The order matters for a rematch: the host
 ## frees the old characters first, so the client gets the "despawn" messages before its own reload.
 func _load_match() -> void:
+	_loading = true
 	_reset_handshake()
 	if _client_id != 0 and MatchState.get_match() != null:
 		# Rematch: the client stops sending its position first, so no data arrives for a freed node.
@@ -294,11 +304,27 @@ func _load_match() -> void:
 			await get_tree().process_frame
 			wait -= get_process_delta_time()
 		await get_tree().create_timer(STOP_SYNC_GRACE).timeout
+	if MatchSeries.active and _client_id != 0:
+		# Series: this round's roles (they swap every round) and map.
+		_roles[1] = MatchSeries.role_of_player(0)
+		_roles[_client_id] = MatchSeries.role_of_player(1)
+		LocalView.set_view_role(get_local_role())
 	get_tree().change_scene_to_file(MATCH_SCENE)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_loading = false
 	if _client_id != 0:
+		# Reliable RPCs arrive in order: the client has the roles and the series before it loads the match.
+		_rpc_series_round.rpc_id(_client_id, _roles, MatchSeries.to_dict())
 		_rpc_load_match.rpc_id(_client_id, MapCatalog.selected_id)
+
+
+## Client: this round's roles and the series state (MatchSeries), right before "load match".
+@rpc("authority", "call_remote", "reliable")
+func _rpc_series_round(roles: Dictionary, series: Dictionary) -> void:
+	_roles = roles.duplicate()
+	MatchSeries.from_dict(series)
+	LocalView.set_view_role(get_local_role())
 
 
 ## Client: stop sending my character's state (the host is about to reload the match).
