@@ -141,4 +141,21 @@ func _test_lasers_and_cameras() -> void:
 		panther.global_position = camera.global_position + Vector2.RIGHT.rotated(deg_to_rad(camera._angle)) * 300.0
 		await _frames(3)
 		_check(MatchState.is_revealed(Roles.PANTHER), "the camera did not reveal the Panther")
+		# Clouseau gets an arrow toward the Panther for 5 s (only in his view).
+		_check(is_equal_approx(MatchState.get_effect_time_left(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT), camera.track_time) \
+			or MatchState.get_effect_time_left(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT) > camera.track_time - 0.2,
+			"the camera did not start the 5 s tracking arrow")
+		var arrow := get_tree().get_first_node_in_group(CameraTrackArrow.GROUP) as CameraTrackArrow
+		_check(arrow != null, "no CameraTrackArrow in the match")
+		if arrow != null:
+			await get_tree().process_frame
+			_check(not arrow.visible, "the arrow shows in the Panther's view")
+			LocalView.set_view_role(Roles.CLOUSEAU)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_check(arrow.visible, "the arrow does not show in Clouseau's view")
+			var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+			var to_arrow: Vector2 = arrow.global_position - (clouseau.global_position + Vector2(0.0, -arrow.body_height))
+			var to_panther: Vector2 = panther.global_position - clouseau.global_position
+			_check(absf(angle_difference(to_arrow.angle(), to_panther.angle())) < 0.2, "the arrow does not point toward the Panther")
 	await _end_match(match_node)

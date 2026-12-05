@@ -23,9 +23,15 @@ const WORLD_MASK: int = 1
 @export var phase_offset: float = 0.0
 ## Seconds the Panther stays revealed after being seen.
 @export var reveal_time: float = 3.0
+## Seconds Clouseau sees an arrow pointing toward the Panther after a camera saw him (CameraTrackArrow).
+@export var track_time: float = 5.0
 
 var _angle: float = 0.0
 var _seeing: bool = false
+
+
+func _ready() -> void:
+	CameraTrackArrow.ensure_in(get_tree().get_first_node_in_group(&"match"))
 
 
 func _physics_process(_delta: float) -> void:
@@ -38,6 +44,7 @@ func _physics_process(_delta: float) -> void:
 			seeing = _can_see(panther.global_position)
 			if seeing:
 				MatchState.request_effect(Roles.PANTHER, &"camera_reveal", reveal_time, {MatchTypes.PARAM_REVEALED: true})
+				MatchState.request_effect(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT, track_time)
 	if seeing != _seeing:
 		_seeing = seeing
 	queue_redraw()
