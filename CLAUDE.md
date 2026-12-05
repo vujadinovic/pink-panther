@@ -285,7 +285,7 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/abil_p/{sci
 `res://tests/player_profile_test.tscn` (names), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
 donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
 (needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
-`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song).
+`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song). `sh tests/soak/run_soak.sh seeds=2` (bot-vs-bot soak test on all maps, also greps the log for ERROR; arguments `seeds= seed0= maps= duration= verbose trace`; `SOAK TEST: PASS`).
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete
 `override.cfg` (git-ignored). `godot --check-only` reports false "Identifier not found" errors for autoloads.
