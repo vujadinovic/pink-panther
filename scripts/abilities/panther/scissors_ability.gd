@@ -1,10 +1,10 @@
 class_name ScissorsAbility
 extends Ability
 ## Panther, slot 1 (key I): pulls out a big pair of scissors and snips for a short window.
-## The direct counter to Clouseau's net (ABIL-C, his slot 1): a net that hits the Panther while
-## the window is open is cut and does not hold him.
-## The net (NetProjectile) checks the window: it is cut if the scissors are pressed up to 0.5 s before or
-## up to 0.5 s after the net reaches the Panther (the net takes 0.5 s to close).
+## The direct counter to Clouseau's net (his I) and lasso (his O): a net or lasso that hits the Panther
+## while the window is open is cut and does not hold him.
+## The net (NetProjectile) and the lasso (LassoProjectile) check the window: they are cut if the scissors
+## are pressed up to 0.5 s before or up to 0.5 s after they reach the Panther.
 
 ## Effect id put on the Panther while the scissors are out. No params, so it changes nothing by
 ## itself; it only tells the authority (and the net) that the Panther is cutting right now.
@@ -34,7 +34,7 @@ var _dir: Vector2 = Vector2.RIGHT
 func _init() -> void:
 	ability_id = &"scissors"
 	display_name = "Scissors"
-	description = "Pull out scissors. A net is cut if you press up to 0.5 s before or after it reaches you."
+	description = "Pull out scissors. A net or lasso is cut if you press up to 0.5 s before or after it reaches you."
 	cooldown = 2.5
 	hud_color = Color("c9d3e0")
 

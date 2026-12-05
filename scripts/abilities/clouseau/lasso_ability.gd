@@ -16,7 +16,7 @@ extends Ability
 func _init() -> void:
 	ability_id = &"lasso"
 	display_name = "Lasso"
-	description = "Throw a lasso 8 tiles ahead. A hit Panther is pulled toward Clouseau for 1.2 s (about 2.5 tiles) and cannot use abilities; Clouseau stands still and hauls."
+	description = "Throw a lasso 8 tiles ahead. A hit Panther is pulled toward Clouseau for 1.2 s (about 2.5 tiles) and cannot use abilities; Clouseau stands still and hauls. The Panther's Scissors cut it (0.5 s before or after the hit)."
 	cooldown = 10.0
 	hud_color = Color("d9b878")
 

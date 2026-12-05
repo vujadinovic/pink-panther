@@ -78,10 +78,13 @@ computer.
     because the Scissors effect `ScissorsAbility.CUT_EFFECT` runs 0.5 s; the "after" half is the closing time
     (`NetProjectile.CLOSE_TIME`). Net and Scissors are tested together in `tests/abil_c/` (run it with `--fixed-fps 60`).
   - **O Lasso** (10 s): a rope loop thrown 8 tiles. A hit pulls the Panther toward Clouseau for 1.2 s (works like
-    a charm): effect `lasso` (`speed_mult` 0.35, `silenced`), he walks toward Clouseau ignoring his keys
+    a charm): effect `lasso` (`speed_mult` 0.35; `lasso_silence` adds `silenced` 0.5 s later), he walks toward Clouseau ignoring his keys
     (`Character.set_move_override`, about 2.5 tiles) and cannot roll or use abilities. Clouseau stands still and
     hauls (`lasso_pose` = rooted). The pull stops 1.5 tiles from Clouseau, so the lasso alone never catches. A miss
-    is hauled back.
+    is hauled back. **The Scissors (I) cut the lasso like the net**: pressed up to 0.5 s before or 0.5 s after the
+    loop lands, the rope is cut and the pull ends. So that he can press them after the hit, the effect `lasso` only
+    slows him; the silence is a second effect, `lasso_silence`, that starts 0.5 s after the hit
+    (`LassoProjectile.CUT_GRACE`).
   - **P Blackout** (22.5 s): all the lights go out for 7 s. Effect `blackout` on both players with the param
     `vision_tiles`: the **Panther sees 2 tiles, Clouseau 12, more than normal** (normal 8). The Panther's fog is
     almost black meanwhile (`FogOfWar.dark_fog_color`); Clouseau's fog stays normal. Every peer shows the lights flickering out ("LIGHTS OUT!") and flickering back.

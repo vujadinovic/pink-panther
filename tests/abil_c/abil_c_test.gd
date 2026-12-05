@@ -20,6 +20,7 @@ func _run() -> void:
 	await _test_lasso()
 	await _test_lasso_miss()
 	await _test_lasso_near()
+	await _test_lasso_cut()
 	await _test_blackout()
 	_test_boost_key()
 	if _failures.is_empty():
@@ -176,7 +177,7 @@ func _test_lasso() -> void:
 		await _frames(1)
 		guard += 1
 	_check(MatchState.has_effect(Roles.PANTHER, &"lasso"), "the lasso did not catch a Panther 7 tiles away")
-	_check(not MatchState.can_act(Roles.PANTHER), "a lassoed Panther can use abilities")
+	_check(MatchState.can_act(Roles.PANTHER), "a just lassoed Panther cannot use his Scissors (0.5 s grace)")
 	_check(is_equal_approx(MatchState.get_speed_multiplier(Roles.PANTHER), 0.35), "pull speed is %f" % MatchState.get_speed_multiplier(Roles.PANTHER))
 	_check(MatchState.get_effect_time_left(Roles.PANTHER, &"lasso") > 1.1, "the lasso pulls shorter than 1.2 s")
 	await _frames(2)
@@ -187,6 +188,8 @@ func _test_lasso() -> void:
 	await _frames(20)
 	_check(panther.global_position.x < start_x - 20.0, "the lassoed Panther is not pulled toward Clouseau (moved %.0f)" % (panther.global_position.x - start_x))
 	_check(not panther.request_roll(), "a lassoed Panther rolled")
+	await _frames(14)
+	_check(not MatchState.can_act(Roles.PANTHER), "a lassoed Panther can use abilities after the 0.5 s grace")
 	guard = 0
 	while MatchState.has_effect(Roles.PANTHER, &"lasso") and guard < 200:
 		await _frames(1)
@@ -218,6 +221,52 @@ func _test_lasso_near() -> void:
 	var gap: float = panther.global_position.distance_to(clouseau.global_position)
 	_check(gap > 1.3 * TILE and gap < 2.05 * TILE, "the near pull left a gap of %.0f px" % gap)
 	await _end(s["match"] as Match)
+
+
+## One lasso throw at a Panther 4 tiles away. `scissors_frame`: physics frame (counted from the throw) at
+## which the Panther presses I; 999 = never. Returns { "t": frame the loop landed (0 = never), "cut": bool,
+## "pulled": px the Panther moved toward Clouseau, "free": nothing holds either of them at the end }.
+func _lasso_run(scissors_frame: int) -> Dictionary:
+	var s: Dictionary = await _setup(Vector2(2.5, 7.5), Vector2(6.5, 7.5))
+	var match_node := s["match"] as Match
+	var panther := s["panther"] as Character
+	var start_x: float = panther.global_position.x
+	var arrival: int = 0
+	var cut_seen: bool = false
+	for frame in range(-40, 150):
+		if frame == 0:
+			(s["cin"] as ScriptedInput).press(1)
+		if frame == scissors_frame:
+			(s["pin"] as ScriptedInput).press(0)
+		await _frames(1)
+		if arrival == 0 and MatchState.has_effect(Roles.PANTHER, &"lasso"):
+			arrival = frame + 1
+		for object: Node in match_node.get_map().get_ability_objects_root().get_children():
+			var lasso := object as LassoProjectile
+			if lasso != null and lasso.stage == LassoProjectile.Stage.CUT:
+				cut_seen = true
+	var free: bool = not MatchState.has_effect(Roles.PANTHER, &"lasso") and not MatchState.has_effect(Roles.PANTHER, &"lasso_silence") \
+			and MatchState.can_move(Roles.CLOUSEAU) and not panther.is_move_overridden() and _objects(match_node) == 0
+	var result: Dictionary = {"t": arrival, "cut": cut_seen, "pulled": start_x - panther.global_position.x, "free": free}
+	await _end(match_node)
+	return result
+
+
+func _test_lasso_cut() -> void:
+	var ref: Dictionary = await _lasso_run(999)
+	var t: int = int(ref["t"])
+	_check(t > 0 and not bool(ref["cut"]) and float(ref["pulled"]) > TILE, "the reference lasso did not pull (t=%d pulled=%.0f)" % [t, float(ref["pulled"])])
+	# Scissors 0.4 s before the loop lands: cut. 0.6 s before: too early. 0.4 s after: cut. 0.6 s after: too late.
+	var early_ok: Dictionary = await _lasso_run(t - 24)
+	_check(bool(early_ok["cut"]) and float(early_ok["pulled"]) < 0.3 * TILE and bool(early_ok["free"]),
+			"scissors 0.4 s before the lasso: cut=%s pulled=%.0f free=%s" % [early_ok["cut"], float(early_ok["pulled"]), early_ok["free"]])
+	var early_late: Dictionary = await _lasso_run(t - 36)
+	_check(not bool(early_late["cut"]) and float(early_late["pulled"]) > TILE, "scissors 0.6 s before the lasso should be too early")
+	var after_ok: Dictionary = await _lasso_run(t + 24)
+	_check(bool(after_ok["cut"]) and float(after_ok["pulled"]) < float(ref["pulled"]) - 0.5 * TILE and bool(after_ok["free"]),
+			"scissors 0.4 s after the lasso: cut=%s pulled=%.0f free=%s" % [after_ok["cut"], float(after_ok["pulled"]), after_ok["free"]])
+	var after_late: Dictionary = await _lasso_run(t + 36)
+	_check(not bool(after_late["cut"]) and float(after_late["pulled"]) > TILE, "scissors 0.6 s after the lasso should be too late")
 
 
 func _test_lasso_miss() -> void:

@@ -4,8 +4,13 @@ extends ClouseauThrow
 ## tightens and Clouseau hauls him in (like a charm): for `hold_time` the Panther walks toward Clouseau at
 ## `pull_mult` of his speed, ignoring his keys, and cannot use abilities; Clouseau stands still and pulls.
 ## The pull stops `stop_px` from Clouseau, so it does not walk him into a catch. A miss is hauled back.
+##
+## The cut (Panther's Scissors, slot I), the same as the net: T = the moment the loop lands on him. The rope is
+## cut if the scissors were pressed up to 0.5 s before T (their effect is still running at T) or up to
+## `CUT_GRACE` = 0.5 s after T. So that he can press them after T, the pull silences him (effect
+## `SILENCE_EFFECT_ID`) only once that time is over.
 
-enum Stage { WINDUP, FLIGHT, HOLD, RETURN }
+enum Stage { WINDUP, FLIGHT, HOLD, RETURN, CUT }
 
 ## The loop spins overhead this long before the throw (s).
 const WINDUP_TIME: float = 0.22
@@ -21,6 +26,15 @@ const RETURN_SPEED: float = 1200.0
 const EFFECT_ID: StringName = &"lasso"
 ## Clouseau stands still (rooted) while he hauls the rope in.
 const SELF_EFFECT_ID: StringName = &"lasso_pose"
+## The pulled Panther cannot use abilities: this effect starts `CUT_GRACE` after the loop lands.
+const SILENCE_EFFECT_ID: StringName = &"lasso_silence"
+## A Scissors press up to this long after the loop landed still cuts the rope (s).
+const CUT_GRACE: float = 0.5
+## The cut loop falls apart this long (s).
+const CUT_TIME: float = 0.6
+const ROPE_RETRACT_SPEED: float = 1500.0
+## An effect is ended early by requesting it again for this long (s).
+const END_NOW: float = 0.001
 
 var range_px: float = 512.0
 var speed: float = 1100.0
@@ -33,6 +47,11 @@ var stop_px: float = 96.0
 var _origin: Vector2 = Vector2.ZERO
 var _radius: float = RADIUS_START
 var _spin: float = 0.0
+## The silence after `CUT_GRACE` was requested (authority).
+var _silence_sent: bool = false
+## Cut state: where the rope was cut and where its loose end is.
+var _cut_center: Vector2 = Vector2.ZERO
+var _rope_end: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
@@ -77,6 +96,8 @@ func _tick(delta: float) -> void:
 			_hold(delta)
 		Stage.RETURN:
 			_return(delta)
+		Stage.CUT:
+			_cut_tick(delta)
 
 
 func _fly(delta: float) -> void:
@@ -88,9 +109,9 @@ func _fly(delta: float) -> void:
 	_radius = lerpf(RADIUS_START, RADIUS_END, smoothstep(0.0, 0.5, flown))
 	if MatchState.is_authority and _panther_hittable() and panther.global_position.distance_to(head) <= _radius + HIT_PAD:
 		MatchState.request_effect(Roles.PANTHER, EFFECT_ID, hold_time, {
-			MatchTypes.PARAM_SPEED_MULT: pull_mult, MatchTypes.PARAM_SILENCED: true,
+			MatchTypes.PARAM_SPEED_MULT: pull_mult,
 		})
-		if stage == Stage.HOLD:
+		if stage != Stage.FLIGHT:
 			return
 	if bool(swept["blocked"]) or (head - _origin).length() >= range_px:
 		_enter(Stage.RETURN)
@@ -102,6 +123,12 @@ func _hold(_delta: float) -> void:
 		return
 	head = panther.global_position
 	_radius = lerpf(_radius, RADIUS_TIGHT, 0.3)
+	# The cut grace is over: now he cannot use abilities for the rest of the pull.
+	if MatchState.is_authority and not _silence_sent and stage_time >= CUT_GRACE:
+		_silence_sent = true
+		var left: float = MatchState.get_effect_time_left(Roles.PANTHER, EFFECT_ID)
+		if left > 0.0:
+			MatchState.request_effect(Roles.PANTHER, SILENCE_EFFECT_ID, left, {MatchTypes.PARAM_SILENCED: true})
 	# Hauling the rope in, hand over hand: the arm goes out and back.
 	var haul: float = 0.5 + 0.5 * sin(stage_time * 14.0)
 	rig.set_pose(lerpf(0.55, 0.0, haul), 4.0 + haul * 4.0, 0.0)
@@ -137,13 +164,52 @@ func _return(delta: float) -> void:
 
 
 func _on_effect_started(role: StringName, effect_id: StringName, duration: float, _params: Dictionary) -> void:
-	if role != Roles.PANTHER or effect_id != EFFECT_ID or stage == Stage.HOLD:
+	if role != Roles.PANTHER:
+		return
+	if effect_id == ScissorsAbility.CUT_EFFECT and stage == Stage.HOLD and stage_time <= CUT_GRACE:
+		# Scissors pressed up to 0.5 s after the loop landed.
+		_cut()
+		return
+	if effect_id != EFFECT_ID or stage > Stage.FLIGHT:
+		return
+	if MatchState.has_effect(Roles.PANTHER, ScissorsAbility.CUT_EFFECT):
+		# Scissors pressed up to 0.5 s before the loop landed are still out (their effect runs 0.5 s).
+		_cut()
 		return
 	_enter(Stage.HOLD)
 	if panther != null:
 		panther.get_visual().call("flash", 0.2)
 	if clouseau.is_locally_controlled():
 		MatchState.request_effect(Roles.CLOUSEAU, SELF_EFFECT_ID, duration + 0.1, {MatchTypes.PARAM_ROOTED: true})
+
+
+## The Panther cut the rope: the pull ends, the loop falls off him and the loose end snaps back to Clouseau.
+## Runs on every peer (the effects it reacts to are synced); each ends what it owns.
+func _cut() -> void:
+	_cut_center = _panther_body() if panther != null else head
+	_rope_end = _cut_center
+	_enter(Stage.CUT)
+	if MatchState.is_authority:
+		MatchState.request_effect(Roles.PANTHER, EFFECT_ID, END_NOW, {})
+		if MatchState.has_effect(Roles.PANTHER, SILENCE_EFFECT_ID):
+			MatchState.request_effect(Roles.PANTHER, SILENCE_EFFECT_ID, END_NOW, {})
+	if panther != null and panther.is_locally_controlled():
+		panther.clear_move_override()
+	if clouseau.is_locally_controlled() and MatchState.has_effect(Roles.CLOUSEAU, SELF_EFFECT_ID):
+		MatchState.request_effect(Roles.CLOUSEAU, SELF_EFFECT_ID, END_NOW, {})
+	clouseau.get_visual().call("flash", 0.15)
+
+
+func _cut_tick(delta: float) -> void:
+	# The loose rope end flies back to the hand, and the arm recoils.
+	var hand: Vector2 = _hand()
+	var to_hand: Vector2 = hand - _rope_end
+	var step: float = ROPE_RETRACT_SPEED * delta
+	_rope_end = _rope_end + to_hand.normalized() * step if to_hand.length() > step else hand
+	var recoil: float = smoothstep(0.0, 1.0, clampf(stage_time / 0.15, 0.0, 1.0))
+	rig.set_pose(lerpf(rig.reach, lerpf(1.0, -0.3, recoil), 0.4), lerpf(rig.lift, 6.0, 0.3), 0.0)
+	if stage_time >= CUT_TIME:
+		_finish()
 
 
 func _on_effect_ended(role: StringName, effect_id: StringName) -> void:
@@ -162,6 +228,9 @@ func _draw() -> void:
 	if stage == Stage.WINDUP:
 		return
 	var hand: Vector2 = _hand()
+	if stage == Stage.CUT:
+		_draw_cut(hand)
+		return
 	if stage == Stage.HOLD:
 		var body: Vector2 = _panther_body()
 		# A taut rope: almost no sag. The loop is a ring around his waist.
@@ -171,3 +240,29 @@ func _draw() -> void:
 	var center: Vector2 = head + Vector2(0.0, -AIR_HEIGHT)
 	_draw_rope(hand, center, 8.0 if stage == Stage.FLIGHT else 4.0)
 	_draw_loop(center, _radius, 0.75)
+
+
+## The cut loop: two halves of the ring slide apart and drop, the rope end whips back, sparks where the
+## blades met.
+func _draw_cut(hand: Vector2) -> void:
+	var t: float = clampf(stage_time / CUT_TIME, 0.0, 1.0)
+	var alpha: float = 1.0 - t * t
+	var center: Vector2 = to_local(_cut_center)
+	for side in 2:
+		var sign_: float = 1.0 if side == 0 else -1.0
+		var offset := Vector2(sign_ * stage_time * 60.0, stage_time * stage_time * 160.0)
+		var points := PackedVector2Array()
+		for i in 13:
+			var angle: float = (0.0 if side == 0 else PI) - PI * 0.5 + PI * float(i) / 12.0
+			points.append(center + offset + Vector2(cos(angle) * RADIUS_TIGHT * 1.3, sin(angle) * RADIUS_TIGHT * 0.7))
+		draw_polyline(points, Color(OUTLINE, alpha), 5.5)
+		draw_polyline(points, Color(ROPE_COLOR, alpha), 3.0)
+	if _rope_end.distance_to(hand) > 4.0:
+		_draw_rope(hand, _rope_end, 8.0 * (1.0 - t))
+	if stage_time < 0.2:
+		var flash_alpha: float = 1.0 - stage_time / 0.2
+		for i in 6:
+			var angle: float = TAU * float(i) / 6.0 + 0.3
+			var from: Vector2 = center + Vector2.from_angle(angle) * 8.0
+			var to: Vector2 = center + Vector2.from_angle(angle) * (16.0 + 22.0 * (1.0 - flash_alpha))
+			draw_line(from, to, Color(1.0, 1.0, 1.0, flash_alpha), 3.0)
