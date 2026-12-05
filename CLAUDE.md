@@ -236,6 +236,13 @@ per round. More in `MREZA_VODIC.txt` (Serbian: how to play on two computers, fir
 - Try it on one computer: two editor instances (Debug > Customize Run Instances), host on one, join `127.0.0.1` on the
   other. Automatic: `tests/net1/net_test.tscn`.
 
+## A/B playtest data
+
+After a playtest every player runs `godot --headless --script res://tools/ab/push_data.gd` (add `-- dry_run` to
+only look). It commits this computer's log (`user://ab/`) to `tools/ab/data/` on `origin/main` through a temporary
+worktree, so local changes stay untouched. Analysis: `git pull`, then `python3 tools/ab/analyze.py tools/ab/data`.
+Development runs that must not count: `godot -- ab_off`. The repo is public, so command line arguments are blanked.
+
 ## Tech
 
 - **Godot 4.7.2 stable, standard build (not .NET)**, GDScript only, 2D. The command is `godot`.
