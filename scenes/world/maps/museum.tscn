@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/diamond.tscn" id="id_6"]
 [ext_resource type="Script" path="res://scripts/world/laser_barrier.gd" id="id_7"]
 [ext_resource type="Script" path="res://scripts/world/security_camera.gd" id="id_8"]
+[ext_resource type="Script" path="res://scripts/world/museum_decor.gd" id="id_9"]
 
 [node name="Map" type="Node2D"]
 script = ExtResource("id_1")
@@ -158,6 +159,10 @@ phase_offset = 1.0
 [node name="Camera07" type="Node2D" parent="World/Hazards"]
 position = Vector2(4512, 928)
 script = ExtResource("id_8")
+
+[node name="Decor" type="Node2D" parent="World"]
+y_sort_enabled = true
+script = ExtResource("id_9")
 
 [node name="AbilityObjects" type="Node2D" parent="World"]
 y_sort_enabled = true
