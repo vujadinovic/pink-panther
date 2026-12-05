@@ -35,9 +35,14 @@ var _bar_character: Character
 
 func _ready() -> void:
 	MatchState.phase_changed.connect(_on_phase_changed)
-	# The end screen in menu design 1's style (scripts/ui/menu/design1/d1_end_banner.gd); the old one
-	# is EndBanner (scripts/ui/end_banner.gd).
-	var banner := D1EndBanner.new()
+	# The end screen in the style of this launch's menu design (A/B test, scripts/ab/):
+	# scripts/ui/menu/design1/d1_end_banner.gd or design2/d2_end_banner.gd. The old one is
+	# EndBanner (scripts/ui/end_banner.gd).
+	var banner: Control
+	if ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2":
+		banner = D2EndBanner.new()
+	else:
+		banner = D1EndBanner.new()
 	banner.name = "EndBanner"
 	$Root.add_child(banner)
 	_exit_pointer.draw.connect(_draw_exit_pointer)

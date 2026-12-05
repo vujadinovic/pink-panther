@@ -11,6 +11,7 @@ var _ping_label: Label
 var _end_box: VBoxContainer
 var _rematch_button: Button
 var _wait_label: Label
+var _design2: bool = false
 
 
 func _ready() -> void:
@@ -36,15 +37,24 @@ func _ready() -> void:
 	_end_box.set_anchors_preset(Control.PRESET_CENTER)
 	_end_box.offset_left = -220.0
 	_end_box.offset_right = 220.0
-	_end_box.offset_top = 150.0
-	_end_box.offset_bottom = 360.0
-	_end_box.add_theme_constant_override("separation", 22)
+	# End buttons in the style of this launch's menu design (A/B test, scripts/ab/); the end banner
+	# of the same design sits above them (match_hud.gd).
+	_design2 = ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2"
+	_end_box.offset_top = 170.0 if _design2 else 150.0
+	_end_box.offset_bottom = 380.0 if _design2 else 360.0
+	_end_box.add_theme_constant_override("separation", 16 if _design2 else 22)
 	_end_box.visible = false
 	root.add_child(_end_box)
 
-	# End buttons in menu design 1's style (D1EndBanner sits above them).
 	_rematch_button = _make_button("REMATCH", Net.request_rematch)
-	_wait_label = D1Style.label("Waiting for the host...", &"body", 30, D1Style.INK)
+	if _design2:
+		_wait_label = Label.new()
+		_wait_label.text = "Waiting for the host..."
+		_wait_label.add_theme_font_size_override("font_size", FONT_SIZE)
+		_wait_label.add_theme_font_override("font", D2Style.spaced(D2Style.MONO_BOLD, 2))
+		_wait_label.add_theme_color_override("font_color", D2Style.CREAM)
+	else:
+		_wait_label = D1Style.label("Waiting for the host...", &"body", 30, D1Style.INK)
 	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end_box.add_child(_wait_label)
 	_make_button("MAIN MENU", Net.go_to_menu)
@@ -67,7 +77,14 @@ func _process(_delta: float) -> void:
 
 
 func _make_button(text: String, action: Callable) -> Button:
-	var button: Button = D1Style.button(text, Vector2(440.0, 72.0), 30)
+	var button: Button
+	if _design2:
+		button = Button.new()
+		button.text = text
+		button.custom_minimum_size = Vector2(440.0, 72.0)
+		D2Style.style_small_button(button, D2Style.INK, D2Style.CREAM, D2Style.PINK, 28)
+	else:
+		button = D1Style.button(text, Vector2(440.0, 72.0), 30)
 	button.pressed.connect(action)
 	_end_box.add_child(button)
 	return button

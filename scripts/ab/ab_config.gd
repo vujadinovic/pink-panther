@@ -15,22 +15,24 @@ extends RefCounted
 ##   control  the arm used when the experiment is off or something is wrong.
 ##   variants name -> { weight (any positive numbers, they are normalized), scene (for routing) }.
 ##
-## While the two designs are not merged, both arms open today's menu: an A/A test. It checks the
-## whole pipeline (split, logging, analysis): the analysis must find no difference.
-## TODO(LEAD): when new-design-1 / new-design-2 land, point the scenes at them, bump version + salt.
+## History: version 1 (salt menu_design_v1_a7c3) was an A/A test (both arms opened the old menu)
+## to check the pipeline. Version 2 is the real A/B test: design1 = museum exhibit (docs/dizajn1.png),
+## design2 = case file (docs/dizajn2.png). The arm also picks the end banner (match_hud.gd) and the
+## end buttons (net_overlay.gd), so a player sees one design for the whole launch.
+## Keep tools/ab/abstats.py EXPERIMENTS in step with this (version, salt, control, weights).
 
 const MENU_EXPERIMENT: StringName = &"menu_design"
 
 const EXPERIMENTS: Dictionary = {
 	&"menu_design": {
 		"enabled": true,
-		"version": 1,
-		"salt": "menu_design_v1_a7c3",
+		"version": 2,
+		"salt": "menu_design_v2_5e91",
 		"unit": &"session",
 		"control": &"design1",
 		"variants": {
-			&"design1": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
-			&"design2": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
+			&"design1": {"weight": 50.0, "scene": "res://scenes/net/main_menu_design1.tscn"},
+			&"design2": {"weight": 50.0, "scene": "res://scenes/net/main_menu_design2.tscn"},
 		},
 	},
 }

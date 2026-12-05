@@ -137,7 +137,9 @@ func _test_router() -> void:
 			_check(String(record["props"]["scene"]).ends_with(".tscn"), "exposure names the scene")
 	_check(exposures == 1, "the router logs one exposure (got %d)" % exposures)
 	var scene: Node = get_tree().current_scene
-	_check(scene != null and scene.name == "MainMenu", "the router opened the menu (%s)" % [scene])
+	var expected: String = ABTest.get_variant_scene(ABConfig.MENU_EXPERIMENT)
+	_check(scene != null and scene.scene_file_path == expected,
+		"the router opened this launch's arm %s (%s)" % [expected, scene])
 	# Conversion: Local Game opens a match; the telemetry logs match_started with the time since the menu.
 	if scene != null and scene.has_method("_on_local_pressed"):
 		scene.call("_on_local_pressed")

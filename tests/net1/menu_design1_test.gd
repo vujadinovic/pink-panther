@@ -12,8 +12,10 @@ func _ready() -> void:
 
 func _run() -> void:
 	var start_map: String = MapCatalog.selected_id
-	var menu: Control = (load(Net.MENU_SCENE) as PackedScene).instantiate() as Control
-	_check(menu.get_script().resource_path.ends_with("main_menu_design1.gd"), "Net.MENU_SCENE is not design 1")
+	# Net.MENU_SCENE is the A/B router (scripts/ab/); design 1 is one of its arms.
+	var scene_path: String = ABConfig.EXPERIMENTS[ABConfig.MENU_EXPERIMENT]["variants"][&"design1"]["scene"]
+	var menu: Control = (load(scene_path) as PackedScene).instantiate() as Control
+	_check(menu.get_script().resource_path.ends_with("main_menu_design1.gd"), "the A/B arm design1 is not design 1")
 	add_child(menu)
 	await get_tree().process_frame
 

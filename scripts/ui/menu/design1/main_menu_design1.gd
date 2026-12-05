@@ -204,6 +204,7 @@ func _build_advanced() -> void:
 # --- Actions (unchanged from main_menu.gd) ---------------------------------------
 
 func _on_local_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "local"})  # A/B test (scripts/ab/)
 	Net.leave(false)
 	# Both characters are played on this PC; the chosen one's view (camera, fog, HUD) comes first.
 	var match_node := (load(Net.MATCH_SCENE) as PackedScene).instantiate() as Match
@@ -212,6 +213,7 @@ func _on_local_pressed() -> void:
 
 
 func _on_host_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "host"})  # A/B test (scripts/ab/)
 	var error: Error = Net.host(_port(), _selected_role())
 	if error != OK:
 		_show_page(Page.HOME)
@@ -223,12 +225,14 @@ func _on_host_pressed() -> void:
 
 
 func _on_join_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "join"})  # A/B test (scripts/ab/)
 	_status_label.text = "Type the IP the host sees on their screen."
 	_show_page(Page.JOIN)
 	_ip_edit.grab_focus()
 
 
 func _on_connect_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "connect"})  # A/B test (scripts/ab/)
 	if Net.is_networked():
 		return
 	Net.join(_ip_edit.text, _port())
@@ -236,6 +240,7 @@ func _on_connect_pressed() -> void:
 
 
 func _on_cancel_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "cancel"})  # A/B test (scripts/ab/)
 	Net.leave()
 	_status_label.text = ""
 	_show_page(Page.HOME)

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Main menu, design 2 ("Case File"): mockup source. Render: see README.md next to this file. -->
+<style>
+:root {
+	--pink: #ff4fa8;
+	--pink-soft: #ffb3d6;
+	--trench: #d8b26e;
+	--cream: #f4e9d8;
+	--paper: #efe3cc;
+	--ink: #241a22;
+	--night: #120c16;
+	--blue: #96cdff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body {
+	background: var(--night);
+	font-family: "Montserrat", sans-serif;
+	color: var(--cream);
+	position: relative;
+}
+/* Backdrop: a dark office, a pink lamp from the top left, blinds shadows. */
+.bg {
+	position: absolute; inset: 0;
+	background:
+		radial-gradient(ellipse 900px 700px at 22% 30%, rgba(255, 79, 168, 0.22), transparent 70%),
+		radial-gradient(ellipse 800px 600px at 80% 75%, rgba(216, 178, 110, 0.12), transparent 70%),
+		linear-gradient(180deg, #1d1220 0%, #120c16 100%);
+}
+.blinds {
+	position: absolute; inset: 0;
+	background: repeating-linear-gradient(-28deg, rgba(255,255,255,0.035) 0 46px, transparent 46px 92px);
+}
+.vignette {
+	position: absolute; inset: 0;
+	background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.6) 100%);
+}
+
+/* Left column: title and the three steps. */
+.left {
+	position: absolute; left: 110px; top: 70px; width: 600px;
+}
+.case-no {
+	font-family: "Nimbus Mono PS", "Courier 10 Pitch", monospace;
+	font-size: 22px; letter-spacing: 6px; color: var(--pink-soft); opacity: 0.85;
+}
+.title {
+	font-family: "Montserrat"; font-weight: 900;
+	font-size: 128px; line-height: 0.9; letter-spacing: -2px;
+	color: var(--pink); margin-top: 14px;
+	text-shadow: 0 0 40px rgba(255, 79, 168, 0.45), 6px 6px 0 #4a1233;
+}
+.title span { display: block; color: var(--cream); text-shadow: 6px 6px 0 #3a2b1a; }
+.tagline {
+	font-family: "URW Bookman", "P052", serif; font-style: italic;
+	font-size: 28px; color: var(--cream); opacity: 0.8; margin-top: 26px;
+}
+.steps { margin-top: 60px; }
+.step {
+	display: flex; align-items: center; gap: 22px; height: 84px;
+	font-family: "Nimbus Mono PS", monospace; font-size: 26px; letter-spacing: 3px;
+	color: rgba(244, 233, 216, 0.45);
+}
+.step b {
+	width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+	border: 3px solid rgba(244, 233, 216, 0.35); font-family: "Montserrat"; font-weight: 900;
+	font-size: 24px; letter-spacing: 0;
+}
+.step.done { color: var(--cream); }
+.step.done b { background: var(--pink); border-color: var(--pink); color: var(--night); }
+.step.now { color: var(--pink-soft); }
+.step.now b { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 18px rgba(255,79,168,0.6); }
+.hint {
+	margin-top: 40px; width: 520px;
+	font-family: "Nimbus Mono PS", monospace; font-size: 21px; line-height: 1.5;
+	color: rgba(244, 233, 216, 0.6);
+	border-left: 4px solid var(--pink); padding-left: 18px;
+}
+
+/* Right: the folder. */
+.folder {
+	position: absolute; left: 760px; top: 58px; width: 1060px; height: 960px;
+	background: linear-gradient(180deg, #f3e7cf 0%, #e8d8b8 100%);
+	border-radius: 6px 18px 18px 18px;
+	box-shadow: 0 30px 80px rgba(0,0,0,0.65), inset 0 0 0 2px rgba(120, 90, 50, 0.25);
+	color: var(--ink);
+	transform: rotate(0.6deg);
+}
+.folder::before { /* the tab */
+	content: "DOSSIER  PH-1963"; position: absolute; top: -44px; left: 0; height: 46px; width: 330px;
+	background: #f3e7cf; border-radius: 12px 12px 0 0;
+	font-family: "Nimbus Mono PS", monospace; font-weight: bold; font-size: 20px; letter-spacing: 4px;
+	color: #8a6a44; display: grid; place-items: center;
+}
+.clip {
+	position: absolute; top: -26px; right: 120px; width: 46px; height: 120px;
+	border: 7px solid #9aa3ad; border-radius: 24px; border-bottom-color: transparent; z-index: 5;
+}
+.section { position: absolute; left: 56px; right: 56px; }
+.label {
+	font-family: "Nimbus Mono PS", monospace; font-weight: bold; font-size: 20px; letter-spacing: 5px;
+	color: #8a6a44; display: flex; align-items: center; gap: 16px;
+}
+.label::after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #b89a72 0 10px, transparent 10px 18px); }
+
+/* 01 roles: two photos clipped to the file. */
+.roles { top: 40px; height: 410px; }
+.cards { position: absolute; top: 46px; left: 0; right: 0; height: 360px; }
+.card {
+	position: absolute; top: 0; width: 430px; height: 350px;
+	background: #fffaf0; padding: 18px 18px 0;
+	box-shadow: 0 10px 24px rgba(60, 40, 20, 0.35);
+}
+.card.panther { left: 20px; transform: rotate(-2.2deg); }
+.card.clouseau { right: 20px; transform: rotate(1.8deg); }
+.photo {
+	height: 220px; display: grid; place-items: center; position: relative; overflow: hidden;
+}
+.panther .photo { background: radial-gradient(circle at 50% 45%, #5a2148, #2a0f22 75%); }
+.clouseau .photo { background: radial-gradient(circle at 50% 45%, #4a3e2c, #1d1810 75%); filter: grayscale(0.75) brightness(0.8); }
+.photo img { width: 256px; height: 256px; image-rendering: pixelated; margin-top: 10px; }
+.photo .lines { /* mugshot height lines */
+	position: absolute; inset: 0;
+	background: repeating-linear-gradient(180deg, transparent 0 34px, rgba(255,255,255,0.07) 34px 36px);
+}
+.card h2 {
+	font-family: "Montserrat"; font-weight: 900; font-size: 34px; letter-spacing: 1px; margin-top: 14px;
+}
+.panther h2 { color: #d6267f; }
+.clouseau h2 { color: #8f7650; }
+.card p { font-family: "URW Bookman", serif; font-style: italic; font-size: 20px; color: #5a4a40; margin-top: 4px; }
+.card.clouseau { opacity: 0.82; }
+.card.selected { outline: 6px solid var(--pink); outline-offset: 6px; box-shadow: 0 0 0 6px rgba(255,79,168,0.0), 0 16px 40px rgba(214, 38, 127, 0.45); }
+.stamp {
+	position: absolute; top: 318px; right: -22px; transform: rotate(-8deg); z-index: 4;
+	border: 6px solid #d6267f; color: #d6267f; padding: 6px 18px; border-radius: 8px;
+	font-family: "Montserrat"; font-weight: 900; font-size: 26px; letter-spacing: 3px;
+	background: rgba(255, 250, 240, 0.85);
+}
+.role-tag {
+	position: absolute; top: 28px; left: 28px; font-family: "Nimbus Mono PS", monospace; font-weight: bold;
+	font-size: 17px; letter-spacing: 3px; padding: 4px 10px; color: #fff;
+}
+.panther .role-tag { background: #d6267f; }
+.clouseau .role-tag { background: #6e5a3c; }
+.versus {
+	position: absolute; left: 50%; top: 138px; transform: translateX(-50%) rotate(-6deg);
+	width: 86px; height: 86px; border-radius: 50%; background: var(--ink); color: var(--paper);
+	display: grid; place-items: center; font-family: "Montserrat"; font-weight: 900; font-size: 32px;
+	box-shadow: 0 6px 16px rgba(0,0,0,0.4); z-index: 3;
+}
+
+/* 02 map: a blueprint. */
+.map { top: 470px; height: 230px; }
+.blueprint {
+	position: absolute; top: 46px; left: 0; right: 0; height: 180px;
+	background-color: #1c4f86;
+	background-image:
+		linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px);
+	background-size: 20px 20px;
+	border: 3px solid #123a66; border-radius: 4px;
+	display: flex; align-items: center; padding: 0 18px; gap: 26px;
+	box-shadow: 0 8px 20px rgba(30, 40, 60, 0.35);
+}
+.arrow {
+	width: 64px; height: 120px; border: 3px solid rgba(150, 205, 255, 0.7); border-radius: 8px;
+	display: grid; place-items: center; color: var(--blue); font-family: "Montserrat"; font-weight: 900; font-size: 40px;
+	flex: none;
+}
+.map-img { height: 150px; image-rendering: pixelated; flex: none; }
+.map-info { flex: 1; color: #e6f2ff; }
+.map-info .name { font-family: "Montserrat"; font-weight: 900; font-size: 40px; letter-spacing: 2px; }
+.map-info .meta { font-family: "Nimbus Mono PS", monospace; font-size: 19px; color: var(--blue); margin-top: 8px; line-height: 1.5; }
+.dots { display: flex; gap: 8px; margin-top: 12px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(150, 205, 255, 0.35); }
+.dots i.on { background: #fff; }
+
+/* 03 play: three big stamps / buttons. */
+.play { top: 715px; height: 200px; }
+.buttons { position: absolute; top: 46px; left: 0; right: 0; display: flex; gap: 22px; }
+.buttons .btn { flex: 1 1 0; min-width: 0; }
+.buttons .btn.primary { flex: 1.25 1 0; }
+.btn {
+	flex: 1; height: 130px; border-radius: 10px; position: relative;
+	display: flex; flex-direction: column; justify-content: center; padding-left: 82px;
+	background: var(--ink); color: var(--cream);
+	box-shadow: 0 7px 0 #0a060b, 0 14px 24px rgba(0,0,0,0.3);
+}
+.btn .t { font-family: "Montserrat"; font-weight: 900; font-size: 26px; white-space: nowrap; letter-spacing: 1px; }
+.btn .s { font-family: "Nimbus Mono PS", monospace; font-size: 17px; opacity: 0.7; margin-top: 6px; }
+.btn .ic { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; }
+.btn.primary { background: var(--pink); color: #fff; box-shadow: 0 7px 0 #a3125c, 0 0 0 5px #fff8, 0 18px 34px rgba(214, 38, 127, 0.5); }
+.btn.primary .s { opacity: 0.9; }
+.key {
+	position: absolute; right: 16px; top: 14px; font-family: "Nimbus Mono PS", monospace; font-size: 15px;
+	border: 2px solid currentColor; border-radius: 5px; padding: 1px 7px; opacity: 0.55;
+}
+
+.advanced {
+	position: absolute; right: 56px; bottom: 16px;
+	font-family: "Nimbus Mono PS", monospace; font-size: 18px; color: #8a6a44; letter-spacing: 2px;
+}
+.ring { /* coffee ring, for the desk feel */
+	position: absolute; left: 600px; top: 860px; width: 190px; height: 190px; border-radius: 50%;
+	border: 10px solid rgba(120, 70, 40, 0.18); filter: blur(1px);
+}
+.paws { position: absolute; left: 40px; bottom: 34px; display: flex; gap: 56px; opacity: 0.55; }
+.paws svg { width: 34px; height: 34px; }
+.paws svg:nth-child(even) { margin-top: -30px; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="blinds"></div>
+<div class="vignette"></div>
+
+<div class="left">
+	<div class="case-no">CASE FILE · THE PINK DIAMOND</div>
+	<div class="title">PINK<span>HEIST</span></div>
+	<div class="tagline">One thief. One inspector. One diamond.</div>
+
+	<div class="steps">
+		<div class="step done"><b>1</b>CHOOSE YOUR SIDE</div>
+		<div class="step done"><b>2</b>CHOOSE THE SCENE</div>
+		<div class="step now"><b>3</b>START THE CHASE</div>
+	</div>
+
+	<div class="hint">In a PvP game the other player gets the other character.</div>
+</div>
+
+<div class="folder">
+	<div class="clip"></div>
+
+	<div class="section roles">
+		<div class="label">01 · WHO ARE YOU?</div>
+		<div class="cards">
+			<div class="card panther selected">
+				<div class="photo"><div class="lines"></div><img src="panther.png"></div>
+				<div class="role-tag">THE THIEF</div>
+				<h2>PINK PANTHER</h2>
+				<p>Steal the diamond and escape.</p>
+				<div class="stamp">CHOSEN</div>
+			</div>
+			<div class="versus">VS</div>
+			<div class="card clouseau">
+				<div class="photo"><div class="lines"></div><img src="clouseau.png"></div>
+				<div class="role-tag">THE INSPECTOR</div>
+				<h2>INSP. CLOUSEAU</h2>
+				<p>Catch the thief before time runs out.</p>
+			</div>
+		</div>
+	</div>
+
+	<div class="section map">
+		<div class="label">02 · SCENE OF THE CRIME</div>
+		<div class="blueprint">
+			<div class="arrow">‹</div>
+			<img class="map-img" src="map_museum.png">
+			<div class="map-info">
+				<div class="name">MUSEUM</div>
+				<div class="meta">105 × 47 tiles<br>4 exits · lasers · cameras</div>
+				<div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+			</div>
+			<div class="arrow">›</div>
+		</div>
+	</div>
+
+	<div class="section play">
+		<div class="label">03 · HOW DO YOU PLAY?</div>
+		<div class="buttons">
+			<div class="btn primary">
+				<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+				<div class="t">SINGLE PLAYER</div>
+				<div class="s">both on this PC</div>
+			</div>
+			<div class="btn">
+				<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff4fa8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="#ff4fa8"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg>
+				<div class="t">HOST PVP</div>
+				<div class="s">open a LAN game</div>
+			</div>
+			<div class="btn">
+				<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d8b26e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5"/><path d="M3 12h11M10 8l4 4-4 4"/></svg>
+				<div class="t">JOIN PVP</div>
+				<div class="s">type the host IP</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="advanced">ADVANCED ▾</div>
+</div>
+
+<div class="paws">
+	<svg viewBox="0 0 24 24" fill="#ff4fa8"><ellipse cx="12" cy="15" rx="5" ry="4.2"/><circle cx="6" cy="9" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="9" r="2"/></svg>
+	<svg viewBox="0 0 24 24" fill="#ff4fa8"><ellipse cx="12" cy="15" rx="5" ry="4.2"/><circle cx="6" cy="9" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="9" r="2"/></svg>
+	<svg viewBox="0 0 24 24" fill="#ff4fa8"><ellipse cx="12" cy="15" rx="5" ry="4.2"/><circle cx="6" cy="9" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="9" r="2"/></svg>
+	<svg viewBox="0 0 24 24" fill="#ff4fa8"><ellipse cx="12" cy="15" rx="5" ry="4.2"/><circle cx="6" cy="9" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="9" r="2"/></svg>
+</div>
+</body>
+</html>

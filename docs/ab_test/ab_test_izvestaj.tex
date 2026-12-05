@@ -132,7 +132,7 @@ statistička analiza i validacija simulacijom}\\[4cm]
 {\normalsize grana \kod{ab-test}, decembar 2026.}
 \vfill
 {\small Svi brojevi u glavama 6 i 7 dobijeni su na \textbf{simuliranim} podacima.\\
-Pravi podaci igrača još ne postoje: oba dizajna menija nisu još spojena u igru.}
+Oba dizajna menija su spojena u igru (verzija 2); pravi podaci igrača se tek skupljaju.}
 \end{titlepage}
 
 \frontmatter
@@ -165,9 +165,11 @@ program tako da podaci budu ispravni. Većina grešaka u A/B testovima u praksi 
 formuli, već u dodeli i beleženju (glave 2--4).
 \end{napomena}
 
-\paragraph{Šta je urađeno, a šta nije.} Engine je ugrađen u igru i testiran (odeljak 4.4). Dok
-dizajni nisu spojeni, obe grane otvaraju isti, današnji meni: to je \emph{A/A test}, koji proverava
-ceo lanac bez stvarne razlike. Pravih podataka igrača još nema, pa su svi rezultati analize u ovom
+\paragraph{Šta je urađeno, a šta nije.} Engine je ugrađen u igru i testiran (odeljak 4.4). Prva
+verzija eksperimenta bila je \emph{A/A test}: obe grane su otvarale isti meni, da bi se proverio ceo
+lanac bez stvarne razlike. Verzija 2 je pravi A/B test: grana \kod{design1} otvara meni ``muzejska
+postavka'', a \kod{design2} meni ``dosije'' (Case File); grana bira i ekran kraja meča. Pravih
+podataka igrača još nema, pa su svi rezultati analize u ovom
 izveštaju dobijeni na simuliranim podacima sa \emph{poznatim} efektom. Upravo zato možemo proveriti
 da li analiza nalazi ono što smo ubacili.
 
@@ -239,7 +241,7 @@ Pravilo je zapisano unapred, u funkciji \kod{analyse}:
 
 \section{A/A test pre A/B testa}
 
-Dok dizajni nisu spojeni, obe grane pokazuju isti meni. To nije gubitak vremena. A/A test je
+U verziji 1 eksperimenta obe grane su pokazivale isti meni. To nije gubitak vremena. A/A test je
 standardni prvi korak: pošto razlike nema, test mora da je ne nađe u oko $5\%$ slučajeva i da
 podela bude $50:50$. Ako A/A test ``nađe'' efekat, greška je u sistemu, a ne u dizajnu. Sistem je
 napravljen tako da prelazak na A/B test znači promenu dve putanje u jednoj datoteci.
@@ -395,19 +397,22 @@ Konfiguracija je jedna datoteka (\kod{scripts/ab/ab\_config.gd}):
 const EXPERIMENTS: Dictionary = {
     &"menu_design": {
         "enabled": true,
-        "version": 1,
-        "salt": "menu_design_v1_a7c3",
+        "version": 2,
+        "salt": "menu_design_v2_5e91",
         "unit": &"session",
         "control": &"design1",
         "variants": {
-            &"design1": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
-            &"design2": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
+            &"design1": {"weight": 50.0,
+                "scene": "res://scenes/net/main_menu_design1.tscn"},
+            &"design2": {"weight": 50.0,
+                "scene": "res://scenes/net/main_menu_design2.tscn"},
         },
     },
 }
 \end{lstlisting}
-Obe grane danas pokazuju istu scenu (A/A test). Kada se dizajni spoje, menja se polje
-\kod{scene} obe grane, a \kod{version} i \kod{salt} se menjaju: podaci A/A faze i A/B faze se
+U verziji 1 (so \kod{menu\_design\_v1\_a7c3}) obe grane su pokazivale staru scenu
+\kod{main\_menu.tscn} (A/A test). Kada su dizajni spojeni, promenjeno je polje \kod{scene} obe
+grane, a \kod{version} i \kod{salt} su promenjeni: podaci A/A faze i A/B faze se
 nikad ne mešaju, a nova so daje novu, nezavisnu podelu.
 
 \pitanjaizadaci
@@ -434,7 +439,7 @@ događaja (prelomljen radi čitljivosti):
  "install_id": "cbf2e93d0b83ddcd8923feb89eb97399",
  "session_id": "65df5f2282a5bc338192176a3a0c6f02",
  "arms": {"menu_design": "design1"},
- "props": {"experiment": "menu_design", "n": 1, "scene": "res://scenes/net/main_menu.tscn"}}
+ "props": {"experiment": "menu_design", "n": 1, "scene": "res://scenes/net/main_menu_design1.tscn"}}
 \end{lstlisting}
 
 \begin{center}
