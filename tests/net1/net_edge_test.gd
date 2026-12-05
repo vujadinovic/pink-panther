@@ -49,6 +49,8 @@ const SCENARIOS: Array[String] = [
 	"host_leaves_countdown",     # the host quits during "3, 2, 1"
 	"client_leaves_countdown",   # the client quits during "3, 2, 1"
 	"lossy_link",                # every packet through a relay that drops 8 % and delays 20-80 ms (jitter, reordering)
+	"host_menu_during_load",     # the host presses NEXT ROUND, then MAIN MENU before the next round loaded
+	"third_player_joins",        # a third computer tries to join a running match (a third process)
 ]
 ## lossy_link: the orchestrator relays the client's UDP packets on this port + the scenario's port offset.
 const RELAY_PORT_OFFSET: int = 100
@@ -117,6 +119,9 @@ func _run() -> void:
 	if _role_arg == "host":
 		PlayerProfile.set_player_name("Edge Host")
 		await _run_host_part()
+	elif _role_arg == "intruder":
+		PlayerProfile.set_player_name("Edge Third")
+		await _run_intruder_part()
 	else:
 		PlayerProfile.set_player_name("Edge Client")
 		await _run_client_part()
@@ -179,7 +184,10 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 		relay_port = port + RELAY_PORT_OFFSET
 		if not _relay_start(relay_port, port):
 			problems.append("could not open the lossy relay on port %d" % relay_port)
-	for side: String in ["host", "client"]:
+	var sides: Array[String] = ["host", "client"]
+	if scenario == "third_player_joins":
+		sides.append("intruder")
+	for side: String in sides:
 		var log_path: String = "user://net_edge_%s_%s.log" % [scenario, side]
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(log_path))
 		logs[side] = log_path
@@ -191,14 +199,16 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 		if side == "client" and relay_port > 0:
 			args.append("connect_port=" + str(relay_port))
 		pids[side] = OS.create_process(OS.get_executable_path(), args)
-	if int(pids["host"]) <= 0 or int(pids["client"]) <= 0:
-		problems.append("could not start the processes")
+	var running: Dictionary = {}
+	for side: String in sides:
+		running[side] = int(pids[side]) > 0
+		if not bool(running[side]):
+			problems.append("could not start the %s process" % side)
 	var killed_host: bool = false
 	# Ask about a process only until it is gone: once reaped, Godot prints an error for every later question.
-	var running: Dictionary = {"host": int(pids["host"]) > 0, "client": int(pids["client"]) > 0}
 	var left: float = SCENARIO_TIMEOUT
-	while left > 0.0 and (bool(running["host"]) or bool(running["client"])):
-		for side: String in ["host", "client"]:
+	while left > 0.0 and running.values().has(true):
+		for side: String in sides:
 			if bool(running[side]) and not OS.is_process_running(int(pids[side])):
 				running[side] = false
 		if not killed_host and bool(running["host"]) and FileAccess.file_exists(kill_file):
@@ -208,7 +218,7 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 			print("    (orchestrator: killed the host process)")
 		await get_tree().create_timer(0.25).timeout
 		left -= 0.25
-	for side: String in ["host", "client"]:
+	for side: String in sides:
 		if bool(running[side]) and OS.is_process_running(int(pids[side])):
 			OS.kill(int(pids[side]))
 			problems.append("%s: still running after %d s (killed)" % [side, int(SCENARIO_TIMEOUT)])
@@ -220,7 +230,7 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 		_relay_stop()
 
 	var states: Dictionary = {}
-	for side: String in ["host", "client"]:
+	for side: String in sides:
 		var text: String = FileAccess.get_file_as_string(String(logs[side]))
 		states[side] = {}
 		var done: bool = false
@@ -366,6 +376,10 @@ func _run_host_part() -> void:
 			await _host_client_leaves_playing(MatchTypes.Phase.COUNTDOWN)
 		"lossy_link":
 			await _host_lossy_link()
+		"host_menu_during_load":
+			await _host_menu_during_load()
+		"third_player_joins":
+			await _host_third_player_joins()
 		_:
 			_fail("unknown scenario '%s'" % _scenario)
 
@@ -400,6 +414,10 @@ func _run_client_part() -> void:
 			await _client_leaves_countdown()
 		"lossy_link":
 			await _client_lossy_link()
+		"host_menu_during_load":
+			await _client_host_leaves_endscreen()
+		"third_player_joins":
+			await _client_third_player_joins()
 		_:
 			_fail("unknown scenario '%s'" % _scenario)
 
@@ -1027,6 +1045,69 @@ func _client_lossy_link() -> void:
 	await _wait_flag("finish", 30.0)
 	_send_flag("client_done")
 	await _seconds(0.5)
+
+
+# --- 9. The host goes to the menu while the next round loads ----------------------------------------
+
+func _host_menu_during_load() -> void:
+	if not await _host_start(Roles.PANTHER):
+		return
+	MatchState.request_end(Roles.CLOUSEAU, MatchTypes.REASON_TIME_UP)
+	_check(await _wait_until(func() -> bool: return EndCutscene.banner_ready(), 6.0), "host: the end screen never showed")
+	await _frames(5)
+	var next_button: Button = _overlay_rematch_button()
+	var menu_button: Button = _overlay_button("MAIN MENU")
+	_check(next_button != null and menu_button != null, "host: the end buttons are missing")
+	if next_button == null or menu_button == null:
+		return
+	_info("host presses NEXT ROUND, then MAIN MENU 3 frames later (the load waits for the client to stop syncing)")
+	next_button.pressed.emit()
+	await _frames(3)
+	if is_instance_valid(menu_button):
+		menu_button.pressed.emit()
+	_check(await _wait_until(_menu_is_open, 5.0), "host: the menu did not open")
+	await _seconds(3.0)
+	_check(_menu_is_open(), "BUG: the host left the menu again (current scene: %s): the cancelled load went on" % _scene_name())
+	_check(MatchState.get_match() == null, "BUG: a match was opened on the host after MAIN MENU")
+	_check(not Net.is_networked(), "host: still networked after MAIN MENU")
+
+
+# --- 10. A third computer tries to join ------------------------------------------------------------
+
+func _host_third_player_joins() -> void:
+	if not await _host_start(Roles.PANTHER):
+		return
+	var client_id: int = Net.get_other_peer_id()
+	var match_id: int = _match_id()
+	_check(await _wait_until(func() -> bool: return _flags.has("client_done"), 40.0), "host: the client never finished")
+	_check(Net.get_other_peer_id() == client_id, "host: the client changed (was %d, now %d)" % [client_id, Net.get_other_peer_id()])
+	_check(_match_id() == match_id and MatchState.is_playing(), "host: the match was disturbed by the third computer")
+	_check(multiplayer.get_peers().size() == 1, "host: %d peers connected" % multiplayer.get_peers().size())
+
+
+func _client_third_player_joins() -> void:
+	if not await _client_start():
+		return
+	var panther: Character = _character(Roles.PANTHER)
+	_check(panther != null, "no Panther")
+	# The intruder tries for up to Net.CONNECT_TIMEOUT (8 s) from about 4 s after the start.
+	await _walk_local(60)
+	await _seconds(12.0)
+	_check(MatchState.is_playing() and Net.get_local_role() == Roles.CLOUSEAU, "the match here was disturbed")
+	_send_flag("client_done")
+	await _seconds(0.5)
+
+
+func _run_intruder_part() -> void:
+	await _seconds(4.0)
+	var failed: Array[bool] = [false]
+	Net.connection_failed.connect(func() -> void: failed[0] = true)
+	_check(Net.join("127.0.0.1", _port) == OK, "intruder: join() failed to start")
+	_check(await _wait_until(func() -> bool: return failed[0] or not Net.is_networked(), Net.CONNECT_TIMEOUT + 4.0),
+			"intruder: neither refused nor timed out")
+	_check(Net.get_local_role() == &"" and MatchState.get_match() == null, "intruder: got into the match")
+	_check(Net.last_message.begins_with("Could not connect"), "intruder: last message '%s'" % Net.last_message)
+	_info("intruder: refused (%s)" % Net.last_message)
 
 
 # =====================================================================================================
