@@ -46,7 +46,15 @@ const SCENARIOS: Array[String] = [
 	"secret_exit",               # Clouseau's computer never gets the active exit before the end
 	"lag_spikes",                # both computers freeze for short moments; one long freeze at a round end
 	"host_killed_playing",       # the host's process dies (no goodbye packet): ENet timeout on the client
+	"host_leaves_countdown",     # the host quits during "3, 2, 1"
+	"client_leaves_countdown",   # the client quits during "3, 2, 1"
+	"lossy_link",                # every packet through a relay that drops 8 % and delays 20-80 ms (jitter, reordering)
 ]
+## lossy_link: the orchestrator relays the client's UDP packets on this port + the scenario's port offset.
+const RELAY_PORT_OFFSET: int = 100
+const RELAY_DROP: float = 0.08
+const RELAY_DELAY_MS_MIN: int = 20
+const RELAY_DELAY_MS_MAX: int = 80
 
 var _role_arg: String = ""
 var _scenario: String = ""
@@ -63,6 +71,14 @@ var _lag_every: int = 0
 var _lag_ms_min: int = 0
 var _lag_ms_max: int = 0
 var _frame_counter: int = 0
+## lossy_link relay (orchestrator only): the socket the client talks to, the socket that talks to the host,
+## the client's address, and the packets on their way: [deliver_at_msec, to_host, PackedByteArray].
+var _relay_client_side: PacketPeerUDP = null
+var _relay_host_side: PacketPeerUDP = null
+var _relay_client_ip: String = ""
+var _relay_client_port: int = 0
+var _relay_queue: Array[Array] = []
+var _relay_stats: Dictionary = {"relayed": 0, "dropped": 0}
 
 
 func _ready() -> void:
@@ -70,6 +86,11 @@ func _ready() -> void:
 	_scenario = _arg("scenario")
 	_port = int(_arg("port", "0"))
 	_run.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if _relay_client_side != null:
+		_relay_poll()
 
 
 func _physics_process(_delta: float) -> void:
@@ -152,6 +173,12 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 	var pids: Dictionary = {}
 	var kill_file: String = _kill_file(scenario)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(kill_file))
+	var problems: Array[String] = []
+	var relay_port: int = 0
+	if scenario == "lossy_link":
+		relay_port = port + RELAY_PORT_OFFSET
+		if not _relay_start(relay_port, port):
+			problems.append("could not open the lossy relay on port %d" % relay_port)
 	for side: String in ["host", "client"]:
 		var log_path: String = "user://net_edge_%s_%s.log" % [scenario, side]
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(log_path))
@@ -161,8 +188,9 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 			"--log-file", ProjectSettings.globalize_path(log_path),
 			SCENE_PATH, "--", "edge_role=" + side, "scenario=" + scenario, "port=" + str(port),
 		])
+		if side == "client" and relay_port > 0:
+			args.append("connect_port=" + str(relay_port))
 		pids[side] = OS.create_process(OS.get_executable_path(), args)
-	var problems: Array[String] = []
 	if int(pids["host"]) <= 0 or int(pids["client"]) <= 0:
 		problems.append("could not start the processes")
 	var killed_host: bool = false
@@ -185,6 +213,11 @@ func _run_scenario(scenario: String, port: int) -> Array[String]:
 			OS.kill(int(pids[side]))
 			problems.append("%s: still running after %d s (killed)" % [side, int(SCENARIO_TIMEOUT)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(kill_file))
+	if relay_port > 0:
+		print("    (relay: %d packets relayed, %d dropped)" % [int(_relay_stats["relayed"]), int(_relay_stats["dropped"])])
+		if int(_relay_stats["dropped"]) == 0:
+			problems.append("the lossy relay dropped nothing (did the client use it?)")
+		_relay_stop()
 
 	var states: Dictionary = {}
 	for side: String in ["host", "client"]:
@@ -238,6 +271,63 @@ func _kill_file(scenario: String) -> String:
 	return "user://net_edge_%s.kill" % scenario
 
 
+# --- lossy_link: a UDP relay between the client and the host ----------------------------------------
+# ENet runs over UDP: the client sends to the relay, the relay forwards to the host and back. Every
+# packet is dropped with RELAY_DROP chance, the rest are held for a random 20-80 ms (jitter; later
+# packets may overtake earlier ones). Nothing in the game is changed for this.
+
+func _relay_start(listen_port: int, host_port: int) -> bool:
+	_relay_client_side = PacketPeerUDP.new()
+	if _relay_client_side.bind(listen_port, "127.0.0.1") != OK:
+		_relay_client_side = null
+		return false
+	_relay_host_side = PacketPeerUDP.new()
+	_relay_host_side.bind(0, "127.0.0.1")
+	_relay_host_side.set_dest_address("127.0.0.1", host_port)
+	_relay_queue.clear()
+	_relay_stats = {"relayed": 0, "dropped": 0}
+	return true
+
+
+func _relay_stop() -> void:
+	if _relay_client_side != null:
+		_relay_client_side.close()
+	if _relay_host_side != null:
+		_relay_host_side.close()
+	_relay_client_side = null
+	_relay_host_side = null
+	_relay_queue.clear()
+
+
+func _relay_poll() -> void:
+	while _relay_client_side.get_available_packet_count() > 0:
+		var packet: PackedByteArray = _relay_client_side.get_packet()
+		_relay_client_ip = _relay_client_side.get_packet_ip()
+		_relay_client_port = _relay_client_side.get_packet_port()
+		_relay_enqueue(packet, true)
+	while _relay_host_side.get_available_packet_count() > 0:
+		_relay_enqueue(_relay_host_side.get_packet(), false)
+	var now: int = Time.get_ticks_msec()
+	var waiting: Array[Array] = []
+	for entry: Array in _relay_queue:
+		if int(entry[0]) > now:
+			waiting.append(entry)
+		elif bool(entry[1]):
+			_relay_host_side.put_packet(entry[2])
+		elif _relay_client_port != 0:
+			_relay_client_side.set_dest_address(_relay_client_ip, _relay_client_port)
+			_relay_client_side.put_packet(entry[2])
+	_relay_queue = waiting
+
+
+func _relay_enqueue(packet: PackedByteArray, to_host: bool) -> void:
+	if randf() < RELAY_DROP:
+		_relay_stats["dropped"] = int(_relay_stats["dropped"]) + 1
+		return
+	_relay_stats["relayed"] = int(_relay_stats["relayed"]) + 1
+	_relay_queue.append([Time.get_ticks_msec() + randi_range(RELAY_DELAY_MS_MIN, RELAY_DELAY_MS_MAX), to_host, packet])
+
+
 # =====================================================================================================
 # Host and client parts, one pair per scenario
 # =====================================================================================================
@@ -270,6 +360,12 @@ func _run_host_part() -> void:
 			await _host_secret_exit()
 		"lag_spikes":
 			await _host_lag_spikes()
+		"host_leaves_countdown":
+			await _host_leaves_countdown()
+		"client_leaves_countdown":
+			await _host_client_leaves_playing(MatchTypes.Phase.COUNTDOWN)
+		"lossy_link":
+			await _host_lossy_link()
 		_:
 			_fail("unknown scenario '%s'" % _scenario)
 
@@ -298,6 +394,12 @@ func _run_client_part() -> void:
 			await _client_secret_exit()
 		"lag_spikes":
 			await _client_lag_spikes()
+		"host_leaves_countdown":
+			await _client_host_leaves_countdown()
+		"client_leaves_countdown":
+			await _client_leaves_countdown()
+		"lossy_link":
+			await _client_lossy_link()
 		_:
 			_fail("unknown scenario '%s'" % _scenario)
 
@@ -422,8 +524,8 @@ func _client_host_leaves_endscreen() -> void:
 
 # --- 3. The client leaves ------------------------------------------------------------------------
 
-func _host_client_leaves_playing() -> void:
-	if not await _host_start(Roles.CLOUSEAU):
+func _host_client_leaves_playing(phase: int = MatchTypes.Phase.PLAYING) -> void:
+	if not await _host_start(Roles.CLOUSEAU, phase):
 		return
 	_check(await _wait_until(func() -> bool: return MatchState.end_reason == MatchTypes.REASON_DISCONNECT, 10.0),
 			"host: the client quit but the match did not end as disconnect (phase %d, reason '%s')" % [MatchState.phase, MatchState.end_reason])
@@ -454,6 +556,31 @@ func _client_leaves_playing() -> void:
 	await _walk_local(20)
 	_info("client quits mid-match")
 	_side_done()  # quits
+
+
+func _client_leaves_countdown() -> void:
+	if not await _client_start(MatchTypes.Phase.COUNTDOWN):
+		return
+	_info("client quits during the countdown (%.1f s left)" % MatchState.countdown_left)
+	_side_done()  # quits
+
+
+## The host quits during "3, 2, 1" (once the client is in the countdown too).
+func _host_leaves_countdown() -> void:
+	if not await _host_start(Roles.PANTHER, MatchTypes.Phase.COUNTDOWN):
+		return
+	await _wait_flag("in_countdown", 5.0)
+	_info("host quits during the countdown (%.1f s left)" % MatchState.countdown_left)
+	_side_done()  # quits
+
+
+func _client_host_leaves_countdown() -> void:
+	if not await _client_start(MatchTypes.Phase.COUNTDOWN):
+		return
+	_send_flag("in_countdown")
+	_check(await _wait_until(func() -> bool: return _session_end_reasons.has(Net.END_HOST_LEFT), 10.0),
+			"the client never noticed that the host left")
+	await _check_back_in_menu("The host left.")
 
 
 ## The client presses MAIN MENU on the end screen, then joins the same host again: a fresh series.
@@ -726,10 +853,15 @@ func _host_secret_exit() -> void:
 	_check(Net.get_local_role() == Roles.CLOUSEAU, "host: round 2 role is not Clouseau")
 	await _wait_flag("client_ready_2", 10.0)
 	MatchState.report_diamond_touched(Roles.PANTHER)
-	_check(MatchState.get_active_exit_for(Roles.CLOUSEAU) == -1 or MatchState.is_authority,
-			"host: get_active_exit_for(Clouseau) leaks on the host")
-	_info("round 2: active exit %d (host Clouseau, client Panther)" % MatchState.active_exit_id)
+	# The host is Clouseau now. It judges the exit, so MatchState holds the id here (a design limit of a
+	# host-authoritative game: see AGENT_REPORT.md), but nothing this player sees may show it.
+	_check(MatchState.active_exit_id >= 0, "host: no active exit after the diamond was taken (round 2)")
+	_check(LocalView.view_role == Roles.CLOUSEAU, "host: round 2 view is not Clouseau")
+	_check(MatchState.get_active_exit_for(LocalView.view_role) == -1,
+			"host: get_active_exit_for(Clouseau) shows the secret exit to the host's Clouseau")
 	await _seconds(1.5)
+	_check(_pulsing_exits().is_empty(), "host: the host's Clouseau view draws exit(s) %s as active" % [_pulsing_exits()])
+	_info("round 2: active exit %d (host Clouseau, client Panther), drawn active here: %s" % [MatchState.active_exit_id, _pulsing_exits()])
 	_send_flag("check_known", MatchState.active_exit_id)
 	await _wait_flag("client_done", 15.0)
 
@@ -757,6 +889,7 @@ func _client_secret_exit() -> void:
 		frames_checked += 1
 		await get_tree().physics_frame
 	_check(MatchState.diamond_holder == Roles.PANTHER, "round 1: the client never learned that the diamond was taken")
+	_check(_pulsing_exits().is_empty(), "round 1: Clouseau's view draws exit(s) %s as active" % [_pulsing_exits()])
 	_check(leaks.is_empty(), "SECRET EXIT LEAK on Clouseau's computer: %s" % ", ".join(leaks.slice(0, 5)))
 	_info("round 1: checked %d frames, the host's exit was %d, the client saw %d" % [frames_checked, int(_flag_values.get("check_hidden", -2)), MatchState.active_exit_id])
 	_send_flag("hidden_checked")
@@ -773,6 +906,7 @@ func _client_secret_exit() -> void:
 	_check(MatchState.active_exit_id == host_exit and host_exit >= 0,
 			"round 2: the Panther's computer has exit %d, the host picked %d" % [MatchState.active_exit_id, host_exit])
 	_check(MatchState.get_active_exit_for(Roles.PANTHER) == host_exit, "round 2: get_active_exit_for(Panther) is wrong")
+	_info("round 2: the Panther's view draws exit(s) %s as active (host picked %d)" % [_pulsing_exits(), host_exit])
 	_send_flag("client_done")
 	await _seconds(0.5)
 
@@ -828,35 +962,105 @@ func _client_lag_spikes() -> void:
 	await _seconds(0.5)
 
 
+# --- 8. A lossy, jittery link (the orchestrator's relay) -----------------------------------------
+
+func _host_lossy_link() -> void:
+	if not await _host_start(Roles.PANTHER):
+		return
+	_log_state("r1_start")
+	var clouseau: Character = _character(Roles.CLOUSEAU)
+	var start: Vector2 = clouseau.position if clouseau != null else Vector2.ZERO
+	await _walk_local(40)
+	var objects: Node = (MatchState.get_match() as Match).get_map().get_ability_objects_root()
+	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, &"edge_lossy"), 15.0),
+			"host: the client's forwarded effect did not arrive over the lossy link")
+	_check(await _wait_until(func() -> bool: return objects.get_child_count() > 0, 15.0),
+			"host: the client's Lasso did not appear over the lossy link")
+	_check(await _wait_until(func() -> bool: return clouseau != null and clouseau.position.distance_to(start) > MOVED_PX, 15.0),
+			"host: the client's Clouseau never moved here over the lossy link")
+	_info("ping over the lossy link: %d ms" % Net.get_ping_ms())
+	await _wait_flag("round1_checked", 20.0)
+	MatchState.request_end(Roles.PANTHER, MatchTypes.REASON_ESCAPED)
+	_check(await _wait_until(func() -> bool: return EndCutscene.banner_ready(), 6.0), "host: the end screen never showed")
+	await _frames(5)
+	_log_state("r1_end")
+	var old_match: int = _match_id()
+	var button: Button = _overlay_rematch_button()
+	if button != null:
+		button.pressed.emit()
+	else:
+		Net.request_rematch()
+	_check(await _wait_until(func() -> bool: return _match_id() != old_match and MatchState.is_playing(), 30.0), "host: round 2 did not start")
+	_log_state("r2_start")
+	await _walk_local(40)
+	await _seconds(3.0)
+	_send_flag("finish")
+	await _wait_flag("client_done", 20.0)
+
+
+func _client_lossy_link() -> void:
+	if not await _client_start():
+		return
+	_log_state("r1_start")
+	var panther: Character = _character(Roles.PANTHER)
+	var start: Vector2 = panther.position if panther != null else Vector2.ZERO
+	await _walk_local(40)
+	MatchState.request_effect(Roles.PANTHER, &"edge_lossy", 60.0, {})
+	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, &"edge_lossy"), 15.0),
+			"the forwarded effect did not come back over the lossy link")
+	var mine: Character = _character(Roles.CLOUSEAU)
+	_check(mine != null and mine.request_ability(1), "the Lasso did not activate")
+	_check(await _wait_until(func() -> bool: return panther != null and panther.position.distance_to(start) > MOVED_PX, 15.0),
+			"the host's Panther never moved here over the lossy link")
+	_info("ping over the lossy link: %d ms" % Net.get_ping_ms())
+	_send_flag("round1_checked")
+	_check(await _wait_until(func() -> bool: return MatchState.phase == MatchTypes.Phase.ENDED, 20.0), "round 1 did not end")
+	_check(MatchState.end_reason == MatchTypes.REASON_ESCAPED, "wrong end reason %s" % MatchState.end_reason)
+	await _frames(5)
+	_check(await _wait_until(func() -> bool: return EndCutscene.banner_ready(), 6.0), "the end screen never showed")
+	_log_state("r1_end")
+	var old_match: int = _match_id()
+	_check(await _wait_until(func() -> bool: return _match_id() != old_match and MatchState.is_playing(), 30.0), "round 2 did not start")
+	_check(Net.get_local_role() == Roles.PANTHER, "round 2 did not swap the roles")
+	_log_state("r2_start")
+	await _walk_local(40)
+	await _wait_flag("finish", 30.0)
+	_send_flag("client_done")
+	await _seconds(0.5)
+
+
 # =====================================================================================================
 # Helpers
 # =====================================================================================================
 
-## Host: start hosting as `role`, wait for the client and a running match.
-func _host_start(role: StringName) -> bool:
+## Host: start hosting as `role`, wait for the client and a match in `phase` (PLAYING by default).
+func _host_start(role: StringName, phase: int = MatchTypes.Phase.PLAYING) -> bool:
 	if Net.host(_port, role) != OK:
 		_fail("host() failed on port %d" % _port)
 		return false
 	if not await _wait_until(func() -> bool: return Net.get_other_peer_id() != 0, 20.0):
 		_fail("host: the client did not connect")
 		return false
-	if not await _wait_until(func() -> bool: return MatchState.get_match() != null and MatchState.is_playing(), 30.0):
-		_fail("host: the match did not start")
+	if not await _wait_until(func() -> bool: return MatchState.get_match() != null and MatchState.phase == phase, 30.0):
+		_fail("host: the match did not reach phase %d" % phase)
 		return false
-	await _frames(5)
+	if phase == MatchTypes.Phase.PLAYING:
+		await _frames(5)
 	return true
 
 
-## Client: join the host (it started at the same time, so wait a moment), wait for a running match.
-func _client_start() -> bool:
+## Client: join the host (it started at the same time, so wait a moment), wait for a match in `phase`.
+## `connect_port=` (lossy_link) points the client at the orchestrator's lossy relay instead of the host.
+func _client_start(phase: int = MatchTypes.Phase.PLAYING) -> bool:
 	await _seconds(1.0)
-	if Net.join("127.0.0.1", _port) != OK:
+	if Net.join("127.0.0.1", int(_arg("connect_port", str(_port)))) != OK:
 		_fail("join() failed")
 		return false
-	if not await _wait_until(func() -> bool: return MatchState.get_match() != null and MatchState.is_playing(), 30.0):
-		_fail("the match did not start (last status: %s)" % Net.last_message)
+	if not await _wait_until(func() -> bool: return MatchState.get_match() != null and MatchState.phase == phase, 30.0):
+		_fail("the match did not reach phase %d (last status: %s)" % [phase, Net.last_message])
 		return false
-	await _frames(5)
+	if phase == MatchTypes.Phase.PLAYING:
+		await _frames(5)
 	return true
 
 
@@ -903,6 +1107,18 @@ func _overlay_rematch_button() -> Button:
 		if (node as Button).text != "MAIN MENU":
 			return node as Button
 	return null
+
+
+## Exit ids whose floor mat this computer draws as the active, pulsing exit (ExitZone._pulsing is set in _draw).
+func _pulsing_exits() -> Array[int]:
+	var result: Array[int] = []
+	var match_scene: Match = MatchState.get_match() as Match
+	if match_scene == null:
+		return result
+	for exit: Node in match_scene.get_map().get_exits():
+		if bool(exit.get("_pulsing")):
+			result.append(int(exit.get("exit_id")))
+	return result
 
 
 func _director() -> SeriesDirector:
