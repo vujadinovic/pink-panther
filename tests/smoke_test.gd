@@ -6,7 +6,7 @@ const ARCHIVED_CLASSES: Array[String] = [
 	"Player", "PlayerVisual", "Inspector", "PaintableWall", "HazardArea", "Key" + "Colors",
 ]
 const INPUT_ACTIONS: Array[String] = [
-	"p1_roll", "p2_roll",
+	"p1_roll", "p2_roll", "p2_boost",
 	"p1_move_left", "p1_move_right", "p1_move_up", "p1_move_down",
 	"p1_ability_1", "p1_ability_2", "p1_ability_3",
 	"p2_move_left", "p2_move_right", "p2_move_up", "p2_move_down",
@@ -268,13 +268,17 @@ func _test_time_up() -> void:
 
 func _test_abilities() -> void:
 	await _test_roll()
+	await _test_boost()
 	await _test_reveal_and_effects()
 
 
 func _test_roll() -> void:
 	var match_node: Match = await _start_match()
-	for role: StringName in Roles.ALL:
-		await _check_roll(match_node.get_character(role))
+	await _check_roll(match_node.get_character(Roles.PANTHER))
+	# Clouseau does not roll: he has the boost.
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	_scripted(clouseau).press_roll()
+	_check(not clouseau.request_roll() and clouseau.anim == &"", "Clouseau rolled (he has no roll)")
 	await _end_match(match_node)
 
 
@@ -304,6 +308,38 @@ func _check_roll(character: Character) -> void:
 	await _frames(30)
 
 
+func _test_boost() -> void:
+	var match_node: Match = await _start_match()
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var input: ScriptedInput = _scripted(clouseau)
+	_check(is_equal_approx(clouseau.boost_multiplier, 1.3) and clouseau.boost_duration == 2.0 and clouseau.boost_cooldown == 3.0, "boost is not +30%% for 2 s with a 3 s cooldown")
+	_check(not panther.request_boost(), "the Panther boosted (only Clouseau has the boost)")
+	input.move = Vector2.RIGHT
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0) < 2.0, "Clouseau's normal speed is %.0f" % clouseau.move_speed)
+	input.press_boost()
+	_check(clouseau.is_boosting() and clouseau.get_boost_cooldown_left() > 2.9, "the boost did not start")
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0 * 1.3) < 3.0, "boosted speed is %.0f (want 468)" % clouseau.move_speed)
+	_check(not clouseau.request_boost(), "boosted during the boost / cooldown")
+	await _frames(100)
+	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - 360.0) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
+	_check(not clouseau.request_boost(), "the boost ignores its cooldown")
+	# A slow from an ability multiplies with the boost.
+	await _frames(200)
+	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 3.0, {"speed_mult": 0.5})
+	_check(clouseau.request_boost(), "the boost did not come back after the cooldown")
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0 * 0.5 * 1.3) < 3.0, "slow x boost speed is %.0f (want 234)" % clouseau.move_speed)
+	# Rooted: no boost.
+	input.move = Vector2.ZERO
+	await _frames(400)
+	MatchState.request_effect(Roles.CLOUSEAU, &"root", 0.5, {"rooted": true})
+	_check(not clouseau.request_boost(), "boosted while rooted")
+	await _end_match(match_node)
+
+
 func _test_reveal_and_effects() -> void:
 	var match_node: Match = await _start_match()
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
@@ -311,7 +347,8 @@ func _test_reveal_and_effects() -> void:
 	MatchState.request_effect(Roles.CLOUSEAU, &"mute", 0.5, {"silenced": true})
 	_check(not clouseau.request_ability(0), "a silenced character used an ability")
 	await _frames(40)
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	_check(clouseau.request_ability(0), "the Net did not activate")
+	MatchState.request_effect(Roles.PANTHER, &"revealed", 2.0, {MatchTypes.PARAM_REVEALED: true})
 	_check(MatchState.has_effect(Roles.PANTHER, &"revealed"), "no revealed effect")
 	_check(MatchState.is_revealed(Roles.PANTHER), "the Panther is not revealed")
 	await _frames(132)
@@ -345,7 +382,7 @@ func _test_fog() -> void:
 	_check(clouseau.visible, "Clouseau in the same room is hidden")
 	clouseau.global_position = home
 	await _frames(3)
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	MatchState.request_effect(Roles.PANTHER, &"revealed", 2.0, {MatchTypes.PARAM_REVEALED: true})
 	LocalView.set_view_role(Roles.CLOUSEAU)
 	await _frames(3)
 	_check(panther.visible, "the revealed Panther is hidden")
@@ -440,8 +477,8 @@ func _test_character_hooks() -> void:
 	_check(slots.get_cooldown_left(0) == 0.0 and not MatchState.is_revealed(Roles.PANTHER), "play_remote ran the ability")
 	var activated: Array = []
 	slots.ability_activated.connect(func(slot: int, id: StringName) -> void: activated.append([slot, id]))
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
-	_check(activated == [[0, &"reveal"]], "ability_activated: %s" % str(activated))
+	_check(clouseau.request_ability(0), "the Net did not activate")
+	_check(activated == [[0, &"net"]], "ability_activated: %s" % str(activated))
 
 	var objects: Array[String] = []
 	slots.world_object_spawned.connect(

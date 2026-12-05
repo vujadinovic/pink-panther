@@ -8,9 +8,9 @@
   traps, paint, the `Events` / `GameState` autoloads) is gone from the game; it sits in `archive/`. Ignore older
   notes about it.
 - **Works:** one-PC local match: generated map, doors, diamond, exits (fixed / random), catch, timer, HUD, fog of
-  war, roll for both characters, ability slots.
+  war, the Panther's roll, Clouseau's speed boost, ability slots.
 - **Not built:** networking (NET-1 connection and menu, NET-2 sync) and the real abilities (ABIL-P: all three
-  Panther slots are empty; ABIL-C: only the Magnifier placeholder).
+  Panther slots are empty). Clouseau's three abilities (net, lasso, fake diamond) are built (branch `closeau`).
 - **Tested:** headless smoke test, animation preview, scripted key presses. **No full match has been played by hand.**
 - **Your task:** find your area below. Its contract is in `docs/MULTIPLAYER_PLAN.md` section 6 and its brief in
   section 7. Sections 1-5 of that file are the history of the foundation; their rules (including "do not implement
@@ -38,10 +38,27 @@ computer.
   **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
 - **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, walls
   and closed doors block it). The opponent is drawn only when the viewing player can see him.
-- **Roll** (Space): both characters have it, about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the
-  Panther's rolls are slides. No invulnerability: Clouseau can catch a rolling Panther.
-- **3 ability slots** per character (keys I/O/P). Placeholder now: Clouseau **Magnifier** (slot 1, reveals
-  the Panther through walls for 2 s). The Panther's slots are empty. Real abilities: ABIL-P / ABIL-C.
+- **Panther's roll** (Space): about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the rolls are slides.
+  No invulnerability: Clouseau can catch a rolling Panther. **Clouseau does not roll.**
+- **Clouseau's speed boost** (Enter while developing, input action `p2_boost`): +30% speed for 2 s, then it is
+  ready again 3 s after the start (the cooldown includes the 2 s). A base action like the roll, not an ability slot. It multiplies with slows from the Panther's
+  abilities (a 50% slow plus the boost = 0.65x). Silence does not block it, `rooted` and the countdown do.
+  The HUD does not show it yet (the HUD belongs to NET-1).
+- **3 ability slots** per character (keys I/O/P; in local mode Clouseau uses `,` `.` `/`). The Panther's slots
+  are empty (ABIL-P). **Clouseau's abilities** (all aimed along the way he looks = his last move direction, all
+  made of the arm drawn by `ClouseauArmRig` and a world object that plays on every peer):
+  - **I Net** (15 s cooldown): a net thrown 3 tiles. It opens in flight. **A hit catches the Panther: Clouseau
+    wins** (the net closes around him for 0.45 s, then `report_catch()`). A miss is hauled back by its rope.
+    Effect on the Panther: `netted` (rooted, silenced).
+  - **O Lasso** (20 s): a rope loop thrown 8 tiles. A hit holds the Panther for 2 s: effect `lasso` (`speed_mult`
+    0.9 = 10% slower) and he cannot get farther than 10 tiles from Clouseau (his own peer clamps him). When the time
+    is up the rope pulls him 1 tile toward Clouseau (forced move) and falls off. A miss is hauled back.
+  - **P Fake diamond** (45 s, like Ahri's Charm): Clouseau takes the fake diamond out of his pocket, waves it and
+    sends a glint 6 tiles. A hit Panther is charmed for 3 s: effect `charm` (`speed_mult` 0.2, `silenced`), hearts around
+    him, and he walks toward Clouseau at 20% speed (about 3.6 tiles in 3 s; `Character.set_move_override`), ignoring his keys. Clouseau stands still
+    (`lure_pose` = rooted) and keeps waving. A charmed Panther who gets to Clouseau is caught by the normal touch (only when he was hit from about 3.5 tiles or closer).
+  All numbers are exports on the ability scripts (`scripts/abilities/clouseau/*_ability.gd`). Tests:
+  `godot --headless res://tests/abil_c/abil_c_test.tscn` (must print `ABIL-C TEST: PASS`).
 
 ## Tech
 
@@ -62,6 +79,7 @@ godot --headless --import                    # after adding or changing assets
 godot --headless --quit-after 600            # main scene ~10 s: must print NO errors
 godot --headless res://tests/smoke_test.tscn # must end with "SMOKE TEST: PASS"
 godot --headless --fixed-fps 60 res://scenes/characters/anim_preview.tscn -- autotest   # ANIM PREVIEW: PASS
+godot --headless res://tests/abil_c/abil_c_test.tscn   # ABIL-C TEST: PASS (Clouseau's abilities)
 ```
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete
@@ -77,12 +95,13 @@ Other tools: `godot --headless --script res://tools/build_map.gd` (map),
 | | Panther | Clouseau (test keys) |
 |---|---|---|
 | Move | WASD | Arrow keys |
-| Roll | Space | Enter (or Numpad 0) |
+| Roll / boost | Space (roll) | Enter (speed boost; Clouseau has no roll) |
 | Abilities 1 / 2 / 3 | I / O / P | `,` `.` `/` (or Numpad 1 2 3) |
 
 Tab switches whose view (camera, fog, HUD) is shown; both stay controllable. R restarts.
 The Clouseau keys exist only so two characters fit on one keyboard. **Over the network each player, Clouseau
-too, uses WASD + Space + I/O/P** on their own computer (input action set `any`) and sees only their own view.
+too, uses WASD + I/O/P** on their own computer (input action set `any`) and sees only their own view; Clouseau's
+boost is Enter there too.
 
 ## Architecture
 
@@ -152,12 +171,20 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
   `get_vision_radius()`, `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
   `add_speed_modifier(id, mult, duration)`, `play_action_anim(anim, duration)`, `get_visual()`,
   `Character.find(tree, role)`.
-- Roll: `request_roll()`, `get_roll_cooldown_left()`, exports `roll_start_speed`, `roll_end_speed`,
-  `roll_duration`, `roll_cooldown`, `roll_slide_chance`. It is a forced move, so `rooted` blocks it and
-  `silenced` does not. It syncs over the network through `position`, `anim` and `anim_phase`.
+- Roll: `request_roll()`, `get_roll_cooldown_left()`, exports `roll_enabled` (false for Clouseau),
+  `roll_start_speed`, `roll_end_speed`, `roll_duration`, `roll_cooldown`, `roll_slide_chance`. It is a forced move,
+  so `rooted` blocks it and `silenced` does not. It syncs over the network through `position`, `anim` and `anim_phase`.
+- Boost: `request_boost()`, `get_boost_cooldown_left()`, `is_boosting()`, exports `boost_enabled` (true for Clouseau),
+  `boost_multiplier` (1.3), `boost_duration` (2 s), `boost_cooldown` (3 s from the start). It is a local
+  `add_speed_modifier(&"boost", ...)` on the owner's peer, so nothing extra is synced (the position carries it).
 - Input: `CharacterInput` (base, no input), `LocalKeyboardInput` (`action_set` p1 / p2 / any),
-  `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`). API: `get_move_vector()`,
-  `get_slot_key_label(slot)`, signals `ability_pressed(slot)`, `roll_pressed`.
+  `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`, `press_boost()`). API: `get_move_vector()`,
+  `get_slot_key_label(slot)`, signals `ability_pressed(slot)`, `roll_pressed`, `boost_pressed`. The boost key is the input
+  action `p2_boost` (Enter / Numpad 0): only the p2 and any sets read it, the Panther's p1 set has none.
+- Aim and charm hooks (owner peer only): `set_facing_lock(direction, duration)` keeps the look along a throw
+  (call it every frame to hold it); `set_move_override(direction, duration)` / `clear_move_override()` /
+  `is_move_overridden()` make the character walk along `direction` instead of his keys (a charm; zero = stand still;
+  roll is blocked meanwhile). Speed effects still apply.
 - Visuals: `PantherVisual` / `ClouseauVisual`: `look_dir`, `move_speed`, `anim` (`&""`, `&"roll"`, `&"slide"`),
   `anim_phase`, `flash()`, `get_current_texture()`.
 
@@ -238,8 +265,9 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Sight is a 360 degree circle (8 tiles), not a cone. Fog leaves the map faintly readable.
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
 - Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
-- Roll is a base action of every character, not an ability: 840 -> 320 px/s over 0.32 s, 1 s cooldown.
-  Carrying the diamond and `speed_mult` effects do not slow a roll.
+- The Panther's roll is a base action, not an ability: 840 -> 320 px/s over 0.32 s, 1 s cooldown.
+  Carrying the diamond and `speed_mult` effects do not slow a roll. Clouseau has no roll: he has a boost (+30%, 2 s,
+  3 s cooldown) on Enter instead (decided 2026-12-05).
 - Movement is owner-authoritative; match state is host-authoritative.
 - The fog mask reaches 8000 px (`fog_reach`), so the long map stays dark while the camera pans after Tab.
 - "Pink Heist MP" is a placeholder name.
