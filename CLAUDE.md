@@ -37,6 +37,7 @@ computer.
   with `godot --headless --script res://tools/build_map.gd -- layout=<txt> out=<tscn>`. The ability tests in
   `tests/abil_p/` use the standard map's cell coordinates; tests that set `MapCatalog.selected_id` must set it back
   to `MapCatalog.DEFAULT_ID`.
+- **Small maps** (`gallery`, `arena`, `crossroads` in `scenes/world/maps/`, layouts in `tools/maps/`, made by `tools/generate_small_maps.gd`, mirror-symmetric, about 60x31 tiles, test `tests/small_maps_test.tscn`).
 - **Museum map** (`scenes/world/maps/museum.tscn`, layout `tools/maps/museum.txt`, 105x47 tiles, preview in
   `docs/museum_map_preview.png`): a big museum labyrinth. The **Panther starts top-left, Clouseau bottom-left, the
   diamond is in the vault at the far right**, on the middle row. It is a **mirror image (top = bottom)**, so both
