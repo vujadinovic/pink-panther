@@ -57,6 +57,8 @@ func _start() -> void:
 				(n as CanvasItem).visible = false
 			elif n is CanvasLayer:
 				(n as CanvasLayer).visible = false
+	if "nogrid" in OS.get_cmdline_user_args():
+		(_match.get_node("Fog") as FogOfWar).use_cell_grid = false
 	_started = true
 
 
