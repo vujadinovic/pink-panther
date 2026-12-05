@@ -8,8 +8,9 @@ extends Node2D
 ## How far up the node is moved so the y-sorted World draws it before (under) everything.
 ## The paint itself is drawn back at the spill point by the child `Paint`.
 const SORT_LIFT: float = 100000.0
-## Seconds the paint takes to spread from the feet to the full triangle.
-const SPREAD_TIME: float = 0.2
+## Seconds the paint takes to spread from the feet to the full shape. Clouseau slips only
+## where the paint has already reached.
+const SPREAD_TIME: float = 0.4
 ## Seconds of fading at the end of its life.
 const FADE_TIME: float = 1.0
 
@@ -56,7 +57,7 @@ func _judge_clouseau() -> void:
 	var clouseau: Character = Character.find(get_tree(), Roles.CLOUSEAU)
 	if clouseau == null or _points.size() < 3:
 		return
-	var inside: bool = Geometry2D.is_point_in_polygon(clouseau.global_position - _spill_point, _points)
+	var inside: bool = Geometry2D.is_point_in_polygon(clouseau.global_position - _spill_point, _spread_points())
 	if inside and not _clouseau_inside:
 		MatchState.request_effect(Roles.CLOUSEAU, _effect_id, _stun_time, {
 			MatchTypes.PARAM_ROOTED: true,
@@ -65,10 +66,25 @@ func _judge_clouseau() -> void:
 	_clouseau_inside = inside
 
 
+## 0 = just spilled, 1 = spread to the full shape.
+func _get_spread() -> float:
+	return clampf(_age / SPREAD_TIME, 0.0, 1.0)
+
+
+## The part of the shape the paint covers now (the same shape scaled from the spill point).
+## Used both for drawing and for judging, so Clouseau slips only when the paint reaches him.
+func _spread_points() -> PackedVector2Array:
+	var spread: float = _get_spread()
+	var result := PackedVector2Array()
+	for p: Vector2 in _points:
+		result.append(p * spread)
+	return result
+
+
 func _draw_paint() -> void:
 	if _points.size() < 3:
 		return
-	var spread: float = clampf(_age / SPREAD_TIME, 0.0, 1.0)
+	var spread: float = _get_spread()
 	var alpha: float = clampf((_lifetime - _age) / FADE_TIME, 0.0, 1.0)
 	# _points = [near -side corner, far edge (rays 0..n), near +side corner]. The shape is cut by
 	# walls, so it can be concave: draw it as a strip of triangles (one quad per pair of rays)

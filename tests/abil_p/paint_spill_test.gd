@@ -65,6 +65,13 @@ func _test(match_node: Match) -> void:
 	_check(not panther.request_ability(SLOT), "Paint Spill ignored its cooldown")
 	await _frames(2)
 	_check(match_node.get_map().get_ability_objects_root().get_child_count() == 1, "no puddle was spawned")
+	# He stands at half the range; the paint spreads over 0.4 s, so it reaches him after ~0.2 s.
+	_check(not MatchState.has_effect(Roles.CLOUSEAU, EFFECT), "Clouseau slipped before the paint reached him")
+	var waited: int = 0
+	while not MatchState.has_effect(Roles.CLOUSEAU, EFFECT) and waited < 30:
+		await _frames(1)
+		waited += 1
+	_check(waited >= 8 and waited <= 16, "the paint reached Clouseau after %d frames, not ~12" % (waited + 2))
 	_check(MatchState.has_effect(Roles.CLOUSEAU, EFFECT), "Clouseau did not slip")
 	_check(not MatchState.can_move(Roles.CLOUSEAU), "the slipped Clouseau can move")
 	_check(not MatchState.can_act(Roles.CLOUSEAU), "the slipped Clouseau can use abilities")
