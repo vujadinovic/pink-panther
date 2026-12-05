@@ -29,3 +29,10 @@ desktop.ini
 # Local engine overrides (see tools/strict_warnings.cfg)
 override.cfg
 __pycache__/
+
+# Payments (docs/payten/plan): passwords and local data never go to git
+CitMit-Hackaton.pdf
+server/.env
+server/.venv/
+server/data/
+.pytest_cache/
