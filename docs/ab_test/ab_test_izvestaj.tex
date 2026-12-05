@@ -1,0 +1,1147 @@
+\documentclass[10pt,a4paper,twoside,openany]{book}
+% Izveštaj o A/B test engine-u za Pink Heist. Prevođenje: pdflatex dva puta (vidi Dodatak B).
+% Brojevi u tekstu dolaze iz generated/results.tex (tools/ab/study.py): ne kucaju se ručno.
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage[a4paper,left=2cm,right=2cm,top=2.3cm,bottom=2.2cm,headsep=0.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\input{generated/results.tex}
+
+% --- Srpski nazivi (babel-serbian nije instaliran) -------------------------------------------
+\addto\captionsenglish{%
+  \renewcommand{\contentsname}{Sadržaj}%
+  \renewcommand{\chaptername}{Glava}%
+  \renewcommand{\appendixname}{Dodatak}%
+  \renewcommand{\figurename}{Slika}%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\bibname}{Literatura}%
+}
+\captionsetup{labelsep=colon,font=small}
+\emergencystretch=2em
+\setlength{\parskip}{0pt}
+
+% --- Naslovi kao u knjizi Programiranje 1 ----------------------------------------------------
+\titleformat{\chapter}[display]
+  {\centering\normalfont}
+  {\LARGE\scshape\chaptertitlename\ \thechapter}
+  {1.2em}
+  {\Huge\scshape}
+  [\vspace{0.4em}{\color{black}\titlerule[0.6pt]}]
+\titlespacing*{\chapter}{0pt}{2.5em}{3em}
+\titleformat{\section}
+  {\normalfont\large\bfseries\itshape}{\thesection}{1em}{}[{\titlerule[0.4pt]}]
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\itshape}{\thesubsection}{1em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ \ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ \ #1}}
+\fancyhead[LE]{\bfseries\itshape\thepage}
+\fancyhead[RE]{\bfseries\itshape\leftmark}
+\fancyhead[LO]{\bfseries\itshape\rightmark}
+\fancyhead[RO]{\bfseries\itshape\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Definicije, primeri, napomene -------------------------------------------------------------
+\theoremstyle{definition}
+\newtheorem{definicija}{Definicija}[chapter]
+\newtheorem{primer}{Primer}[chapter]
+\newtheorem{lema}{Lema}[chapter]
+\newtheorem{tvrdjenje}{Tvrđenje}[chapter]
+\theoremstyle{remark}
+\newtheorem*{napomena}{Napomena}
+
+% --- Pitanja i zadaci: siva polja ----------------------------------------------------------------
+\definecolor{boxgray}{gray}{0.93}
+\definecolor{headgray}{gray}{0.85}
+\newcounter{pitanje}[chapter]
+\renewcommand{\thepitanje}{\thechapter.\arabic{pitanje}}
+\newcommand{\pitanjaizadaci}{%
+  \par\vspace{1.2em}\noindent\colorbox{headgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\large\bfseries Pitanja i zadaci za vežbu}}\par\vspace{0.4em}}
+\newcommand{\pitanje}[1]{\refstepcounter{pitanje}%
+  \par\vspace{0.35em}\noindent\colorbox{boxgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Pitanje \thepitanje.} \itshape #1}}\par}
+\newcommand{\zadatak}[1]{\refstepcounter{pitanje}%
+  \par\vspace{0.35em}\noindent\colorbox{boxgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Zadatak \thepitanje.} \itshape #1}}\par}
+\newcommand{\resenje}[2]{\par\vspace{0.5em}\noindent\textbf{#1.}\ #2\par}
+
+% --- Kod ----------------------------------------------------------------------------------------
+\lstdefinelanguage{GDScript}{
+  morekeywords={func,var,const,static,extends,class_name,if,elif,else,for,in,while,return,
+    and,or,not,true,false,null,signal,await,pass,match,enum,self,super},
+  morekeywords=[2]{int,float,bool,String,StringName,Dictionary,Array,PackedStringArray,Node,
+    void,Variant,FileAccess,DirAccess,SceneTree,PackedScene,Callable},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]",
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  keywordstyle=[2]\itshape,
+  commentstyle=\itshape\color{black!60},
+  stringstyle=\color{black!80},
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=2.2em,
+  tabsize=4,
+  showstringspaces=false,
+  breaklines=true,
+  aboveskip=0.6em,
+  belowskip=0.6em,
+  literate={č}{{\v{c}}}1 {ć}{{\'c}}1 {š}{{\v{s}}}1 {ž}{{\v{z}}}1 {đ}{{\dj}}1
+           {Č}{{\v{C}}}1 {Ć}{{\'C}}1 {Š}{{\v{S}}}1 {Ž}{{\v{Z}}}1 {Đ}{{\DJ}}1
+}
+\lstdefinestyle{izlaz}{basicstyle=\ttfamily\scriptsize,xleftmargin=0.5em,frame=single,
+  rulecolor=\color{black!40},breakindent=2em}
+
+\newcommand{\kod}[1]{\texttt{#1}}
+\newcommand{\pp}{\,\mathrm{pp}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\begin{document}
+
+% ================================================================================================
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\large Pink Heist MP --- tehnički izveštaj}\\[2.5cm]
+{\Huge\scshape A/B test engine}\\[0.6cm]
+{\Large\scshape za izbor dizajna glavnog menija}\\[1.2cm]
+{\large Dodela grana heširanjem, beleženje događaja,\\[0.2em]
+statistička analiza i validacija simulacijom}\\[4cm]
+{\large Godot 4.7 (GDScript) \quad$\cdot$\quad Python (NumPy, SciPy)}\\[0.4cm]
+{\normalsize grana \kod{ab-test}, decembar 2026.}
+\vfill
+{\small Svi brojevi u glavama 6 i 7 dobijeni su na \textbf{simuliranim} podacima.\\
+Pravi podaci igrača još ne postoje: oba dizajna menija nisu još spojena u igru.}
+\end{titlepage}
+
+\frontmatter
+\tableofcontents
+
+\chapter*{Predgovor}
+\addcontentsline{toc}{chapter}{Predgovor}
+\markboth{Predgovor}{Predgovor}
+
+Na game jam-u se u ovom trenutku prave dva dizajna glavnog menija (grane \kod{new-design-1} i
+\kod{new-design-2}). Plan je da igra pri svakom pokretanju nasumično prikaže jedan od njih i da se
+beleži šta igrači posle toga rade. Na kraju treba statistički odlučiti koji meni bolje radi. Ovaj
+izveštaj opisuje sistem koji to radi: \emph{A/B test engine}.
+
+Sistem ima četiri dela, i izveštaj ih prati redom:
+\begin{enumerate}[nosep]
+  \item \textbf{dodela} (glava 2): koja grana (dizajn) pripada kom pokretanju igre;
+  \item \textbf{beleženje} (glava 3): šta igrač radi, zapisano kao niz događaja;
+  \item \textbf{priprema podataka} (glava 4): od događaja do tabele, provere kvaliteta;
+  \item \textbf{analiza} (glava 5) i njena \textbf{validacija simulacijom} (glava 6).
+\end{enumerate}
+Glava 7 navodi ograničenja i šta bi se radilo drugačije u produkciji, a glava 8 kako se ovaj rad
+predstavlja u CV-u i brani na intervjuu. Svaka glava se završava pitanjima i zadacima, kao u
+udžbeniku; rešenja su u dodatku A.
+
+\begin{napomena}
+Izveštaj je pisan za čitaoca koji zna verovatnoću i statistiku na nivou matematičkog fakulteta.
+Ono što je novo nije statistika, već \emph{inženjerski} deo: kako se eksperiment ugradi u pravi
+program tako da podaci budu ispravni. Većina grešaka u A/B testovima u praksi nisu greške u
+formuli, već u dodeli i beleženju (glave 2--4).
+\end{napomena}
+
+\paragraph{Šta je urađeno, a šta nije.} Engine je ugrađen u igru i testiran (odeljak 4.4). Dok
+dizajni nisu spojeni, obe grane otvaraju isti, današnji meni: to je \emph{A/A test}, koji proverava
+ceo lanac bez stvarne razlike. Pravih podataka igrača još nema, pa su svi rezultati analize u ovom
+izveštaju dobijeni na simuliranim podacima sa \emph{poznatim} efektom. Upravo zato možemo proveriti
+da li analiza nalazi ono što smo ubacili.
+
+\mainmatter
+
+% ================================================================================================
+\chapter{Postavka eksperimenta}
+
+\section{Šta je A/B test}
+
+A/B test je randomizovani kontrolisani eksperiment. Populaciju jedinica (ovde: pokretanja igre)
+nasumično delimo na dve grupe. Grupa A (\emph{kontrola}) vidi postojeći dizajn, grupa B
+(\emph{tretman}) novi. Pošto je podela nasumična, grupe se u proseku razlikuju samo po dizajnu, pa
+je razlika u ishodu \emph{uzročni} efekat dizajna, a ne korelacija.
+
+\begin{definicija}[Potencijalni ishodi]
+Za jedinicu $i$ neka je $Y_i(A)$ ishod koji bi imala da vidi dizajn A, a $Y_i(B)$ ishod koji bi
+imala da vidi dizajn B. Prosečni efekat tretmana je
+\[
+  \tau = \E\big[Y_i(B) - Y_i(A)\big].
+\]
+\end{definicija}
+
+Za svaku jedinicu vidimo samo jedan od dva ishoda. Randomizacija ovo rešava: ako je dodela
+$Z_i \in \{A, B\}$ nezavisna od $(Y_i(A), Y_i(B))$, onda
+$\E[Y_i \mid Z_i = B] - \E[Y_i \mid Z_i = A] = \tau$, pa je razlika proseka grupa nepristrasna
+ocena za $\tau$. Ova jednakost važi samo ako je dodela zaista nezavisna od ishoda, i ako ishod
+jedne jedinice ne zavisi od grane druge (pretpostavka \emph{SUTVA}). Glava 2 obezbeđuje prvo, a
+glava 7 diskutuje drugo.
+
+\section{Hipoteze i metrike}
+
+Pre prikupljanja podataka mora se zapisati \emph{šta} se meri i \emph{kako} se odlučuje. Ako se
+metrika bira posle gledanja podataka, verovatnoća lažnog otkrića raste (``garden of forking
+paths''). Ovde su metrike zapisane u kodu (\kod{tools/ab/analyze.py}) pre ijednog pravog podatka.
+
+\begin{definicija}[Primarna metrika: konverzija]
+Pokretanje igre je \emph{konvertovalo} ako je igrač otvorio meč (lokalni, host ili join) u roku od
+$300$ sekundi od prvog prikaza menija. Konverzija grane je udeo takvih pokretanja.
+\end{definicija}
+
+Glavni meni ima jedan zadatak: da igrača brzo i bez zabune uvede u meč. Zato je primarna metrika
+konverzija. Hipoteze su
+\[
+  H_0:\ p_B = p_A \qquad\text{protiv}\qquad H_1:\ p_B \neq p_A ,
+\]
+na nivou značajnosti $\alpha = 0{,}05$, dvostrano. Dvostrani test je izabran jer novi dizajn može
+biti i gori od starog, i to želimo da otkrijemo.
+
+\paragraph{Sekundarne metrike} (sa Holmovom korekcijom za višestruko testiranje, odeljak 5.6):
+\begin{itemize}[nosep]
+  \item \emph{vreme do prvog meča} (od prikaza menija), samo za pokretanja koja su konvertovala;
+  \item \emph{broj mečeva po pokretanju}.
+\end{itemize}
+\paragraph{Zaštitna metrika} (\emph{guardrail}): udeo pokretanja koja su se uredno završila
+(postoji događaj \kod{session\_end}). Pad ovog udela znači pad igre. Novi dizajn ne sme da ga
+smanji za više od $2\pp$ (procentna poena), čak i ako poboljša konverziju.
+
+\section{Pravilo odluke}
+
+Pravilo je zapisano unapred, u funkciji \kod{analyse}:
+\begin{enumerate}[nosep]
+  \item Ako provere kvaliteta podataka (glava 4) ne prođu, rezultat je \textbf{nevažeći}.
+  \item Ako je razlika u konverziji pozitivna, značajna (klasterski robusni test, $p<0{,}05$) i
+        zaštitna metrika nije pala, \textbf{usvaja se B}.
+  \item Ako je razlika negativna i značajna, \textbf{ostaje A}.
+  \item Inače \textbf{nema odluke}: prikupljati podatke do unapred planiranog obima (glava 6.5).
+\end{enumerate}
+
+\section{A/A test pre A/B testa}
+
+Dok dizajni nisu spojeni, obe grane pokazuju isti meni. To nije gubitak vremena. A/A test je
+standardni prvi korak: pošto razlike nema, test mora da je ne nađe u oko $5\%$ slučajeva i da
+podela bude $50:50$. Ako A/A test ``nađe'' efekat, greška je u sistemu, a ne u dizajnu. Sistem je
+napravljen tako da prelazak na A/B test znači promenu dve putanje u jednoj datoteci.
+
+\pitanjaizadaci
+\pitanje{Zašto je razlika proseka grupa nepristrasna ocena prosečnog efekta tretmana? Koja
+pretpostavka je za to ključna?}
+\pitanje{Zašto se metrike i pravilo odluke zapisuju pre prikupljanja podataka?}
+\pitanje{Šta je zaštitna (guardrail) metrika i zašto nije dovoljna samo primarna?}
+\pitanje{Čemu služi A/A test? Šta znači ako A/A test da $p<0{,}05$?}
+\zadatak{Predložite drugu primarnu metriku za glavni meni i navedite jednu njenu prednost i jednu
+manu u odnosu na konverziju u roku od 300 s.}
+
+% ================================================================================================
+\chapter{Dodela grana}
+
+\section{Zahtevi}
+
+Funkcija koja pokretanju dodeljuje granu mora da bude:
+\begin{enumerate}[nosep]
+  \item \textbf{nezavisna od ishoda}: ništa o igraču ne sme da utiče na granu;
+  \item \textbf{ujednačena}: tačno u zadatim težinama ($50:50$);
+  \item \textbf{stabilna}: isto pokretanje uvek vidi isti meni, i kad se posle meča vrati u meni;
+  \item \textbf{proverljiva}: iz loga se mora moći ponovo izračunati svaka dodela;
+  \item \textbf{nezavisna između eksperimenata}: dva eksperimenta ne smeju deliti igrače na isti
+        način.
+\end{enumerate}
+
+\section{Dodela heširanjem}
+
+Najjednostavnije rešenje, \kod{randi() \% 2}, ispunjava zahteve 1 i 2, ali ne i 4 i 5: iz loga se
+ne može proveriti da li je dodela bila ispravna. Zato engine koristi heš.
+
+\begin{definicija}[Bucket i grana]
+Neka je $s$ \emph{so} eksperimenta (niska iz konfiguracije), a $u$ identifikator jedinice. Bucket
+je
+\[
+  b(s,u) = \operatorname{int}\big(\text{prvih 8 heks cifara } \mathrm{SHA256}(s \,\|\, \text{``:''} \,\|\, u)\big) \bmod 10\,000 .
+\]
+Grane se sortiraju po imenu, $g_1, \dots, g_k$, sa težinama $w_1,\dots,w_k$. Jedinica dobija granu
+$g_j$ za najmanje $j$ takvo da je $b < 10\,000 \cdot \sum_{i\le j} w_i / \sum_i w_i$.
+\end{definicija}
+
+Sortiranje po imenu je važno: GDScript i Python moraju da daju istu granu za isti bucket, a
+redosled ključeva u rečniku nije deo specifikacije. Kod u GDScript-u
+(\kod{scripts/ab/ab\_test.gd}):
+
+\begin{lstlisting}[language=GDScript]
+static func bucket(salt: String, unit_id: String) -> int:
+    var digest: String = (salt + ":" + unit_id).sha256_text()
+    return digest.substr(0, 8).hex_to_int() % BUCKETS
+
+static func variant_for_bucket(variants: Dictionary, bucket_value: int) -> StringName:
+    var names: Array = variants.keys()
+    names.sort_custom(func(a, b): return String(a) < String(b))
+    var total: float = 0.0
+    for name in names:
+        total += float(variants[name]["weight"])
+    var cumulative: float = 0.0
+    for name in names:
+        cumulative += float(variants[name]["weight"])
+        if float(bucket_value) < cumulative / total * BUCKETS:
+            return StringName(name)
+    return StringName(names[names.size() - 1])
+\end{lstlisting}
+
+\noindent i ista funkcija u Pythonu (\kod{tools/ab/abstats.py}), koju analiza koristi da proveri
+svaku dodelu iz loga:
+
+\begin{lstlisting}[language=Python]
+def bucket(salt: str, unit_id: str) -> int:
+    digest = hashlib.sha256(f"{salt}:{unit_id}".encode("utf-8")).hexdigest()
+    return int(digest[:8], 16) % BUCKETS
+\end{lstlisting}
+
+Testovi na obe strane proveravaju iste poznate vrednosti:
+\[ b(\text{\kod{salt}},\ \text{\kod{unit-1}}) = 8462, \qquad b(\text{\kod{menu\_design\_v1\_a7c3}},\ 0^{32}) = 4974 . \] Ako se jedna implementacija promeni, test
+pada.
+
+\begin{napomena}
+Ne koristi se ugrađeni \kod{String.hash()} iz Godota. On nije kriptografski i nije garantovano
+isti između verzija Godota, pa ga Python ne može ponoviti.
+\end{napomena}
+
+\section{Ujednačenost i pristrasnost modula}
+
+Prvih 32 bita SHA-256 izlaza za različite ulaze ponašaju se kao nezavisne, ravnomerno raspodeljene
+vrednosti na $\{0, \dots, 2^{32}-1\}$. To je radna pretpostavka (heš nije zaista slučajan), i
+proveravamo je empirijski.
+
+\begin{lema}[Pristrasnost modula]
+Ako je $H$ ravnomerno na $\{0,\dots,2^{32}-1\}$, onda grana koja zauzima bucket-e $0,\dots,4999$
+ima verovatnoću $\frac12 + \frac{1352}{2^{32}} \approx \frac12 + 3{,}1\cdot 10^{-7}$.
+\end{lema}
+\begin{proof}
+$2^{32} = 429\,496 \cdot 10^{4} + 7296$. Bucket-i $0,\dots,7295$ imaju po $429\,497$ predslika, a
+ostali po $429\,496$. Prvih $5000$ bucket-a su svi u prvoj grupi, pa je verovatnoća
+$5000 \cdot 429\,497 / 2^{32} = \frac12 + 1352/2^{32}$.
+\end{proof}
+Pristrasnost od $3\cdot10^{-7}$ je za mnogo redova veličine ispod svake razlike koju možemo meriti.
+
+\paragraph{Empirijska provera.} Za $\HashN$ nasumičnih identifikatora, $20$ grupa bucket-a po 500
+(slika~\ref{fig:hash}) daje $\chi^2_{19} = \HashChi$, $p = \HashP$: nema odstupanja od ravnomerne
+raspodele. Grana A je dobila $\HashShareA\%$ jedinica. Dva eksperimenta sa različitim solima dele
+iste jedinice nezavisno: tabela $2\times2$ daje $\chi^2_1 = \HashIndChi$, $p = \HashIndP$. Godot
+test (\kod{tests/ab/ab\_test.gd}) ponavlja obe provere na $20\,000$ jedinica pri svakom pokretanju.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig/hash.pdf}
+\caption{Bucket-i za $\HashN$ nasumičnih identifikatora: raspodela je ravnomerna.}
+\label{fig:hash}
+\end{figure}
+
+\section{Jedinica randomizacije}
+
+Šta je $u$? Tim je tražio da se dizajn bira \emph{pri svakom pokretanju}, pa je podrazumevana
+jedinica \emph{sesija}: pri svakom pokretanju igra pravi novi nasumični identifikator od 128 bita
+(\kod{Crypto.generate\_random\_bytes}). Engine podržava i jedinicu \emph{instalacija}: jedan
+identifikator po računaru, sačuvan u \kod{user://ab/install\_id.txt}; tada isti računar uvek vidi
+isti meni. Izbor je jedno polje u konfiguraciji (\kod{"unit"}).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+ & \textbf{jedinica = sesija} & \textbf{jedinica = instalacija} \\
+\midrule
+broj jedinica & veći (svako pokretanje) & manji (svaki računar) \\
+isti igrač vidi & oba dizajna, naizmenično & uvek isti dizajn \\
+prenošenje efekta & moguće (naučio prethodni meni) & nema \\
+zavisnost redova & sesije istog računara su korelisane & nezavisni računari \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+U oba slučaja engine beleži \emph{oba} identifikatora u svaki događaj, pa analiza može da grupiše
+po računaru (odeljak 5.4). Za produkciju bi bolja jedinica bila instalacija (glava 7).
+
+\section{Stabilnost, nadjačavanje i isključivanje}
+
+Dodela se računa jednom, pri prvom pozivu \kod{get\_variant()}, i čuva u statičkoj promenljivoj do
+kraja pokretanja. Povratak u meni (posle meča, posle napuštanja mreže) zato ponovo prikazuje isti
+dizajn. Za testiranje postoje dve opcije komandne linije:
+\begin{itemize}[nosep]
+  \item \kod{godot -{}- ab\_menu\_design=design2}: prisiljava granu; događaj nosi
+        \kod{forced: true}, i analiza ga odbacuje;
+  \item \kod{godot -{}- ab\_off}: sve grane su kontrola i ništa se ne beleži (``kill switch'').
+\end{itemize}
+
+\pagebreak[3]
+Konfiguracija je jedna datoteka (\kod{scripts/ab/ab\_config.gd}):
+\begin{lstlisting}[language=GDScript]
+const EXPERIMENTS: Dictionary = {
+    &"menu_design": {
+        "enabled": true,
+        "version": 1,
+        "salt": "menu_design_v1_a7c3",
+        "unit": &"session",
+        "control": &"design1",
+        "variants": {
+            &"design1": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
+            &"design2": {"weight": 50.0, "scene": "res://scenes/net/main_menu.tscn"},
+        },
+    },
+}
+\end{lstlisting}
+Obe grane danas pokazuju istu scenu (A/A test). Kada se dizajni spoje, menja se polje
+\kod{scene} obe grane, a \kod{version} i \kod{salt} se menjaju: podaci A/A faze i A/B faze se
+nikad ne mešaju, a nova so daje novu, nezavisnu podelu.
+
+\pitanjaizadaci
+\pitanje{Navedite tri razloga zašto se grana dodeljuje heširanjem, a ne pozivom \kod{randi()}.}
+\pitanje{Zašto se grane sortiraju po imenu pre poređenja sa bucket-om?}
+\pitanje{Čemu služi so? Šta bi se desilo da dva eksperimenta koriste istu so i istu jedinicu?}
+\pitanje{Kada je jedinica sesija, identifikator je već nasumičan. Šta onda heš dodaje?}
+\pitanje{Zašto se pri promeni grana menja i verzija eksperimenta?}
+\zadatak{Izračunajte pristrasnost modula za podelu $10:90$ (grana A zauzima bucket-e $0$--$999$).}
+\zadatak{Pokažite da nezavisnost dve podele (dve soli) sledi iz pretpostavke da se heš ponaša
+kao slučajna funkcija.}
+
+% ================================================================================================
+\chapter{Beleženje događaja}
+
+\section{Događaj kao red u JSON Lines datoteci}
+
+Svaki događaj je jedan JSON objekat u jednom redu (format \emph{JSON Lines}). Datoteka se otvara,
+na kraj se doda red, i odmah se zatvara: pad igre ne gubi ništa što je već zapisano. Primer
+događaja (prelomljen radi čitljivosti):
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+{"schema": 1, "ts": 1796461022.37, "t": 1.164, "event": "exposure",
+ "install_id": "cbf2e93d0b83ddcd8923feb89eb97399",
+ "session_id": "65df5f2282a5bc338192176a3a0c6f02",
+ "arms": {"menu_design": "design1"},
+ "props": {"experiment": "menu_design", "n": 1, "scene": "res://scenes/net/main_menu.tscn"}}
+\end{lstlisting}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{polje} & \textbf{značenje} \\
+\midrule
+\kod{schema} & verzija formata (ako se format promeni, analiza zna kako da ga čita) \\
+\kod{ts}, \kod{t} & Unix vreme i sekunde od pokretanja (\kod{t} je monotono, ne skače kad se menja sat) \\
+\kod{event} & vrsta događaja \\
+\kod{install\_id}, \kod{session\_id} & računar i pokretanje: dva nivoa grupisanja \\
+\kod{arms} & grane \emph{svih} eksperimenata ovog pokretanja: svaki događaj se deli po grani bez spajanja tabela \\
+\kod{props} & podaci zavisni od vrste događaja \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Vrste događaja}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{događaj} & \textbf{kada i šta nosi} \\
+\midrule
+\kod{session\_start} & pokretanje igre: build (debug/release), platforma, verzija Godota \\
+\kod{assignment} & prvi poziv \kod{get\_variant}: bucket, jedinica, verzija, da li je prisiljeno \\
+\kod{exposure} & meni je \emph{zaista} na ekranu; \kod{n} = koji put u ovom pokretanju \\
+\kod{match\_started} & otvoren meč: način (local/host/join), mapa, vreme od prvog prikaza menija \\
+\kod{match\_ended} & kraj meča: pobednik, razlog, trajanje \\
+\kod{session\_end} & zatvaranje igre: trajanje, broj mečeva \\
+\kod{menu\_click} itd. & proizvoljni događaji dizajna: \kod{ABTest.log\_event(\&"menu\_click", \{...\})} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Dodela nije isto što i izloženost}
+
+\begin{definicija}[Izloženost]
+Jedinica je \emph{izložena} grani kada je grana stvarno prikazana korisniku.
+\end{definicija}
+
+Dodela se može desiti a da korisnik nikad ne vidi meni: na primer, igra pokrenuta sa
+\kod{-{}- local} ide pravo u meč. Ako bi takve jedinice ušle u analizu, efekat bi se
+\emph{razblažio}: pola uzorka bi imalo razliku nula po konstrukciji. Zato se izloženost beleži u
+trenutku kada je scena menija spremna (signal \kod{ready}), a analiza uzima samo izložene jedinice.
+Pošto su dodela i izloženost obe pre ishoda i jednake za obe grane, ovo filtriranje ne uvodi
+pristrasnost.
+
+\section{Gde se engine uključuje u igru}
+
+Igra je imala tri mesta koja otvaraju meni (početak, napuštanje mreže, nestanak hosta). Sva tri
+koriste konstantu \kod{Net.MENU\_SCENE}. Ona je preusmerena na malu scenu \emph{ruter}, koja pita
+engine za granu i otvara njen meni:
+
+\begin{lstlisting}[language=GDScript]
+func _ready() -> void:
+    ABTest.ensure_started()
+    var path: String = ABTest.get_variant_scene(ABConfig.MENU_EXPERIMENT)
+    var packed := load(path) as PackedScene   # (ako ne uspe: podrazumevani meni)
+    var menu: Node = packed.instantiate()
+    # Statička funkcija: ruter se oslobađa kada ga meni zameni.
+    menu.ready.connect(ABTest.log_exposure.bind(ABConfig.MENU_EXPERIMENT, {"scene": path}),
+        CONNECT_ONE_SHOT)
+    get_tree().change_scene_to_node.call_deferred(menu)
+\end{lstlisting}
+
+Tako dizajni ne moraju ništa da znaju o eksperimentu: svaki je samo scena. Ono što se dešava posle
+menija (početak i kraj meča, kraj sesije) beleži čvor \kod{ABTelemetry}, koji se dodaje u koren
+stabla scena i preživljava promene scena. On sluša signale \kod{MatchState.match\_registered} i
+\kod{match\_ended} koji već postoje u igri, pa nijedan postojeći fajl igre (osim konstante i jednog
+reda u \kod{main.gd}) nije menjan.
+
+\begin{napomena}
+U prvoj verziji izloženost je beležila metoda samog rutera. Test je pokazao nula događaja: kada
+meni zameni ruter, ruter se oslobodi pre nego što meni emituje \kod{ready}, a veza ka metodi
+oslobođenog objekta se tiho ne pozove. Rešenje je statička funkcija. Ovo je dobar primer zašto test
+mora da proverava i da je događaj \emph{zapisan}, a ne samo da kod ``radi''.
+\end{napomena}
+
+\section{Zaštita podataka od šuma}
+
+\begin{itemize}[nosep]
+  \item \textbf{Headless pokretanja se ne beleže.} Automatski testovi i provere tima pokreću igru
+        bez prozora; da se beleže, punili bi podatke lažnim sesijama. Opcija \kod{-{}- ab\_log}
+        ih uključuje kad je potrebno.
+  \item \textbf{Debug i release se razlikuju.} \kod{session\_start} nosi build; analiza može
+        da odbaci pokretanja iz editora (\kod{-{}-release-only}).
+  \item \textbf{Prisiljene grane se odbacuju} (\kod{forced: true}).
+  \item \textbf{Bez ličnih podataka.} Identifikatori su nasumični; nema imena, IP adrese ni
+        hardverskih podataka. Datoteke ostaju na računaru igrača dok ih neko ne kopira.
+\end{itemize}
+
+\paragraph{Prikupljanje.} Igra nema server, pa se datoteke
+\kod{ab\_events\_<id>.jsonl} kopiraju sa svakog računara u jednu fasciklu (na Linuxu su u
+\kod{\textasciitilde/.local/share/godot/app\_userdata/Pink Heist MP/ab/}, na Windowsu u
+\kod{\%APPDATA\%\textbackslash Godot\textbackslash app\_userdata\textbackslash Pink Heist MP\textbackslash ab\textbackslash}). Ime datoteke sadrži
+identifikator računara, pa se datoteke sa različitih računara ne prepisuju.
+
+\pitanjaizadaci
+\pitanje{Zašto se svaki događaj zapisuje odmah, umesto da se svi zapišu pri izlasku iz igre?}
+\pitanje{Objasnite razliku između dodele i izloženosti. Kakav bi bio uticaj na ocenu efekta da se
+u analizu uključe i neizložene jedinice?}
+\pitanje{Zašto svaki događaj nosi grane svih eksperimenata, a ne samo ime grane jednog?}
+\pitanje{Zašto vreme \kod{t} (od pokretanja) a ne razlika dva \kod{ts}?}
+\zadatak{Dizajn 2 želi da meri koliko puta je igrač promenio mapu pre meča. Napišite jedan red
+GDScript-a koji to beleži i opišite kako bi se ta metrika izračunala u analizi.}
+
+% ================================================================================================
+\chapter{Od događaja do tabele}
+
+\section{Sesionizacija}
+
+Analiza (\kod{build\_sessions}) od niza događaja pravi jedan red po sesiji: grana, bucket, da li je
+izložena, vreme prvog prikaza, da li je konvertovala i za koliko sekundi, broj mečeva, da li se
+uredno završila. Jedan red se gradi samo od događaja te sesije, pa nema spajanja tabela.
+Duplikati (ista datoteka kopirana dva puta) se prepoznaju po paru (sesija, događaj, $t$) i
+izbacuju.
+
+\begin{definicija}[Skup za analizu]
+U analizu ulaze sesije koje su izložene, nisu prisiljene i pripadaju tekućoj verziji
+eksperimenta.
+\end{definicija}
+
+\section{Provera dodele}
+
+Za svaku sesiju analiza ponovo računa bucket iz identifikatora i soli, i granu iz bucket-a, i
+poredi sa zapisanim. Svako neslaganje je greška (u kodu, u konfiguraciji, ili ručno izmenjeni
+podaci). Ovo je moguće samo zato što je dodela deterministička funkcija (glava 2).
+
+\section{Neusklađenost odnosa uzoraka (SRM)}
+
+\begin{definicija}[SRM]
+\emph{Sample ratio mismatch} je situacija kada se broj jedinica po granama statistički značajno
+razlikuje od zadatih težina.
+\end{definicija}
+
+Ako su težine $50:50$, a grane imaju $n_A$ i $n_B$ izloženih jedinica, test je Pirsonov $\chi^2$
+test saglasnosti sa $k-1$ stepeni slobode:
+\[
+  \chi^2 = \sum_{j} \frac{(n_j - n\,w_j)^2}{n\,w_j}.
+\]
+Prag je strog, $p < 0{,}001$, jer se test radi na svakom eksperimentu, i jer je SRM znak da je
+nešto pokvareno, a ne mala razlika. SRM znači da neka grana \emph{gubi} jedinice na putu od dodele
+do analize: na primer, novi meni se sruši pre nego što zabeleži izloženost. Tada izgubljene
+jedinice nisu nasumične, i nijedan dalji rezultat ne važi. Zato je provera SRM prvi korak
+izveštaja i pravilo odluke ga proverava pre svega ostalog.
+
+\begin{primer}
+U demonstraciji iz glave 6 grane imaju $201$ i $245$ sesija. $\chi^2_1 = 4{,}34$, $p = 0{,}037$.
+To je ispod $0{,}05$, ali iznad praga $0{,}001$: ne proglašava se SRM. Pri $n=446$ i fer novčiću,
+ovakvo ili veće odstupanje se dešava u oko 4\% eksperimenata. Ovo je dobar primer zašto je prag za SRM
+strog: sa pragom $0{,}05$ odbacivali bismo svaki dvadeseti ispravan eksperiment.
+\end{primer}
+
+\section{Testovi sistema}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{test} & \textbf{šta proverava} \\
+\midrule
+\kod{tests/ab/ab\_test.tscn} (Godot) & poznate vrednosti heša, determinizam, $\chi^2$ podele na 20\,000 jedinica, nezavisnost dve soli, težine, nadjačavanje, svaki red loga je ispravan JSON, ruter otvara meni i beleži tačno jednu izloženost, klik na \emph{Local Game} beleži \kod{match\_started} \\
+\kod{tools/ab/test\_abstats.py} & iste vrednosti heša kao Godot; $z^2$ = $\chi^2$ bez korekcije; Wilson i Newcombe intervali tačni na objavljenim primerima (Newcombe, 1998); Welch = SciPy; Holm; obim uzorka daje moć $\geq 0{,}8$; CUPED čuva prosek i smanjuje varijansu za $1-\rho^2$; klasterska greška = obična za klastere veličine 1; ceo lanac nalazi simulirani efekat \\
+provere igre & svi postojeći testovi igre (smoke, animacije, sposobnosti) i strogi režim upozorenja prolaze \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\pitanjaizadaci
+\pitanje{Zašto je SRM razlog da se odbaci ceo eksperiment, čak i kada je razlika u konverziji
+velika?}
+\pitanje{Zašto je prag za SRM $0{,}001$, a ne $0{,}05$?}
+\pitanje{Navedite tri moguća uzroka SRM-a u ovoj igri.}
+\zadatak{Za težine $50:50$ i $n = 1000$ izloženih sesija, koliki je najveći $|n_A - n_B|$ koji još
+ne daje SRM na pragu $0{,}001$? (Uputstvo: $\chi^2_{1;\,0{,}999} \approx 10{,}83$.)}
+
+% ================================================================================================
+\chapter{Statistička analiza}
+
+Neka grana A ima $n_A$ izloženih sesija, od kojih je $x_A$ konvertovalo, i slično za B.
+Ocene su $\hat p_A = x_A/n_A$, $\hat p_B = x_B/n_B$, a efekat je $\hat d = \hat p_B - \hat p_A$.
+
+\section{Test dve proporcije}
+
+Pod $H_0$ obe grane imaju isto $p$, ocenjeno zajedničkom proporcijom
+$\bar p = (x_A + x_B)/(n_A + n_B)$. Po centralnoj graničnoj teoremi
+\[
+  Z = \frac{\hat p_B - \hat p_A}{\sqrt{\bar p (1-\bar p)\left(\frac{1}{n_A} + \frac{1}{n_B}\right)}}
+  \ \xrightarrow{d}\ \mathcal{N}(0,1), \qquad p = 2\big(1 - \Phi(|Z|)\big).
+\]
+$Z^2$ je tačno Pirsonov $\chi^2$ za tabelu $2\times2$ bez Jejtsove korekcije (test u
+\kod{test\_abstats.py} to proverava).
+
+Interval poverenja se računa \emph{bez} zajedničke proporcije, jer pod $H_1$ proporcije nisu iste.
+Valdov interval je $\hat d \pm z_{1-\alpha/2}\sqrt{\hat p_A(1-\hat p_A)/n_A + \hat p_B(1-\hat p_B)/n_B}$.
+On loše pokriva kada je $n$ malo ili $p$ blizu $0$ ili $1$. Zato analiza daje i
+\emph{Newcombeov hibridni interval}, sastavljen od Vilsonovih intervala $[l_A,u_A]$ i $[l_B,u_B]$
+za svaku proporciju:
+\[
+  \Big[\ \hat d - \sqrt{(\hat p_B - l_B)^2 + (u_A - \hat p_A)^2}\ ,\ \
+         \hat d + \sqrt{(u_B - \hat p_B)^2 + (\hat p_A - l_A)^2}\ \Big],
+\]
+gde je Vilsonov interval skup svih $p$ za koje $|\hat p - p| \le z\sqrt{p(1-p)/n}$. Za vrlo male
+uzorke analiza daje i Fišerov egzaktni test.
+
+\section{Vreme do meča: Welch, Mann--Whitney, bootstrap}
+
+Vremena su pozitivna i desno asimetrična (nekoliko igrača dugo čita meni). Prosek je osetljiv na
+njih, pa analiza radi tri stvari:
+\begin{enumerate}[nosep]
+  \item \textbf{Welchov $t$-test na $\log t$}. Razlika proseka logaritama je logaritam odnosa
+        geometrijskih sredina; izveštava se odnos B/A. Welch ne pretpostavlja jednake varijanse:
+        \[ T = \frac{\bar y_B - \bar y_A}{\sqrt{s_A^2/n_A + s_B^2/n_B}}, \qquad
+           \nu = \frac{(s_A^2/n_A + s_B^2/n_B)^2}{\frac{(s_A^2/n_A)^2}{n_A-1} + \frac{(s_B^2/n_B)^2}{n_B-1}} . \]
+  \item \textbf{Mann--Whitney $U$}, test bez pretpostavke o raspodeli. $U/(n_A n_B)$ je ocena
+        verovatnoće da je nasumično vreme iz B veće od nasumičnog vremena iz A.
+  \item \textbf{Bootstrap interval za razliku medijana}: svaka grana se nezavisno preuzorkuje
+        4000 puta, a interval su 2,5. i 97,5. percentil razlika.
+\end{enumerate}
+
+\begin{napomena}
+Vreme do meča se meri samo na sesijama koje su konvertovale, a konverzija zavisi od grane. To je
+uslovljavanje na posttretmanskoj promenljivoj: ako B dovodi u meč i spore igrače koje A gubi, B
+može izgledati sporije iako je bolji. Zato je ova metrika sekundarna. Ispravniji pristup je
+analiza preživljavanja (glava 7).
+\end{napomena}
+
+\section{Bootstrap}
+
+Bootstrap ocenjuje raspodelu statistike preuzorkovanjem podataka sa vraćanjem. Ne zahteva formulu
+za varijansu, pa radi i za medijanu. Implementacija je vektorizovana: indeksi svih preuzorkovanja
+prave se odjednom kao matrica $B \times n$ (\kod{bootstrap\_diff}).
+
+\section{Zavisni redovi: klasterski robusna greška}
+
+Ovo je najvažniji odeljak za odbranu. Sesije istog računara \emph{nisu nezavisne}: isti igrač,
+ista navika. Obični testovi pretpostavljaju nezavisne redove i tada potcenjuju grešku.
+
+\begin{tvrdjenje}[Delta metod za razliku odnosa]
+Neka su sesije grupisane u $K$ klastera (računara). Za klaster $c$ neka je $S_{Bc}$ zbir ishoda
+njegovih sesija u grani B, a $N_{Bc}$ njihov broj (slično za A). Prosek grane je odnos
+$R_B = \sum_c S_{Bc} / \sum_c N_{Bc}$. Linearizacijom (delta metod) oko $R_B$ i $R_A$,
+\[
+  \Var(R_B - R_A) \approx \frac{K}{K-1}\sum_{c=1}^K e_c^2, \qquad
+  e_c = \frac{S_{Bc} - R_B N_{Bc}}{N_B} - \frac{S_{Ac} - R_A N_{Ac}}{N_A},
+\]
+gde su $N_B = \sum_c N_{Bc}$ i $N_A = \sum_c N_{Ac}$.
+\end{tvrdjenje}
+
+Ključ je da se kvadrira \emph{zbir po klasteru}, pa korelacija unutar klastera ulazi u varijansu.
+Formula važi i kada klaster ima sesije samo jedne grane (jedinica = instalacija) i kada ima obe
+(jedinica = sesija); u drugom slučaju član $e_c$ sadrži i kovarijansu grana unutar računara. Kad
+je svaki klaster jedna sesija, formula se svodi na običnu nezavisnu grešku (proverava test).
+
+Isto se dobija i \emph{klasterskim bootstrap-om}: preuzorkuju se celi računari sa svim svojim
+sesijama. Implementacija ne prolazi petljom kroz redove: svaki računar se svede na četiri zbira
+($S_{Ac}, N_{Ac}, S_{Bc}, N_{Bc}$), a jedno preuzorkovanje je vektor težina iz multinomne raspodele,
+pa su sve ocene jedan matrični proizvod.
+
+U glavi 6 simulacija pokazuje koliko je ovo važno: kada se randomizuje po računaru a analizira po
+sesiji, obični $z$-test ima \AAfprInstNaive\% lažno pozitivnih umesto 5\%.
+
+\section{Bajesovski pogled}
+
+Uz uniformni apriorni $\mathrm{Beta}(1,1)$, aposteriorna raspodela je
+$p_j \mid x_j \sim \mathrm{Beta}(1 + x_j,\ 1 + n_j - x_j)$. Analiza izvlači $200\,000$ uzoraka iz
+obe raspodele i računa:
+\begin{itemize}[nosep]
+  \item $\Prob(p_B > p_A \mid \text{podaci})$: lako se objašnjava timu (``B je bolji sa
+        verovatnoćom 97\%'');
+  \item \emph{očekivani gubitak} izbora B, $\E[\max(p_A - p_B, 0)]$: koliko konverzije u proseku
+        gubimo ako izaberemo B, a B je zapravo gori. Ovo je mera rizika odluke, a ne samo
+        ``da li postoji razlika'';
+  \item 95\% interval kredibilnosti za $p_B - p_A$.
+\end{itemize}
+Bajesovski rezultat ne zamenjuje pravilo odluke (glava 1); on je dodatni opis.
+
+\section{Višestruko testiranje: Holm}
+
+Dve sekundarne metrike znače dva testa. Holmov postupak sortira $p$-vrednosti
+$p_{(1)} \le \dots \le p_{(m)}$ i množi $i$-tu sa $m - i + 1$, zadržavajući monotonost. On čuva
+verovatnoću bar jednog lažnog otkrića ispod $\alpha$, a uvek je bar jednako moćan kao Bonferoni.
+
+\section{Smanjenje varijanse: CUPED}
+
+\begin{tvrdjenje}[CUPED]
+Neka je $X$ promenljiva izmerena \emph{pre} dodele grane (pa nezavisna od nje), i
+\[
+  Y' = Y - \theta\,(X - \E X).
+\]
+Tada je $\E[Y' \mid Z] = \E[Y \mid Z]$, pa razlika grana ostaje ista. Varijansa
+$\Var(Y') = \Var Y - 2\theta\Cov(X,Y) + \theta^2 \Var X$ je najmanja za
+$\theta^* = \Cov(X,Y)/\Var X$, i tada je $\Var(Y') = \Var(Y)\,(1 - \rho_{XY}^2)$.
+\end{tvrdjenje}
+\begin{proof}
+Prvo: $\E[X \mid Z] = \E X$ jer je $X$ nezavisno od $Z$. Drugo: izvod po $\theta$ je
+$-2\Cov(X,Y) + 2\theta\Var X = 0$. Zamenom $\theta^*$ dobija se
+$\Var Y - \Cov(X,Y)^2/\Var X = \Var Y(1-\rho^2)$.
+\end{proof}
+
+Smanjenje varijanse za faktor $1-\rho^2$ je isto što i povećanje uzorka za faktor $1/(1-\rho^2)$.
+U igri je $Y$ broj mečeva u sesiji, a $X$ broj mečeva koje je \emph{isti računar} imao u ranijim
+sesijama. Pošto je grana tekuće sesije nezavisna od ranijih sesija, $X$ je nezavisan od tekuće
+grane, iako su i ranije sesije bile u eksperimentu. Na simuliranim podacima smanjenje je skromno
+(oko 6--12\%), jer većina računara ima malo ranijih sesija.
+
+\pitanjaizadaci
+\pitanje{Zašto se u $z$-testu koristi zajednička proporcija, a u intervalu poverenja ne?}
+\pitanje{Zašto se Welchov test radi na logaritmu vremena? Kako se tumači razlika proseka
+logaritama?}
+\pitanje{Šta je problem sa merenjem vremena do meča samo na sesijama koje su konvertovale?}
+\pitanje{Zašto obični $z$-test greši kada je jedinica randomizacije računar, a jedinica analize
+sesija? Da li greši na stranu previše ili premalo značajnih rezultata?}
+\pitanje{Šta meri očekivani gubitak u bajesovskoj analizi, i zašto je to korisnije za odluku od
+$\Prob(p_B > p_A)$?}
+\pitanje{Zašto CUPED kovarijata mora biti izmerena pre dodele? Šta bi se desilo da se uzme broj
+mečeva u \emph{istoj} sesiji pre prikaza menija drugi put?}
+\zadatak{Pokažite da je $Z^2$ iz odeljka 5.1 jednako Pirsonovom $\chi^2$ za tabelu $2\times 2$.}
+\zadatak{Izvedite formulu za $e_c$ iz tvrđenja o delta metodu, polazeći od
+$R = S/N$ i linearizacije $R \approx R_0 + (S - R_0 N)/N_0$.}
+
+% ================================================================================================
+\chapter{Validacija simulacijom}
+
+Analizu ne možemo proveriti na pravim podacima, jer ne znamo pravi efekat. Zato je napravljen
+simulator (\kod{tools/ab/simulate.py}) koji piše logove u \emph{potpuno istom formatu} kao igra,
+sa efektom koji mi biramo. Sve u ovoj glavi su \textbf{simulirani podaci}.
+
+\section{Model}
+
+Za računar $i$ i sesiju $s$:
+\begin{align*}
+  u_i &\sim \mathcal{N}(0, \sigma_u^2) &&\text{(``navika'' računara; } \sigma_u = 1\text{)}\\
+  Z_{is} &= \text{grana iz heša identifikatora sesije} &&\text{(ista funkcija kao u igri)}\\
+  \Prob(\text{konverzija}) &= \operatorname{expit}\big(\operatorname{logit}(0{,}6) + u_i\big) + \delta\,[Z_{is} = B] &&\text{(odsečeno na } [0,1]\text{)}\\
+  t_{is} &\sim \mathrm{LogNormal}\big(\log 25 + \log r\,[Z_{is}=B],\ 0{,}7^2\big) &&\text{(vreme do meča)}
+\end{align*}
+Broj sesija po računaru je $1 + \mathrm{Poisson}(2)$, a 1\% sesija ``pada'' (nema
+\kod{session\_end}). Efekat $u_i$ čini sesije istog računara korelisanim, kao u stvarnosti.
+
+\section{Demonstracija: A/B sa poznatim efektom}
+
+Simulirano je 150 računara sa $\delta = +8\pp$ i $r = 0{,}8$ (B je 20\% brži). Izlaz analize
+(skraćen samo prelomom redova):
+
+\lstinputlisting[style=izlaz]{generated/demo_ab.txt}
+
+Analiza je našla efekat i preporučila B. Ocena $\DemoAbDiff\pp$ je veća od stvarnih $8\pp$, ali
+interval sadrži $8$: na ovom uzorku slučajno je B imao srećan uzorak. Ovo je normalno ponašanje
+intervala, i dobar primer zašto se izveštava interval a ne samo tačka. Isti simulator sa
+$\delta = 0$ (A/A) daje razliku $\DemoAaDiff\pp$, $p = \DemoAaP$: \emph{nema odluke}, kao što treba.
+
+\section{A/A: koliko često test greši}
+
+Proverava se \emph{greška prve vrste}: u \AAReps{} A/A eksperimenata (150 računara,
+$\sigma_u = 1{,}5$) broji se koliko puta je $p < 0{,}05$. Treba da bude oko 5\%; Monte Karlo
+standardna greška je $\pm\AAMcse$ procentna poena.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{obični $z$-test} & \textbf{klasterski robusni} \\
+\midrule
+jedinica = sesija, analiza po sesiji & \AAfprSessNaive\% & \AAfprSessCluster\% \\
+jedinica = računar, analiza po sesiji & \textbf{\AAfprInstNaive\%} & \AAfprInstCluster\% \\
+\bottomrule
+\end{tabular}
+\caption{Udeo lažno pozitivnih u A/A simulacijama (nominalno 5\%).}
+\label{tab:aa}
+\end{table}
+
+Tabela~\ref{tab:aa} je centralni rezultat izveštaja. Kada je jedinica randomizacije ista kao
+jedinica analize (sesija), oba testa drže 5\%. Kada se randomizuje po računaru, a analizira po
+sesiji, obični test ``nalazi'' efekat skoro tri puta češće nego što bi smeo, jer broji korelisane
+sesije kao nezavisne. Klasterski robusna greška to ispravlja. Slika~\ref{fig:pvalues} pokazuje
+isto preko raspodele $p$-vrednosti: pod $H_0$ ona mora biti ravnomerna.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/pvalues.pdf}
+\caption{$p$-vrednosti običnog $z$-testa u A/A simulacijama. Levo: ravnomerne, kako treba.
+Desno: gomilaju se blizu nule.}
+\label{fig:pvalues}
+\end{figure}
+
+\section{Pokrivenost intervala na malom uzorku}
+
+Na game jam-u će uzorak biti mali. Sa samo 25 računara (oko 75 sesija) i $\delta = 10\pp$
+(stvarni efekat posle odsecanja $\CovTrue\pp$), 95\% intervali pokrivaju pravu vrednost u:
+Vald \CovWald\%, Newcombe \CovNewcombe\%, klasterski robusni \CovCluster\%. Newcombe je najbliži
+nominalnih 95\%. Klasterski interval je malo preuzak jer se ocena varijanse oslanja na samo 25
+klastera; sa malo klastera bolje je koristiti $t$-raspodelu sa $K-1$ stepeni slobode umesto normalne.
+
+\section{Moć testa i obim uzorka}
+
+Za dvostrani test sa nivoom $\alpha$ i moći $1-\beta$, potreban broj sesija po grani je
+\[
+  n = \frac{\Big(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)} + z_{1-\beta}\sqrt{p_A(1-p_A) + p_B(1-p_B)}\Big)^2}{(p_B - p_A)^2},
+  \qquad \bar p = \tfrac{p_A + p_B}{2}.
+\]
+Za $p_A = 0{,}6$, $\alpha = 0{,}05$ i moć $0{,}8$: efekat od $5\pp$ traži \NFive{} sesija po grani,
+$10\pp$ traži \NTen{}, a $15\pp$ traži \NFifteen. Obrnuto, sa 100 sesija po grani najmanji efekat
+koji se pouzdano otkriva (MDE) je $\MdeHundred\pp$, a sa 50 je $\MdeFifty\pp$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig/power.pdf}
+\caption{Moć testa po broju sesija po grani. Linije: formula; tačke: simulacija.}
+\label{fig:power}
+\end{figure}
+
+\textbf{Iskren zaključak za jam:} nekoliko desetina igrača na prezentaciji može da otkrije samo
+ogromnu razliku (20 i više procentnih poena). Manje razlike ovaj eksperiment neće videti, i to
+treba reći unapred, a ne posle.
+
+\section{Zavirivanje u podatke}
+
+Najčešća greška u praksi: test se pogleda posle svake grupe korisnika i zaustavi čim je
+$p < 0{,}05$. U \AAReps{} A/A simulacija pogleda se posle svakih \PeekStep{} sesija, do \PeekMaxN.
+Sa jednim pogledom na kraju lažno pozitivnih je \PeekFixed\%. Ako se staje pri prvom $p<0{,}05$,
+posle 10 pogleda ih je \PeekFprTen\%, a posle \PeekLooks{} pogleda \PeekFpr\%
+(slika~\ref{fig:peeking}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig/peeking.pdf}
+\caption{Udeo lažno pozitivnih kada se A/A test zaustavi pri prvom $p<0{,}05$.}
+\label{fig:peeking}
+\end{figure}
+
+Zato pravilo odluke kaže ``prikupljati do unapred planiranog obima''. Ako se želi rano
+zaustavljanje, koriste se sekvencijalni postupci (glava 7).
+
+\pitanjaizadaci
+\pitanje{Zašto se analiza proverava na simuliranim podacima, a ne samo na pravim?}
+\pitanje{Objasnite rezultat tabele~\ref{tab:aa} bez formula, kao da objašnjavate menadžeru.}
+\pitanje{Zašto je raspodela $p$-vrednosti pod $H_0$ ravnomerna?}
+\pitanje{Šta je MDE i kako se koristi pri planiranju eksperimenta?}
+\pitanje{Zašto zavirivanje povećava verovatnoću lažnog otkrića, iako je svaki pojedinačni test
+ispravan?}
+\zadatak{Koliko sesija po grani treba za otkrivanje efekta od $8\pp$ pri $p_A = 0{,}6$, $\alpha =
+0{,}05$ i moći $0{,}9$?}
+\zadatak{Promenite simulaciju (\kod{simulate.py -{}-unit install}) i proverite da li provera
+dodele u analizi i dalje prolazi. Zašto?}
+
+% ================================================================================================
+\chapter{Ograničenja i produkcija}
+
+\section{Ograničenja ovog sistema}
+
+\begin{itemize}
+  \item \textbf{Nema servera.} Podaci se ručno kopiraju sa računara. Neki računari se mogu
+        zaboraviti, a to nije nasumično (na primer, računari gde je igra pala).
+  \item \textbf{Mali uzorak} (glava 6.5): realno se mogu otkriti samo velike razlike.
+  \item \textbf{Interferencija u mrežnoj igri (SUTVA).} U meču preko mreže, da li će klijent ući u
+        meč zavisi i od hosta, a host ima \emph{svoj} meni. Ishod jedne jedinice tada zavisi od
+        grane druge. Ako je deo mečeva mrežni, za primarnu metriku je čistije gledati sopstvenu
+        akciju igrača (klik na \emph{Host} ili \emph{Join}, koji dizajn može da zabeleži sa
+        \kod{log\_event}) nego otvaranje meča.
+  \item \textbf{Prenošenje efekta.} Sa jedinicom ``sesija'' isti igrač vidi oba menija. Ono što
+        nauči na jednom pomaže mu na drugom, pa se razlika smanjuje.
+  \item \textbf{Efekat novine.} Novi dizajn privlači pažnju samo zato što je nov; efekat može
+        nestati posle nekoliko pokretanja. Rešenje je gledati efekat po rednom broju sesije
+        računara.
+\end{itemize}
+
+\section{Šta bi se radilo u produkciji}
+
+\begin{itemize}
+  \item \textbf{Jedinica = korisnik/instalacija}, sa stabilnom dodelom: nema prenošenja, a
+        nezavisnost važi na nivou jedinice.
+  \item \textbf{Slanje događaja na server} (HTTP kolektor, red poruka), sa ponovnim slanjem i
+        deduplikacijom po identifikatoru događaja; tabela u skladištu podataka i dnevni izveštaj.
+  \item \textbf{Automatski SRM alarm} pre bilo kakvog gledanja rezultata.
+  \item \textbf{Sekvencijalni testovi}: grupni sekvencijalni plan (O'Brien--Fleming granice,
+        $\alpha$-spending) ili ``uvek važeće'' $p$-vrednosti (mSPRT), pa se sme gledati svaki dan.
+  \item \textbf{Analiza preživljavanja} za vreme do meča: Kaplan--Meier krive po grani, sa
+        cenzurisanjem sesija bez meča u trenutku izlaska. Tako se koriste sve sesije, a ne samo one
+        koje su konvertovale.
+  \item \textbf{CUPED sa jačom kovarijatom} (aktivnost korisnika u nedelji pre eksperimenta).
+  \item \textbf{Više eksperimenata istovremeno} sa slojevima (layers): eksperimenti u istom sloju
+        se isključuju, u različitim se ukrštaju, zahvaljujući različitim solima.
+\end{itemize}
+
+\pitanjaizadaci
+\pitanje{Objasnite pretpostavku SUTVA i dajte primer njenog kršenja u ovoj igri.}
+\pitanje{Šta je efekat novine i kako bi se otkrio iz postojećih podataka?}
+\pitanje{Kako analiza preživljavanja rešava problem vremena do meča iz glave 5?}
+
+% ================================================================================================
+\chapter{Kako ovo predstaviti i odbraniti}
+
+\section{Stavke za CV}
+
+Stavke su na engleskom, jer je CV obično na engleskom. Napisane su tako da su sve tvrdnje tačne:
+sistem je napravljen i proveren simulacijom, ali još nije pušten pravim igračima.
+
+\begin{itemize}
+  \item Designed and built an A/B testing engine for a multiplayer Godot game: deterministic
+        SHA-256 bucketing with per-experiment salts, exposure logging to append-only JSON Lines,
+        and a scene router that serves the assigned menu design.
+  \item Wrote the Python analysis pipeline: SRM and assignment-integrity checks, two-proportion
+        $z$ / Newcombe / Fisher tests, Welch and Mann--Whitney on time-to-action, cluster-robust
+        (delta-method) and cluster-bootstrap standard errors, Beta-Binomial posterior with
+        expected loss, Holm correction and CUPED variance reduction.
+  \item Validated the pipeline with Monte Carlo simulation: showed that analysing sessions when
+        randomizing by device inflates the false positive rate from 5\% to \AAfprInstNaive\%, and
+        that early stopping (``peeking'') inflates it to \PeekFpr\%; the cluster-robust estimator
+        restores the nominal rate.
+\end{itemize}
+
+\section{Priča od dva minuta}
+
+\begin{enumerate}[nosep]
+  \item \emph{Problem:} dva dizajna menija u igri; treba odlučiti koji bolje uvodi igrače u meč.
+  \item \emph{Dodela:} heš identifikatora sa solju, a ne \kod{rand}, da bi svaka dodela bila
+        proverljiva i eksperimenti nezavisni.
+  \item \emph{Podaci:} izloženost se beleži kad je meni stvarno prikazan; svaki događaj nosi oba
+        identifikatora.
+  \item \emph{Analiza:} prvo provera podataka (SRM, ponovna dodela), pa unapred izabrana metrika,
+        pa testovi sa greškom koja poštuje grupisanje sesija po računaru.
+  \item \emph{Validacija:} simulacija sa poznatim efektom. Glavni nalaz: pogrešna jedinica analize
+        daje skoro tri puta više lažnih otkrića.
+  \item \emph{Iskrenost:} mali uzorak na jam-u otkriva samo velike efekte; to je rečeno unapred.
+\end{enumerate}
+
+\section{Verovatna pitanja na intervjuu}
+
+Kratki odgovori su u dodatku A, zajedno sa rešenjima zadataka.
+
+\pitanjaizadaci
+\pitanje{Kako biste dodelili korisnike u grane i zašto baš tako?}
+\pitanje{Rezultat je $p = 0{,}03$ posle dva dana, a planirano je dve nedelje. Da li prekidate test?}
+\pitanje{Konverzija je porasla značajno, ali grana B ima 52\% korisnika umesto 50\%. Šta radite?}
+\pitanje{Kako biste skratili trajanje eksperimenta bez gubitka moći?}
+\pitanje{Kako biste objasnili $p$-vrednost nekome ko nije statističar?}
+\pitanje{Šta je jedinica randomizacije, a šta jedinica analize, i šta se desi kad se razlikuju?}
+
+% ================================================================================================
+\appendix
+\chapter{Rešenja i odgovori}
+
+\section*{Glava 1}
+\resenje{1.1}{Zato što je, pri nasumičnoj dodeli, grana nezavisna od potencijalnih ishoda, pa je
+$\E[Y\mid Z=B] = \E[Y(B)]$ i $\E[Y\mid Z=A] = \E[Y(A)]$. Ključne pretpostavke: nezavisnost dodele od
+ishoda i SUTVA (ishod jedinice zavisi samo od njene grane).}
+\resenje{1.2}{Ako se metrika ili test biraju posle gledanja podataka, imamo mnogo implicitnih
+testova i biramo najbolji; stvarna greška prve vrste je mnogo veća od $\alpha$.}
+\resenje{1.3}{Metrika koja ne sme da se pogorša (ovde: padovi igre). Primarna metrika može da
+poraste na račun nečeg važnijeg, na primer meni koji brže vodi u meč ali češće ruši igru.}
+\resenje{1.4}{Provera sistema: pri istom dizajnu test treba da da $p<0{,}05$ u oko 5\% slučajeva.
+Jedan takav rezultat može biti slučaj; ponovljeni ili uz SRM znače grešku u dodeli ili beleženju.}
+\resenje{1.5}{Npr. ``udeo sesija sa bar jednim kompletnim mečem'': bliže stvarnoj vrednosti, ali
+više zavisi od same igre i od protivnika, pa je šumnija i sporije se meri.}
+
+\section*{Glava 2}
+\resenje{2.1}{Proverljivost (iz loga se svaka dodela ponovo izračuna), reproduktivnost (isti ulaz,
+ista grana, na svakom računaru i u Pythonu) i nezavisnost eksperimenata preko soli. Uz to,
+stabilnost dodele po instalaciji bez čuvanja stanja.}
+\resenje{2.2}{Redosled ključeva u rečniku nije garantovan istim u GDScript-u i Pythonu; bez
+sortiranja ista vrednost bucket-a mogla bi dati različite grane.}
+\resenje{2.3}{So čini heš različitim po eksperimentu. Sa istom solju i jedinicom, dva eksperimenta
+bi delila korisnike potpuno isto: svi u B prvog bili bi u B drugog, pa se efekti ne bi mogli
+razdvojiti.}
+\resenje{2.4}{Proverljivost i doslednost sa jedinicom ``instalacija'': isti kod, i analiza može da
+ponovo izračuna granu i otkrije greške.}
+\resenje{2.5}{Da se podaci starih i novih grana nikad ne pomešaju, i da nova so da novu podelu.}
+\resenje{2.6}{$2^{32} = 429\,496\cdot10^4 + 7296$; bucket-i $0$--$999$ su svi među prvih 7296, pa je
+$\Prob(A) = 1000\cdot 429\,497/2^{32} = 429\,497\,000/2^{32}$. Pošto je
+$0{,}1\cdot 2^{32} = 429\,496\,729{,}6$, pristrasnost je $270{,}4/2^{32} \approx 6{,}3\cdot 10^{-8}$:
+zanemarljiva.}
+\resenje{2.7}{Ako je heš slučajna funkcija, vrednosti za ulaze $s_1\|u$ i $s_2\|u$ su nezavisne
+jer su ulazi različiti; grane su funkcije tih vrednosti, pa su i one nezavisne.}
+
+\section*{Glava 3}
+\resenje{3.1}{Pad igre bi izgubio sve događaje te sesije, a padovi nisu nasumični (mogu zavisiti od
+dizajna); to bi uvelo pristrasnost i sakrilo zaštitnu metriku.}
+\resenje{3.2}{Dodela je izbor grane; izloženost je stvarni prikaz. Neizložene jedinice imaju efekat
+nula, pa bi uključivanje razblažilo ocenu ka nuli i smanjilo moć.}
+\resenje{3.3}{Da bi svaki događaj mogao da se podeli po bilo kom eksperimentu bez spajanja sa
+tabelom dodela, i da bi se videlo preklapanje eksperimenata.}
+\resenje{3.4}{Sat sistema može da se pomeri (sinhronizacija, ručna promena); \kod{t} je monotono.}
+\resenje{3.5}{\kod{ABTest.log\_event(\&"map\_changed", \{"map": id\})}; u analizi: broj ovih
+događaja pre prvog \kod{match\_started} u sesiji, poređen po granama (Welch ili Mann--Whitney,
+sa klasterskom greškom).}
+
+\section*{Glava 4}
+\resenje{4.1}{SRM znači da jedinice nestaju nenasumično; preostale grupe više nisu uporedive, pa
+ni velika razlika nije uzročni efekat.}
+\resenje{4.2}{SRM se proverava uvek i treba da alarmira samo kada je nešto stvarno pokvareno; sa
+$0{,}05$ bi svaki dvadeseti ispravan eksperiment bio odbačen.}
+\resenje{4.3}{Novi meni se sruši pre beleženja izloženosti; jedan meni se učitava sporije pa igrač
+izađe pre prikaza; greška u ruteru za jednu granu; računari jedne grane nisu prikupljeni.}
+\resenje{4.4}{$\chi^2 = (n_A - n_B)^2 / n < 10{,}83$, pa $|n_A - n_B| < \sqrt{10\,830} \approx 104$.}
+
+\section*{Glava 5}
+\resenje{5.1}{Test računa raspodelu \emph{pod} $H_0$, gde su proporcije iste; interval opisuje
+neizvesnost oko stvarne razlike, gde nisu.}
+\resenje{5.2}{Vremena su asimetrična; logaritam ih čini bliskim normalnoj raspodeli. Razlika
+proseka logaritama je logaritam odnosa geometrijskih sredina.}
+\resenje{5.3}{Uslovljavanje na posttretmanskoj promenljivoj: grane više nisu uporedive jer
+konverzija zavisi od grane.}
+\resenje{5.4}{Broji korelisane sesije kao nezavisne, pa potcenjuje varijansu: previše značajnih
+rezultata (u simulaciji \AAfprInstNaive\% umesto 5\%).}
+\resenje{5.5}{Koliko konverzije u proseku gubimo ako izaberemo B, a B je gori; uzima u obzir i
+verovatnoću i veličinu greške.}
+\resenje{5.6}{Kovarijata koju je tretman mogao promeniti nije nezavisna od grane; oduzimanje
+$\theta(X - \bar X)$ bi tada oduzelo i deo efekta i dalo pristrasnu ocenu.}
+\resenje{5.7}{Sa $\bar p$ i $N = n_A + n_B$, očekivane vrednosti su $n_j\bar p$ i $n_j(1-\bar p)$.
+Svaka od četiri ćelije ima isto $|O - E| = n_An_B|\hat p_B - \hat p_A|/N$; zbir recipročnih
+očekivanih vrednosti je $(1/n_A + 1/n_B)\big(1/\bar p + 1/(1-\bar p)\big) = N/(n_An_B\,\bar p(1-\bar p))$,
+pa je $\chi^2 = n_An_B(\hat p_B - \hat p_A)^2/(N\bar p(1-\bar p)) = Z^2$.}
+\resenje{5.8}{$R_B \approx R_{B0} + \sum_c (S_{Bc} - R_{B0}N_{Bc})/N_B$, slično za A; razlika je
+zbir nezavisnih (po klasterima) članova $e_c$, pa je njena varijansa $\sum_c \Var(e_c)$, ocenjena
+sa $\frac{K}{K-1}\sum_c e_c^2$.}
+
+\section*{Glava 6}
+\resenje{6.1}{Na pravim podacima ne znamo stvarni efekat; samo simulacija proverava da li metod
+nalazi ono što je ubačeno i da li drži $\alpha$.}
+\resenje{6.2}{``Kada isti računar ima više pokretanja, ta pokretanja liče jedna na druga. Ako ih
+brojimo kao da su različiti ljudi, mislimo da imamo više dokaza nego što imamo, pa vidimo razlike
+kojih nema.''}
+\resenje{6.3}{Ako je $T$ neprekidna sa funkcijom raspodele $F$ pod $H_0$, onda
+$\Prob(F(T)\le u) = u$; $p$-vrednost je $1 - F(T)$ (ili dvostrana verzija), pa je ravnomerna.}
+\resenje{6.4}{Najmanji efekat koji test otkriva sa zadatom moći. Pre testa se pita: da li je MDE
+manji od efekta koji nam je bitan? Ako nije, test nema smisla na tom uzorku.}
+\resenje{6.5}{Svaki pogled je nova prilika za grešku; zaustavljamo se na prvoj, pa je ukupna
+verovatnoća bar jedne greške mnogo veća od $\alpha$.}
+\resenje{6.6}{Po formuli sa $z_{0{,}9} = 1{,}2816$: 755 sesija po grani
+(\kod{sample\_size\_two\_proportions(0.6, 0.08, power=0.9)}).}
+\resenje{6.7}{Prolazi: svaki događaj \kod{assignment} nosi \kod{unit}, i analiza hešira
+odgovarajući identifikator (sesije ili instalacije).}
+
+\section*{Glava 7}
+\resenje{7.1}{Ishod jedinice zavisi samo od njene grane. Kršenje: u mrežnom meču klijent ulazi u
+meč samo ako je host (sa svojim menijem) pokrenuo hostovanje.}
+\resenje{7.2}{Efekat koji opada sa izloženošću; vidi se kao razlika B$-$A koja se smanjuje po
+rednom broju sesije računara.}
+\resenje{7.3}{Sesije bez meča su cenzurisane u trenutku izlaska, pa se koriste sve sesije; krive
+preživljavanja se porede log-rank testom.}
+
+\section*{Glava 8}
+\resenje{8.1}{Deterministički heš identifikatora korisnika sa solju po eksperimentu; vidi glavu 2.}
+\resenje{8.2}{Ne: to je zavirivanje (glava 6.6). Ili se drži plan, ili se unapred koristi
+sekvencijalni test.}
+\resenje{8.3}{Prvo SRM test; ako je $p<0{,}001$, rezultat je nevažeći dok se ne nađe uzrok
+(gubljenje jedinica u jednoj grani).}
+\resenje{8.4}{CUPED (kovarijata pre eksperimenta), bolja metrika (manje šumna, bliža tretmanu),
+izloženost umesto dodele, sekvencijalni test.}
+\resenje{8.5}{``Ako dizajni zapravo ne bi imali nikakvu razliku, ovoliko veliku razliku ili veću
+videli bismo samo u $p\cdot100$ od 100 ponavljanja eksperimenta.''}
+\resenje{8.6}{Randomizacija bira ko dobija šta; analiza određuje šta je jedan red. Ako je analiza
+finija od randomizacije, redovi nisu nezavisni i obične greške su premale (tabela~\ref{tab:aa}).}
+
+% ================================================================================================
+\chapter{Kako pokrenuti}
+
+\paragraph{Igra} (grana \kod{ab-test}):
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+godot                                      # nasumični meni, događaji se beleže
+godot -- ab_menu_design=design2            # prisili granu (forced, analiza je odbacuje)
+godot -- ab_off                            # bez eksperimenta i bez beleženja
+godot --headless res://tests/ab/ab_test.tscn   # mora da ispiše "AB TEST: PASS"
+\end{lstlisting}
+
+\paragraph{Analiza:}
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+python3 tools/ab/analyze.py <fascikla sa ab_events_*.jsonl> [--release-only] [--json out.json]
+python3 tools/ab/simulate.py /tmp/sim --installs 150 --lift 0.08   # simulirani logovi
+python3 tools/ab/test_abstats.py                                   # 13 testova
+python3 tools/ab/study.py                                          # slike i brojevi ovog izveštaja
+\end{lstlisting}
+
+\paragraph{Izveštaj:} \kod{cd docs/ab\_test \&\& pdflatex ab\_test\_izvestaj.tex} (dva puta).
+
+\paragraph{Datoteke.}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\kod{scripts/ab/ab\_config.gd} & eksperimenti: grane, težine, scene, so, verzija, jedinica \\
+\kod{scripts/ab/ab\_test.gd} & dodela (heš), identifikatori, beleženje, nadjačavanja \\
+\kod{scripts/ab/ab\_telemetry.gd} & čvor koji beleži mečeve i kraj sesije \\
+\kod{scripts/ab/menu\_router.gd} & otvara meni grane, beleži izloženost \\
+\kod{tests/ab/ab\_test.gd} & Godot test engine-a \\
+\kod{tools/ab/abstats.py} & sve statističke funkcije \\
+\kod{tools/ab/analyze.py} & izveštaj iz logova \\
+\kod{tools/ab/simulate.py} & simulirani logovi sa poznatim efektom \\
+\kod{tools/ab/study.py} & Monte Karlo studije, slike, brojevi za izveštaj \\
+\kod{tools/ab/test\_abstats.py} & testovi statistike \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Literatura}
+\begin{itemize}[nosep,leftmargin=1.2em]
+  \item R. Kohavi, D. Tang, Y. Xu. \emph{Trustworthy Online Controlled Experiments}. Cambridge
+        University Press, 2020.
+  \item A. Deng, Y. Xu, R. Kohavi, T. Walker. Improving the Sensitivity of Online Controlled
+        Experiments by Utilizing Pre-Experiment Data (CUPED). \emph{WSDM}, 2013.
+  \item R. G. Newcombe. Interval estimation for the difference between independent proportions.
+        \emph{Statistics in Medicine} 17, 873--890, 1998.
+  \item A. Fabijan et al. Diagnosing Sample Ratio Mismatch in Online Controlled Experiments.
+        \emph{KDD}, 2019.
+  \item L. Wasserman. \emph{All of Statistics}. Springer, 2004 (bootstrap, delta metod).
+  \item R. Johari, L. Pekelis, D. Walsh. Always Valid Inference: Bringing Sequential Analysis to
+        A/B Testing. 2015.
+\end{itemize}
+
+\end{document}

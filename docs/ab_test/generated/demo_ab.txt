@@ -1,0 +1,26 @@
+== menu_design v1: design1 (A, control) vs design2 (B)
+events 3363, sessions 446, analysed (exposed, not forced) 446, computers 150
+
+-- 1. data quality
+assignments recomputed from the ids: 0 mismatches
+split {'design1': 201, 'design2': 245}; SRM chi2 = 4.34, p = 0.037 -> ok
+
+-- 2. primary: conversion (a match within 300 s of the menu)
+A 115/201 = 0.572   B 177/245 = 0.722   diff +15.0 pp
+  z-test (sessions independent)  z = 3.32, p = 0.0009, Wald CI [+6.2, +23.9] pp
+  Newcombe score CI [+6.1, +23.7] pp, Fisher exact p = 0.0010
+  cluster-robust (by computer)   z = 3.31, p = 0.0009, CI [+6.1, +23.9] pp; cluster bootstrap CI [+5.8, +24.5] pp
+
+-- 3. secondary (Holm-corrected)
+time to first match (converters only): median A 24.8 s, B 19.7 s; geometric-mean ratio B/A 0.83
+  Welch t on log(time) t = -2.30 (df 235), p = 0.0223; Mann-Whitney p = 0.0175, P(B slower than A) = 0.42; median diff bootstrap CI [-8.74, -0.91] s
+matches per session: A 1.64, B 1.89, diff +0.24 (SE 0.177, p = 0.1682)
+  CUPED with prior matches of the computer: theta 0.123, variance -6%, diff +0.23 (SE 0.169, p = 0.1829)
+  Holm-adjusted: time_to_match 0.0446, matches_per_session 0.1829
+
+-- 4. guardrail: sessions that ended cleanly A 0.980, B 0.996
+
+-- 5. Bayes (Beta(1,1) prior): P(B > A) = 1.000, 95% CrI [+6.1, +23.7] pp, expected loss if B: 0.00 pp
+design: with 201 sessions per arm the MDE (alpha 5%, power 80%) is 13.8 pp; +5 pp needs 1510 per arm
+
+== decision: SHIP design2
