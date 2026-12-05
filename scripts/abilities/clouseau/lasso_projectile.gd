@@ -20,7 +20,9 @@ const RADIUS_END: float = 30.0
 ## Radius of the loop when it is tight around the Panther.
 const RADIUS_TIGHT: float = 17.0
 ## Extra reach of the Panther's body (px).
-const HIT_PAD: float = 10.0
+const HIT_PAD: float = 16.0
+## Extra reach to the sides of the throw (px, each side): the hit area is an ellipse wider than it is long.
+const HIT_SIDE_PAD: float = 34.0
 const START_OFFSET: float = 30.0
 const RETURN_SPEED: float = 1200.0
 const EFFECT_ID: StringName = &"lasso"
@@ -107,7 +109,7 @@ func _fly(delta: float) -> void:
 	head = swept["point"] as Vector2
 	var flown: float = clampf((head - _origin).length() / range_px, 0.0, 1.0)
 	_radius = lerpf(RADIUS_START, RADIUS_END, smoothstep(0.0, 0.5, flown))
-	if MatchState.is_authority and _panther_hittable() and panther.global_position.distance_to(head) <= _radius + HIT_PAD:
+	if MatchState.is_authority and _panther_hittable() and _loop_hits(panther.global_position):
 		MatchState.request_effect(Roles.PANTHER, EFFECT_ID, hold_time, {
 			MatchTypes.PARAM_SPEED_MULT: pull_mult,
 		})
@@ -115,6 +117,14 @@ func _fly(delta: float) -> void:
 			return
 	if bool(swept["blocked"]) or (head - _origin).length() >= range_px:
 		_enter(Stage.RETURN)
+
+
+## Is `point` inside the loop's hit area: an ellipse around the head, `HIT_SIDE_PAD` wider across the throw.
+func _loop_hits(point: Vector2) -> bool:
+	var offset: Vector2 = point - head
+	var along: float = offset.dot(dir) / (_radius + HIT_PAD)
+	var side: float = offset.cross(dir) / (_radius + HIT_PAD + HIT_SIDE_PAD)
+	return along * along + side * side <= 1.0
 
 
 func _hold(_delta: float) -> void:

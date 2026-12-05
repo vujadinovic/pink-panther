@@ -1,5 +1,6 @@
 extends Node
-## Clouseau's abilities: net (I), lasso (O), blackout (P) and the Enter boost.
+## Clouseau's abilities: speed up (I), lasso (O), blackout (P), the Enter boost, and the net (out of the
+## loadout now; the net cases put it back into slot I for their run).
 ## Run: godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn (the fixed rate keeps effect timers and physics frames in step)
 ## All cases happen in the Panther's start room (tiles x 1..14, y 2..9): no walls between the characters.
 
@@ -14,9 +15,14 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _test_loadout()
+	await _test_speed_up()
+	var loadout := load("res://scenes/abilities/clouseau/clouseau_loadout.tres") as AbilityLoadout
+	var slot0: PackedScene = loadout.slots[0]
+	loadout.slots[0] = load("res://scenes/abilities/clouseau/net.tscn") as PackedScene
 	await _test_net_hit()
 	await _test_net_miss()
 	await _test_net_cut()
+	loadout.slots[0] = slot0
 	await _test_lasso()
 	await _test_lasso_miss()
 	await _test_lasso_near()
@@ -79,14 +85,34 @@ func _test_loadout() -> void:
 	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(12.5, 4.5))
 	var clouseau := s["clouseau"] as Character
 	var slots: AbilitySlots = clouseau.get_abilities()
-	var ids: Array[StringName] = [&"net", &"lasso", &"blackout"]
-	var cooldowns: Array[float] = [7.5, 10.0, 22.5]
+	var ids: Array[StringName] = [&"speed_up", &"lasso", &"blackout"]
+	var cooldowns: Array[float] = [10.0, 10.0, 22.5]
 	for i in 3:
 		var ability: Ability = slots.get_ability(i)
 		_check(ability != null and ability.ability_id == ids[i], "slot %d is not '%s'" % [i, ids[i]])
 		_check(ability != null and ability.cooldown == cooldowns[i], "slot %d cooldown is %s" % [i, str(ability.cooldown) if ability != null else "none"])
 	_check(clouseau.roll_enabled and clouseau.boost_enabled, "Clouseau must have the roll and the boost")
 	_check(InputMap.has_action("p2_boost"), "no p2_boost action")
+	await _end(s["match"] as Match)
+
+
+func _test_speed_up() -> void:
+	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(12.5, 4.5))
+	var clouseau := s["clouseau"] as Character
+	var cin := s["cin"] as ScriptedInput
+	cin.move = Vector2.RIGHT
+	await _frames(20)
+	var x0: float = clouseau.global_position.x
+	await _frames(10)
+	var normal: float = clouseau.global_position.x - x0
+	cin.press(0)
+	_check(clouseau.get_abilities().get_cooldown_left(0) > 9.9, "speed up has no 10 s cooldown")
+	await _frames(2)
+	x0 = clouseau.global_position.x
+	await _frames(10)
+	var fast: float = clouseau.global_position.x - x0
+	_check(fast > normal * 1.3, "speed up is not faster (%.1f px vs %.1f px)" % [fast, normal])
+	cin.move = Vector2.ZERO
 	await _end(s["match"] as Match)
 
 

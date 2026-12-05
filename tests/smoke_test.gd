@@ -383,9 +383,10 @@ func _test_reveal_and_effects() -> void:
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
 	var input: ScriptedInput = _scripted(clouseau)
 	MatchState.request_effect(Roles.CLOUSEAU, &"mute", 0.5, {"silenced": true})
-	_check(not clouseau.request_ability(0), "a silenced character used an ability")
+	_check(not clouseau.request_ability(2), "a silenced character used an ability")
 	await _frames(40)
-	_check(clouseau.request_ability(0), "the Net did not activate")
+	# Blackout (slot 2): it does not change Clouseau's speed, which is checked below.
+	_check(clouseau.request_ability(2), "the Blackout did not activate")
 	MatchState.request_effect(Roles.PANTHER, &"revealed", 2.0, {MatchTypes.PARAM_REVEALED: true})
 	_check(MatchState.has_effect(Roles.PANTHER, &"revealed"), "no revealed effect")
 	_check(MatchState.is_revealed(Roles.PANTHER), "the Panther is not revealed")
@@ -515,8 +516,8 @@ func _test_character_hooks() -> void:
 	_check(slots.get_cooldown_left(0) == 0.0 and not MatchState.is_revealed(Roles.PANTHER), "play_remote ran the ability")
 	var activated: Array = []
 	slots.ability_activated.connect(func(slot: int, id: StringName) -> void: activated.append([slot, id]))
-	_check(clouseau.request_ability(0), "the Net did not activate")
-	_check(activated == [[0, &"net"]], "ability_activated: %s" % str(activated))
+	_check(clouseau.request_ability(0), "Speed Up did not activate")
+	_check(activated == [[0, &"speed_up"]], "ability_activated: %s" % str(activated))
 
 	var objects: Array[String] = []
 	slots.world_object_spawned.connect(
