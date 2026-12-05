@@ -1,0 +1,77 @@
+extends CanvasLayer
+## Network overlay on top of the match HUD (only in a network session; Net adds it to the match):
+## the ping in the top-right corner and the end-of-match buttons (Rematch for the host, Main menu).
+
+const FONT_SIZE: int = 32
+## Ping colors: good below GOOD_MS, playable below OK_MS, bad above.
+const GOOD_MS: int = 60
+const OK_MS: int = 150
+
+var _ping_label: Label
+var _end_box: VBoxContainer
+var _rematch_button: Button
+var _wait_label: Label
+
+
+func _ready() -> void:
+	layer = 20
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	_ping_label = Label.new()
+	_ping_label.add_theme_font_size_override("font_size", FONT_SIZE)
+	_ping_label.add_theme_constant_override("outline_size", 8)
+	_ping_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_ping_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ping_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_ping_label.offset_left = -600.0
+	_ping_label.offset_right = -24.0
+	_ping_label.offset_top = 80.0
+	_ping_label.offset_bottom = 124.0
+	root.add_child(_ping_label)
+
+	_end_box = VBoxContainer.new()
+	_end_box.set_anchors_preset(Control.PRESET_CENTER)
+	_end_box.offset_left = -220.0
+	_end_box.offset_right = 220.0
+	_end_box.offset_top = 150.0
+	_end_box.offset_bottom = 360.0
+	_end_box.add_theme_constant_override("separation", 16)
+	_end_box.visible = false
+	root.add_child(_end_box)
+
+	_rematch_button = _make_button("Rematch", Net.request_rematch)
+	_wait_label = Label.new()
+	_wait_label.text = "Waiting for the host..."
+	_wait_label.add_theme_font_size_override("font_size", FONT_SIZE)
+	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_box.add_child(_wait_label)
+	_make_button("Main menu", Net.go_to_menu)
+
+
+func _process(_delta: float) -> void:
+	var ping: int = Net.get_ping_ms()
+	if ping < 0:
+		_ping_label.text = "PING -- (no connection)" if not Net.is_host() else "PING -- (waiting)"
+		_ping_label.modulate = Color("ff5555")
+	else:
+		_ping_label.text = "PING %d ms" % ping
+		_ping_label.modulate = Color("6fe07a") if ping < GOOD_MS else (Color("ffd24a") if ping < OK_MS else Color("ff5555"))
+	var ended: bool = MatchState.phase == MatchTypes.Phase.ENDED
+	_end_box.visible = ended
+	if ended:
+		var can_rematch: bool = Net.is_host() and Net.get_other_peer_id() != 0
+		_rematch_button.visible = can_rematch
+		_wait_label.visible = not Net.is_host()
+
+
+func _make_button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(440.0, 72.0)
+	button.add_theme_font_size_override("font_size", FONT_SIZE)
+	button.pressed.connect(action)
+	_end_box.add_child(button)
+	return button
