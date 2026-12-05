@@ -12,6 +12,8 @@ const FOLDER_AT := Vector2(760.0, 58.0)
 const CARDS_Y: float = 86.0
 const MAP_Y: float = 516.0
 const BUTTONS_Y: float = 761.0
+const UNLOCK_Y: float = 701.0
+const UNLOCK_SIZE := Vector2(290.0, 50.0)
 const BUTTON_HEIGHT: float = 130.0
 const NOTES_AT := Vector2(110.0, 752.0)
 const NOTES_WIDTH: float = 540.0
@@ -36,6 +38,11 @@ var _port_edit: LineEdit
 var _name_edit: LineEdit
 var _advanced_row: Control
 var _page: Page = Page.HOME
+## Paid maps (MapCatalog.PAID_MAPS): the button under the map, the open donation dialog (null = none)
+## and the client that asks the server what this computer has already unlocked.
+var _unlock_button: Button
+var _paywall: PaywallDialog
+var _payments: PaymentClient
 
 
 func _ready() -> void:
@@ -50,6 +57,11 @@ func _ready() -> void:
 	_status_label.text = Net.last_message
 	_status_label.visible = _status_label.text != ""
 	_local_button.grab_focus.call_deferred()
+	# A map paid for while the game was closed gets unlocked now (silent if the server is down).
+	_payments = PaymentClient.new()
+	add_child(_payments)
+	_payments.unlocks_refreshed.connect(_refresh.unbind(1))
+	_payments.refresh_unlocks()
 
 
 func _build() -> void:
@@ -173,6 +185,11 @@ func _build_folder() -> void:
 	_map.position = Vector2(D2Folder.MARGIN, MAP_Y)
 	folder.add_child(_map)
 	_map.step_requested.connect(_change_map)
+	# Under the blueprint, over the end of the next header's line; shown only for a locked paid map.
+	_unlock_button = _small_button("DONATE TO UNLOCK", _on_unlock_pressed)
+	_unlock_button.add_theme_font_size_override("font_size", 18)
+	D2Style.place(_unlock_button, Vector2(D2Folder.FOLDER_SIZE.x - D2Folder.MARGIN - UNLOCK_SIZE.x, UNLOCK_Y), UNLOCK_SIZE)
+	folder.add_child(_unlock_button)
 
 	# Buttons: Single Player a bit wider (it is the main one).
 	var inner: float = D2Folder.FOLDER_SIZE.x - D2Folder.MARGIN * 2.0
@@ -251,6 +268,9 @@ func _versus_badge(center: Vector2) -> Control:
 # --- Actions (the same as scripts/net/session/main_menu.gd) ----------------------
 
 func _on_local_pressed() -> void:
+	if MapCatalog.is_locked(MapCatalog.selected_id):
+		_open_paywall()
+		return
 	ABTest.log_event(&"menu_click", {"button": "local"})  # A/B test (scripts/ab/)
 	Net.leave(false)
 	# Both characters are played on this PC; the chosen one's view (camera, fog, HUD) comes first.
@@ -262,6 +282,9 @@ func _on_local_pressed() -> void:
 
 
 func _on_host_pressed() -> void:
+	if MapCatalog.is_locked(MapCatalog.selected_id):
+		_open_paywall()
+		return
 	ABTest.log_event(&"menu_click", {"button": "host"})  # A/B test (scripts/ab/)
 	var error: Error = Net.host(_port(), _selected_role())
 	if error != OK:
@@ -315,6 +338,31 @@ func _on_session_ready() -> void:
 		_refresh()
 
 
+# --- Paid maps ----------------------------------------------------------------
+
+func _on_unlock_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "unlock"})  # A/B test (scripts/ab/)
+	_open_paywall()
+
+
+func _open_paywall() -> void:
+	if _paywall != null:
+		return
+	_paywall = PaywallDialog.new()
+	add_child(_paywall)
+	_paywall.closed.connect(_on_paywall_closed.unbind(1))
+	_paywall.open(MapCatalog.selected_id)
+
+
+func _on_paywall_closed() -> void:
+	_paywall = null
+	_refresh()
+	if _unlock_button.visible:
+		_unlock_button.grab_focus.call_deferred()
+	else:
+		_local_button.grab_focus.call_deferred()
+
+
 ## Step through the maps (wraps around).
 func _change_map(step: int) -> void:
 	var maps: Array[Dictionary] = MapCatalog.list_maps()
@@ -332,9 +380,14 @@ func _show_map() -> void:
 	for i in maps.size():
 		if maps[i]["id"] == MapCatalog.selected_id:
 			index = i
-	_map.show_map(MapCatalog.get_map_path(MapCatalog.selected_id), MapCatalog.get_map_name(MapCatalog.selected_id),
-			index, maps.size())
+	var locked: bool = _page != Page.JOIN and MapCatalog.is_locked(MapCatalog.selected_id)
+	var display_name: String = MapCatalog.get_map_name(MapCatalog.selected_id)
+	if locked:
+		display_name += "  (locked)"
+	_map.show_map(MapCatalog.get_map_path(MapCatalog.selected_id), display_name, index, maps.size())
 	_map.set_join_mode(_page == Page.JOIN)
+	_map.set_locked(locked)
+	_unlock_button.visible = locked and _page == Page.HOME and not Net.is_networked()
 
 
 func _select_role(role: StringName) -> void:

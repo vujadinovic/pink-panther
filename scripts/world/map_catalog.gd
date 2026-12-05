@@ -12,10 +12,19 @@ extends RefCounted
 ## Match swaps its Map child for the selected map when its scene is instanced, before anything
 ## enters the tree, so the camera, the fog and the spawns all use the chosen map. In a network game
 ## the host sends its map id to the client with the "load match" message (Net).
+##
+## Paid maps (PAID_MAPS, the "gallery" map): locked until this computer's PaymentStore says the
+## donation that unlocks them went through (docs/payten/plan/). The pickers still show them (with a
+## padlock) but the menus do not start a match on them and the series rotation (MatchSeries) skips
+## them. Loading is not blocked: a network client plays the map the host sends, so only the host
+## needs to own it (and tests load it directly).
 
 const DEFAULT_ID: String = "standard"
 const DEFAULT_PATH: String = "res://scenes/world/map.tscn"
 const MAPS_DIR: String = "res://scenes/world/maps/"
+
+## Maps for sale: map id -> product id on the payment server.
+const PAID_MAPS: Dictionary = {"gallery": "map_gallery"}
 
 ## The map the next match uses (stays across scene changes).
 static var selected_id: String = DEFAULT_ID
@@ -34,6 +43,25 @@ static func list_maps() -> Array[Dictionary]:
 	ids.sort()
 	for id: String in ids:
 		maps.append({"id": id, "name": id.capitalize(), "path": MAPS_DIR + id + ".tscn"})
+	return maps
+
+
+## True for a paid map this computer has not unlocked.
+static func is_locked(id: String) -> bool:
+	return PAID_MAPS.has(id) and not PaymentStore.is_unlocked(id)
+
+
+## The payment server's product that unlocks a map ("" if the map is not for sale).
+static func get_product_id(id: String) -> String:
+	return String(PAID_MAPS.get(id, ""))
+
+
+## list_maps() without the locked ones, in the same order.
+static func list_playable_maps() -> Array[Dictionary]:
+	var maps: Array[Dictionary] = []
+	for entry: Dictionary in list_maps():
+		if not is_locked(String(entry["id"])):
+			maps.append(entry)
 	return maps
 
 

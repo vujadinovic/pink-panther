@@ -16,6 +16,10 @@ func _run() -> void:
 	# The match scenes replace the current scene: detach this node so it survives.
 	get_tree().current_scene = null
 	_watchdog()
+	# Do not depend on this computer's payments.cfg: the paid map is locked here.
+	PaymentStore.persist = false
+	PaymentStore.reset_memory()
+	PaymentStore.set_unlocked_maps(PackedStringArray())
 	_test_rules()
 	await _test_local_rounds()
 	MatchSeries.stop()
@@ -61,7 +65,7 @@ func _test_rules() -> void:
 			and MatchSeries.map_id == MapCatalog.DEFAULT_ID and MatchSeries.role_of_player(0) == Roles.PANTHER,
 			"NEW GAME did not reset the series")
 	# Maps: no map twice until every map was played, never the same map twice in a row.
-	var map_count: int = MapCatalog.list_maps().size()
+	var map_count: int = MapCatalog.list_playable_maps().size()
 	var seen: Array[String] = [MatchSeries.map_id]
 	for i in map_count * 3:
 		var previous: String = MatchSeries.map_id

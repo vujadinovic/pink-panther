@@ -9,6 +9,7 @@ extends Control
 const BUTTON_SIZE := Vector2(327.0, 77.0)
 const SMALL_BUTTON_SIZE := Vector2(180.0, 60.0)
 const CARD_Y: float = 308.0
+const UNLOCK_BUTTON_SIZE := Vector2(327.0, 46.0)
 
 enum Page { HOME, HOST, JOIN }
 
@@ -35,6 +36,11 @@ var _map_name: Label
 var _map_prev: Button
 var _map_next: Button
 var _page: Page = Page.HOME
+## Paid maps (MapCatalog.PAID_MAPS): the button under the map, the open donation dialog (null = none)
+## and the client that asks the server what this computer has already unlocked.
+var _unlock_button: Button
+var _paywall: PaywallDialog
+var _payments: PaymentClient
 
 
 func _ready() -> void:
@@ -49,6 +55,11 @@ func _ready() -> void:
 	_show_page(Page.HOME)
 	_status_label.text = Net.last_message
 	_local_button.grab_focus.call_deferred()
+	# A map paid for while the game was closed gets unlocked now (silent if the server is down).
+	_payments = PaymentClient.new()
+	add_child(_payments)
+	_payments.unlocks_refreshed.connect(_refresh.unbind(1))
+	_payments.refresh_unlocks()
 
 
 func _build() -> void:
@@ -129,6 +140,13 @@ func _build() -> void:
 	var map_line := _row(0)
 	map_line.add_child(map_panel)
 	_place(map_line, Vector2(0.0, 568.0), Vector2(size_full().x, 0.0))
+	# Shown under the picker only for a locked paid map.
+	var unlock_line := _row(0)
+	unlock_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_button = D1Style.button("DONATE TO UNLOCK", UNLOCK_BUTTON_SIZE, 22)
+	_unlock_button.pressed.connect(_on_unlock_pressed)
+	unlock_line.add_child(_unlock_button)
+	_place(unlock_line, Vector2(0.0, 678.0), Vector2(size_full().x, 0.0))
 
 	# The three main buttons.
 	var buttons := _row(36)
@@ -137,12 +155,12 @@ func _build() -> void:
 	_join_button = _button("JOIN", _on_join_pressed, true)
 	for b: Button in [_local_button, _host_button, _join_button]:
 		buttons.add_child(b)
-	_place(buttons, Vector2(0.0, 698.0), Vector2(size_full().x, 0.0))
+	_place(buttons, Vector2(0.0, 742.0), Vector2(size_full().x, 0.0))
 
 	# Under the buttons: the hint (HOME), the host row, the join row, and the status line.
 	var panel_area := VBoxContainer.new()
 	panel_area.add_theme_constant_override("separation", 4)
-	_place(panel_area, Vector2(0.0, 796.0), Vector2(size_full().x, 0.0))
+	_place(panel_area, Vector2(0.0, 840.0), Vector2(size_full().x, 0.0))
 	_home_box = D1Style.label("Pick your character. In a network game the other player gets the other one.",
 		&"body", 20, D1Style.INK)
 	(_home_box as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -254,6 +272,9 @@ func _build_advanced() -> void:
 # --- Actions (unchanged from main_menu.gd) ---------------------------------------
 
 func _on_local_pressed() -> void:
+	if MapCatalog.is_locked(MapCatalog.selected_id):
+		_open_paywall()
+		return
 	ABTest.log_event(&"menu_click", {"button": "local"})  # A/B test (scripts/ab/)
 	Net.leave(false)
 	# Both characters are played on this PC; the chosen one's view (camera, fog, HUD) comes first.
@@ -265,6 +286,9 @@ func _on_local_pressed() -> void:
 
 
 func _on_host_pressed() -> void:
+	if MapCatalog.is_locked(MapCatalog.selected_id):
+		_open_paywall()
+		return
 	ABTest.log_event(&"menu_click", {"button": "host"})  # A/B test (scripts/ab/)
 	var error: Error = Net.host(_port(), _selected_role())
 	if error != OK:
@@ -318,6 +342,31 @@ func _on_session_ready() -> void:
 		_status_label.text = "Connected! You play as %s." % Roles.display_name(role)
 
 
+# --- Paid maps ----------------------------------------------------------------
+
+func _on_unlock_pressed() -> void:
+	ABTest.log_event(&"menu_click", {"button": "unlock"})  # A/B test (scripts/ab/)
+	_open_paywall()
+
+
+func _open_paywall() -> void:
+	if _paywall != null:
+		return
+	_paywall = PaywallDialog.new()
+	add_child(_paywall)
+	_paywall.closed.connect(_on_paywall_closed.unbind(1))
+	_paywall.open(MapCatalog.selected_id)
+
+
+func _on_paywall_closed() -> void:
+	_paywall = null
+	_refresh()
+	if _unlock_button.visible:
+		_unlock_button.grab_focus.call_deferred()
+	else:
+		_local_button.grab_focus.call_deferred()
+
+
 ## Step through the maps (wraps around).
 func _change_map(step: int) -> void:
 	var maps: Array[Dictionary] = MapCatalog.list_maps()
@@ -331,9 +380,14 @@ func _change_map(step: int) -> void:
 
 func _show_map() -> void:
 	var count: int = MapCatalog.list_maps().size()
+	var locked: bool = _page != Page.JOIN and MapCatalog.is_locked(MapCatalog.selected_id)
 	_map_preview.show_map(MapCatalog.get_map_path(MapCatalog.selected_id))
+	_map_preview.set_locked(locked)
+	_unlock_button.visible = locked and _page == Page.HOME and not Net.is_networked()
 	if _page == Page.JOIN:
 		_map_name.text = "HOST PICKS IT"
+	elif locked:
+		_map_name.text = "%s  (LOCKED)" % MapCatalog.get_map_name(MapCatalog.selected_id).to_upper()
 	elif count > 1:
 		_map_name.text = MapCatalog.get_map_name(MapCatalog.selected_id).to_upper()
 	else:

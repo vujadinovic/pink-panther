@@ -29,6 +29,7 @@ var _info: Dictionary = {}
 var _index: int = 0
 var _count: int = 1
 var _join_mode: bool = false
+var _locked: bool = false
 var _name: Label
 var _meta: Label
 
@@ -67,6 +68,12 @@ func set_join_mode(on: bool) -> void:
 	if on:
 		_set_name("HOST PICKS IT")
 		_meta.text = "the host chooses\nthe scene of the crime"
+	queue_redraw()
+
+
+## A paid map this computer has not unlocked: the drawing is shaded and gets a padlock.
+func set_locked(on: bool) -> void:
+	_locked = on
 	queue_redraw()
 
 
@@ -113,10 +120,25 @@ func _draw() -> void:
 		var fit: float = minf(IMAGE_BOX.size.x / tex_size.x, IMAGE_BOX.size.y / tex_size.y)
 		var draw_size: Vector2 = tex_size * fit
 		draw_texture_rect(texture, Rect2(IMAGE_BOX.position + (IMAGE_BOX.size - draw_size) * 0.5, draw_size), false)
+	if _locked:
+		draw_rect(IMAGE_BOX, Color(D2Style.NIGHT, 0.65))
+		_draw_padlock(IMAGE_BOX.get_center(), 1.8)
 	if not _join_mode and _count > 1:
 		for i in _count:
 			var center := Vector2(INFO_X + 8.0 + i * 20.0, 152.0)
 			draw_circle(center, 6.0, Color.WHITE if i == _index else Color(D2Style.BLUE, 0.35))
+
+
+## center = the middle of the padlock; unit 1.0 = about 48 px tall.
+func _draw_padlock(center: Vector2, unit: float) -> void:
+	var shackle := center + Vector2(0.0, -6.0) * unit
+	draw_arc(shackle, 11.0 * unit, PI, TAU, 24, D2Style.CREAM, 5.0 * unit, true)
+	for side: float in [-11.0, 11.0]:
+		draw_line(shackle + Vector2(side, 0.0) * unit, shackle + Vector2(side, 7.0) * unit, D2Style.CREAM, 5.0 * unit)
+	var body: StyleBoxFlat = D2Style.box(D2Style.PINK, int(5.0 * unit), D2Style.CREAM, 3)
+	draw_style_box(body, Rect2(center + Vector2(-18.0, -1.0) * unit, Vector2(36.0, 26.0) * unit))
+	draw_circle(center + Vector2(0.0, 9.0) * unit, 4.0 * unit, D2Style.INK)
+	draw_rect(Rect2(center + Vector2(-2.0, 10.0) * unit, Vector2(4.0, 9.0) * unit), D2Style.INK)
 
 
 func _arrow(text: String, step: int, x: float) -> Button:

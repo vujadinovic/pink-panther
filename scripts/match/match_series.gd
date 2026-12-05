@@ -47,11 +47,13 @@ static var history: Array[Dictionary] = []
 static var view_player: int = 0
 
 
-## Start a new series. `player0_role` = the role player 0 plays in round 1, `start_map` = round 1's map.
+## Start a new series. `player0_role` = the role player 0 plays in round 1, `start_map` = round 1's map
+## (the standard map instead if it is unknown or a locked paid map).
 static func start(player0_role: StringName, start_map: String) -> void:
 	active = true
 	first_role = player0_role
-	first_map_id = start_map if MapCatalog.has_map(start_map) else MapCatalog.DEFAULT_ID
+	var playable: bool = MapCatalog.has_map(start_map) and not MapCatalog.is_locked(start_map)
+	first_map_id = start_map if playable else MapCatalog.DEFAULT_ID
 	view_player = 0
 	_reset_rounds()
 
@@ -176,10 +178,10 @@ static func prepare_next_round() -> void:
 	MapCatalog.selected_id = map_id
 
 
-## The next round's map: a random map not played yet in this cycle, never the current one.
+## The next round's map: a random unlocked map not played yet in this cycle, never the current one.
 static func pick_next_map() -> String:
 	var all_ids: Array[String] = []
-	for entry: Dictionary in MapCatalog.list_maps():
+	for entry: Dictionary in MapCatalog.list_playable_maps():
 		all_ids.append(String(entry["id"]))
 	var candidates: Array[String] = []
 	for id: String in all_ids:
