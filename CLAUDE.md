@@ -17,6 +17,9 @@
   networking" and the branch name) do not apply to you. If you do not know your area, ask your human.
 - **Watch out:** a roll ignores `speed_mult` effects and the carry slowdown (use `rooted` to stop a roll), and it
   gives no invulnerability. Clouseau's roll frames are generated placeholders.
+- **Fog changed outside NET-2 (2026-12-05, by the lead's request):** `scripts/vision/fog_of_war.gd` now shows the
+  whole wall (or closed door) a sight ray hits, through to its far side; what is behind it stays dark
+  (`_wall_exit_distance`, `WALL_STEP_PX`). NET-2: pull this before you edit the fog. `vision.gd` is unchanged.
 - **Old clone:** after `git pull`, run `rm -rf .godot` and `godot --headless --import`. A branch made from the old
   `main` edits files that moved to `archive/`: do not merge it blindly, redo the work on a new branch.
 
