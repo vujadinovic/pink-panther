@@ -315,7 +315,7 @@ func _test_boost() -> void:
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
 	var panther: Character = match_node.get_character(Roles.PANTHER)
 	var input: ScriptedInput = _scripted(clouseau)
-	_check(is_equal_approx(clouseau.boost_multiplier, 1.3) and clouseau.boost_duration == 2.0 and clouseau.boost_cooldown == 3.0, "boost is not +30%% for 2 s with a 3 s cooldown")
+	_check(is_equal_approx(clouseau.boost_multiplier, 1.15) and clouseau.boost_duration == 2.0 and clouseau.boost_cooldown == 3.0, "boost is not +15%% for 2 s with a 3 s cooldown")
 	_check(not panther.request_boost(), "the Panther boosted (only Clouseau has the boost)")
 	input.move = Vector2.RIGHT
 	await _frames(30)
@@ -323,7 +323,7 @@ func _test_boost() -> void:
 	input.press_boost()
 	_check(clouseau.is_boosting() and clouseau.get_boost_cooldown_left() > 2.9, "the boost did not start")
 	await _frames(30)
-	_check(absf(clouseau.move_speed - 360.0 * 1.3) < 3.0, "boosted speed is %.0f (want 468)" % clouseau.move_speed)
+	_check(absf(clouseau.move_speed - 360.0 * 1.15) < 3.0, "boosted speed is %.0f (want 414)" % clouseau.move_speed)
 	_check(not clouseau.request_boost(), "boosted during the boost / cooldown")
 	await _frames(100)
 	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - 360.0) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
@@ -333,7 +333,7 @@ func _test_boost() -> void:
 	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 3.0, {"speed_mult": 0.5})
 	_check(clouseau.request_boost(), "the boost did not come back after the cooldown")
 	await _frames(30)
-	_check(absf(clouseau.move_speed - 360.0 * 0.5 * 1.3) < 3.0, "slow x boost speed is %.0f (want 234)" % clouseau.move_speed)
+	_check(absf(clouseau.move_speed - 360.0 * 0.5 * 1.15) < 3.0, "slow x boost speed is %.0f (want 207)" % clouseau.move_speed)
 	# Rooted: no boost.
 	input.move = Vector2.ZERO
 	await _frames(400)

@@ -36,8 +36,8 @@ const FACING_MIN_SPEED: float = 24.0
 @export_group("Boost")
 ## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
 @export var boost_enabled: bool = false
-## Speed multiplier while the boost lasts (1.3 = +30%). It stacks with slows from abilities (they multiply).
-@export var boost_multiplier: float = 1.3
+## Speed multiplier while the boost lasts (1.15 = +15%). It stacks with slows from abilities (they multiply).
+@export var boost_multiplier: float = 1.15
 ## Seconds the boost lasts.
 @export var boost_duration: float = 2.0
 ## Seconds before the next boost, counted from the start of the boost (the boost time included).
