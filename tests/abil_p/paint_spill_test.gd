@@ -109,6 +109,27 @@ func _test(match_node: Match) -> void:
 	# The puddle dries after its lifetime (8 s).
 	await _frames(int(ability.puddle_lifetime * 60.0))
 	_check(match_node.get_map().get_ability_objects_root().get_child_count() == 0, "the puddle did not dry")
+
+	# A roll jumps over the paint: spill down, Clouseau rolls right across it and lands past it.
+	panther.position = _cell(10, 3)
+	panther.facing = Vector2.DOWN
+	clouseau.position = _cell(7, 6)
+	await _frames(2)
+	_check(panther.request_ability(SLOT), "Paint Spill did not activate a second time")
+	await _frames(30)
+	var puddle := match_node.get_map().get_ability_objects_root().get_child(0) as PaintPuddle
+	clouseau_input.move = Vector2.RIGHT
+	await _frames(3)
+	_check(clouseau.request_roll(), "Clouseau could not roll")
+	clouseau_input.move = Vector2.ZERO
+	var crossed: bool = false
+	for i in 40:
+		await _frames(1)
+		if clouseau.anim == &"roll":
+			crossed = crossed or Geometry2D.is_point_in_polygon(clouseau.global_position - puddle._spill_point, puddle._spread_points())
+	_check(crossed, "the roll did not pass over the paint")
+	_check(not Geometry2D.is_point_in_polygon(clouseau.global_position - puddle._spill_point, puddle._spread_points()), "the roll landed in the paint")
+	_check(not MatchState.has_effect(Roles.CLOUSEAU, EFFECT), "Clouseau slipped while he rolled over the paint")
 	# Clouseau is up again: now a touch catches the Panther.
 	_check(MatchState.is_catchable(Roles.PANTHER), "the Panther stayed uncatchable after the stun")
 	panther.position = clouseau.position

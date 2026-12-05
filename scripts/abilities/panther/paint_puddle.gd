@@ -4,6 +4,8 @@ extends Node2D
 ## Every peer draws it. Only the authority judges if Clouseau stepped in it.
 ## Rule: Clouseau slips when he ENTERS the paint. To slip again he must leave it first,
 ## so he can always get up and walk out.
+## A roll jumps over the paint: while Clouseau rolls he is not in it. If he lands in it, that is
+## entering it, so he slips then.
 ## While Clouseau lies in the paint, the Panther cannot be caught (he can run into Clouseau freely).
 
 ## How far up the node is moved so the y-sorted World draws it before (under) everything.
@@ -61,7 +63,9 @@ func _judge_clouseau() -> void:
 	var clouseau: Character = Character.find(get_tree(), Roles.CLOUSEAU)
 	if clouseau == null or _points.size() < 3:
 		return
-	var inside: bool = Geometry2D.is_point_in_polygon(clouseau.global_position - _spill_point, _spread_points())
+	# `anim` is synced, so the authority also sees a remote Clouseau's roll.
+	var rolling: bool = clouseau.anim == &"roll" or clouseau.anim == &"slide"
+	var inside: bool = not rolling and Geometry2D.is_point_in_polygon(clouseau.global_position - _spill_point, _spread_points())
 	if inside and not _clouseau_inside:
 		MatchState.request_effect(Roles.CLOUSEAU, _effect_id, _stun_time, {
 			MatchTypes.PARAM_ROOTED: true,
