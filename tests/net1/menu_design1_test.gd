@@ -11,6 +11,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# Do not depend on this computer's payments.cfg.
+	PaymentStore.persist = false
+	PaymentStore.reset_memory()
 	var start_map: String = MapCatalog.selected_id
 	# Net.MENU_SCENE is the A/B router (scripts/ab/); design 1 is one of its arms.
 	var scene_path: String = ABConfig.EXPERIMENTS[ABConfig.MENU_EXPERIMENT]["variants"][&"design1"]["scene"]
