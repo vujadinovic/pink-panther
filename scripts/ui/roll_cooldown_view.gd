@@ -2,7 +2,6 @@ class_name RollCooldownView
 extends Control
 ## The roll's cooldown in the HUD: a small icon to the left of the ability slots with a cooldown sweep, the
 ## seconds left and the roll key under it (SPACE, or R-SHIFT for the arrow-keys player on one computer).
-## BoostCooldownView (Clouseau's boost) is the same view with another icon, timers and key.
 ## The roll is a base action of the character (Character.request_roll), not an ability slot, so it has no
 ## Ability to bind: this view reads the character's roll timers.
 
@@ -56,7 +55,7 @@ func get_total_time() -> float:
 	return maxf(_character.roll_duration + _character.roll_cooldown, 0.001)
 
 
-## Seconds until the action can be used again (0 = ready). Overridden by the boost view.
+## Seconds until the action can be used again (0 = ready).
 func get_cooldown_left() -> float:
 	if not is_instance_valid(_character):
 		return 0.0
@@ -81,7 +80,7 @@ func _get_action_name() -> String:
 	return "roll"
 
 
-## True while the action is running (the boost glows while it lasts).
+## True while the action is running.
 func _is_active() -> bool:
 	return false
 
@@ -97,7 +96,7 @@ static func get_key_label(character: Variant, action_name: String = "roll") -> S
 		prefix = "p2_"
 	var action: String = prefix + action_name
 	if not InputMap.has_action(action):
-		action = "p2_" + action_name  # the boost has p2_ (Enter) always; p1_ only when WASD plays Clouseau
+		action = "p2_" + action_name
 	if not InputMap.has_action(action):
 		return ""
 	for event: InputEvent in InputMap.action_get_events(action):

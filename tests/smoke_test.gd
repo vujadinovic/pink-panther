@@ -6,7 +6,7 @@ const ARCHIVED_CLASSES: Array[String] = [
 	"Player", "PlayerVisual", "Inspector", "PaintableWall", "HazardArea", "Key" + "Colors",
 ]
 const INPUT_ACTIONS: Array[String] = [
-	"p1_roll", "p2_roll", "p2_boost",
+	"p1_roll", "p2_roll",
 	"p1_move_left", "p1_move_right", "p1_move_up", "p1_move_down",
 	"p1_ability_1", "p1_ability_2", "p1_ability_3",
 	"p2_move_left", "p2_move_right", "p2_move_up", "p2_move_down",
@@ -269,7 +269,6 @@ func _test_time_up() -> void:
 func _test_abilities() -> void:
 	await _test_roll()
 	await _test_footprints()
-	await _test_boost()
 	await _test_reveal_and_effects()
 
 
@@ -277,12 +276,11 @@ func _test_roll() -> void:
 	var match_node: Match = await _start_match()
 	var panther: Character = match_node.get_character(Roles.PANTHER)
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
-	# Both roll the same way (Clouseau without slides); his roll key does not start the boost.
+	# Both roll the same way (Clouseau without slides).
 	for setting: String in ["roll_start_speed", "roll_end_speed", "roll_duration", "roll_cooldown", "roll_recovery_multiplier", "roll_recovery_duration"]:
 		_check(panther.get(setting) == clouseau.get(setting), "the two rolls differ in %s" % setting)
 	await _check_roll(panther)
 	await _check_roll(clouseau)
-	_check(not clouseau.is_boosting(), "Clouseau's roll key started his boost")
 	await _end_match(match_node)
 
 
@@ -345,37 +343,6 @@ func _check_roll(character: Character) -> void:
 	_check(character.request_roll(), "%s: roll did not come back (silence must not block it)" % who)
 	await _frames(30)
 
-
-func _test_boost() -> void:
-	var match_node: Match = await _start_match()
-	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
-	var panther: Character = match_node.get_character(Roles.PANTHER)
-	var input: ScriptedInput = _scripted(clouseau)
-	_check(is_equal_approx(clouseau.boost_multiplier, 1.15) and clouseau.boost_duration == 2.0 and clouseau.boost_cooldown == 3.0, "boost is not +15%% for 2 s with a 3 s cooldown")
-	_check(not panther.request_boost(), "the Panther boosted (only Clouseau has the boost)")
-	input.move = Vector2.RIGHT
-	await _frames(30)
-	_check(absf(clouseau.move_speed - clouseau.max_speed) < 2.0, "Clouseau's normal speed is %.0f" % clouseau.move_speed)
-	input.press_boost()
-	_check(clouseau.is_boosting() and clouseau.get_boost_cooldown_left() > 2.9, "the boost did not start")
-	await _frames(30)
-	_check(absf(clouseau.move_speed - clouseau.max_speed * 1.15) < 3.0, "boosted speed is %.0f (want max_speed x 1.15)" % clouseau.move_speed)
-	_check(not clouseau.request_boost(), "boosted during the boost / cooldown")
-	await _frames(100)
-	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - clouseau.max_speed) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
-	_check(not clouseau.request_boost(), "the boost ignores its cooldown")
-	# A slow from an ability multiplies with the boost.
-	await _frames(200)
-	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 3.0, {"speed_mult": 0.5})
-	_check(clouseau.request_boost(), "the boost did not come back after the cooldown")
-	await _frames(30)
-	_check(absf(clouseau.move_speed - clouseau.max_speed * 0.5 * 1.15) < 3.0, "slow x boost speed is %.0f (want max_speed x 0.575)" % clouseau.move_speed)
-	# Rooted: no boost.
-	input.move = Vector2.ZERO
-	await _frames(400)
-	MatchState.request_effect(Roles.CLOUSEAU, &"root", 0.5, {"rooted": true})
-	_check(not clouseau.request_boost(), "boosted while rooted")
-	await _end_match(match_node)
 
 
 func _test_reveal_and_effects() -> void:

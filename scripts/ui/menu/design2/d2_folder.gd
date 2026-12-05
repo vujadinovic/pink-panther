@@ -41,12 +41,34 @@ func _ready() -> void:
 
 
 ## A section header at y (folder coordinates).
-func add_header(text: String, y: float) -> void:
+## Where a header's dashed line stops (x) instead of running to the right margin: the line ends before a field that
+## sits on it (the name field).
+var _line_ends: Dictionary = {}
+
+
+## Center a control vertically on a header's dashed line (the line is at the middle of the header label).
+## It follows the header when its size changes.
+func center_on_header_line(control: Control, header: Label) -> void:
+	var center := func() -> void:
+		var height: float = maxf(control.size.y, control.get_combined_minimum_size().y)
+		control.size.y = height
+		control.position.y = header.position.y + header.size.y * 0.5 - height * 0.5
+	center.call()
+	header.resized.connect(center)
+
+
+func end_header_line_at(header: Label, x: float) -> void:
+	_line_ends[header] = x
+	queue_redraw()
+
+
+func add_header(text: String, y: float) -> Label:
 	var header := D2Style.label(text, D2Style.MONO_BOLD, 20, D2Style.PAPER_BROWN, 5)
 	D2Style.place(header, Vector2(MARGIN, y))
 	add_child(header)
 	_headers.append(header)
 	header.resized.connect(queue_redraw)
+	return header
 
 
 func _draw() -> void:
@@ -67,8 +89,9 @@ func _draw() -> void:
 		var start_x: float = header.position.x + header.size.x + 16.0
 		var line_y: float = header.position.y + header.size.y * 0.5
 		var x: float = start_x
-		while x < FOLDER_SIZE.x - MARGIN:
-			draw_line(Vector2(x, line_y), Vector2(minf(x + 10.0, FOLDER_SIZE.x - MARGIN), line_y), Color("b89a72"), 2.0)
+		var end_x: float = _line_ends.get(header, FOLDER_SIZE.x - MARGIN)
+		while x < end_x:
+			draw_line(Vector2(x, line_y), Vector2(minf(x + 10.0, end_x), line_y), Color("b89a72"), 2.0)
 			x += 18.0
 	_draw_clip(Vector2(FOLDER_SIZE.x - 166.0, -26.0))
 

@@ -19,7 +19,6 @@ var _intro: PanelContainer
 var _intro_round: Label
 var _intro_map: Label
 var _intro_roles: Label
-var _intro_rule: Label
 var _result: PanelContainer
 var _result_title: Label
 var _result_line: Label
@@ -51,8 +50,7 @@ func _ready() -> void:
 	_intro_round = _label(64, TEXT_COLOR, true)
 	_intro_map = _label(30, Color(TEXT_COLOR, 0.8), true)
 	_intro_roles = _label(40, TEXT_COLOR, true)
-	_intro_rule = _label(26, Color(TEXT_COLOR, 0.75), true)
-	for label: Label in [_intro_round, _intro_map, _intro_roles, _intro_rule]:
+	for label: Label in [_intro_round, _intro_map, _intro_roles]:
 		intro_box.add_child(label)
 
 	# Result strip (top of the screen, over the timer, while the end banner shows the round's winner).
@@ -94,13 +92,10 @@ func _on_phase_changed(new_phase: int) -> void:
 		_intro_left = INTRO_AFTER_GO
 
 
+## The round intro: only the round number, the score and the role the player has this round.
 func _update_intro() -> void:
 	_intro_round.text = "ROUND %d" % MatchSeries.round_index
-	_intro_map.text = "MAP: %s" % MapCatalog.get_map_name(MatchSeries.map_id).to_upper()
-	if MatchSeries.round_index > 1:
-		_intro_map.text += "     SCORE: %s" % MatchSeries.score_text()
-	if MatchSeries.local_player() >= 0 and PlayerProfile.get_rival_name() != "":
-		_intro_map.text += "     VS %s" % PlayerProfile.get_rival_name()
+	_intro_map.text = "SCORE  %s" % MatchSeries.score_text()
 	var me: int = MatchSeries.local_player()
 	if me >= 0:
 		var role: StringName = MatchSeries.role_of_player(me)
@@ -110,12 +105,6 @@ func _update_intro() -> void:
 		_intro_roles.text = "P1 (WASD): %s     P2 (ARROWS): %s" % [
 			_short_name(MatchSeries.role_of_player(0)), _short_name(MatchSeries.role_of_player(1))]
 		_intro_roles.add_theme_color_override("font_color", TEXT_COLOR)
-	if MatchSeries.round_index == 1:
-		_intro_rule.text = "Roles swap every round. Win 2 rounds in a row (once as each character) to win the game."
-	elif MatchSeries.last_winner >= 0 and MatchSeries.streak == 1:
-		_intro_rule.text = "%s won the last round: one more win takes the game." % MatchSeries.player_name(MatchSeries.last_winner)
-	else:
-		_intro_rule.text = "Roles swapped. Win 2 rounds in a row to win the game."
 
 
 func _update_result() -> void:

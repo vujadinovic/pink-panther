@@ -22,8 +22,6 @@ const ACTIONS: Dictionary = {
 	# p2 is only for testing two players on one keyboard; over the network both use the p1 keys.
 	# Clouseau's roll: Right Shift (a [key, location] pair) or Numpad Enter. Over the network he uses Space.
 	"p2_roll": [[KEY_SHIFT, KEY_LOCATION_RIGHT], KEY_KP_ENTER],
-	# Clouseau's speed boost (Enter while developing). Only the p2 / any sets read it.
-	"p2_boost": [KEY_ENTER, KEY_KP_0],
 	"p2_ability_1": [KEY_COMMA, KEY_KP_1],
 	"p2_ability_2": [KEY_PERIOD, KEY_KP_2],
 	"p2_ability_3": [KEY_SLASH, KEY_KP_3],

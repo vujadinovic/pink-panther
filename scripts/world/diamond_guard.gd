@@ -1,10 +1,10 @@
 class_name DiamondGuard
 extends StaticBody2D
 ## The security perimeter around the diamond: Clouseau may not come within 2 tiles of it (measured from his feet to
-## the diamond's base) until the Panther has taken it. An invisible wall on physics layer 6 (`DiamondGuard.LAYER`)
+## the diamond's base) until the Panther has taken it, and for LINGER_TIME (5 s, the length of the alarm) after that. An invisible wall on physics layer 6 (`DiamondGuard.LAYER`)
 ## that only Clouseau's body masks in (Match adds the bit to his `collision_mask`, so the frozen character files
-## stay as they are); the Panther walks through. On the floor it is a hazard-tape ring that fades out when the
-## diamond is taken. Every peer builds it; only the peer that moves Clouseau feels it.
+## stay as they are); the Panther walks through. On the floor it is a hazard-tape ring that stays for the 5 s after the
+## diamond is taken, then fades out together with the wall. Every peer builds it; only the peer that moves Clouseau feels it.
 
 ## Physics layer 6 (bit 32): "diamond_guard". Only Clouseau's mask has it.
 const LAYER: int = 32
@@ -16,12 +16,16 @@ const BODY_LIFT: float = 12.0
 const TAPE_RED := Color("e2354b")
 const TAPE_DARK := Color("1b1020")
 const DASHES: int = 28
-## Seconds the ring takes to fade out when the diamond is taken.
+## Seconds the wall and the ring stay after the Panther takes the diamond (the alarm lasts as long).
+const LINGER_TIME: float = 5.0
+## Seconds the ring takes to fade out after that.
 const FADE_TIME: float = 0.6
 
 var _clock: float = 0.0
 var _fade: float = 1.0
 var _taken: bool = false
+## Seconds since the diamond was taken.
+var _since_taken: float = 0.0
 
 
 func _ready() -> void:
@@ -41,10 +45,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if _taken:
-		_fade -= delta / FADE_TIME
-		if _fade <= 0.0:
-			queue_free()
-			return
+		_since_taken += delta
+		if _since_taken >= LINGER_TIME:
+			# The wall goes (Clouseau may run to the Panther), the tape fades.
+			($Zone as CollisionShape2D).disabled = true
+			_fade -= delta / FADE_TIME
+			if _fade <= 0.0:
+				queue_free()
+				return
 	queue_redraw()
 
 
@@ -52,8 +60,7 @@ func _on_holder_changed(holder: StringName) -> void:
 	if holder == &"" or _taken:
 		return
 	_taken = true
-	# The wall goes at once (Clouseau may run to the Panther), the tape fades.
-	($Zone as CollisionShape2D).set_deferred("disabled", true)
+	_since_taken = 0.0
 
 
 func _draw() -> void:

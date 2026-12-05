@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel-art icons for the abilities, the roll and the boost (HUD).
+"""Pixel-art icons for the abilities, the roll (HUD).
 
 Run from the project root:  python3 tools/generate_ability_icons.py [contact_sheet.png]
 
@@ -12,7 +12,7 @@ a fixed random seed, so a run always gives the same pictures. The HUD shows them
 Output (the ability scenes point at these through their `icon` export):
     assets/abilities/panther/{scissors,paint_spill,painted_door}.png
     assets/abilities/clouseau/{speed_up,lasso,blackout,net}.png
-    assets/ui/roll_icon.png, assets/ui/boost_icon.png
+    assets/ui/roll_icon.png
 """
 from __future__ import annotations
 
@@ -520,7 +520,7 @@ def net() -> Image.Image:
     return compose(bg, inked, mesh, det)
 
 
-# -- the base actions: roll and boost ---------------------------------------------------------------------
+# -- the base action: roll ---------------------------------------------------------------------
 
 def roll() -> Image.Image:
     rng = random.Random(97)
@@ -552,33 +552,6 @@ def roll() -> Image.Image:
     return compose(bg, inked, ink(arrows, rng, bevel=False, speckle=0.0), det)
 
 
-def boost() -> Image.Image:
-    rng = random.Random(101)
-    bg = card(rgb("6a3418"), rgb("ff9a3c"), rng, hatch=darker(rgb("6a3418"), 0.25), dots=[(4, 4), (27, 26), (5, 27)])
-    art = Layer()
-    # a tiny espresso cup, shaking: Clouseau's boost is coffee
-    art.poly([(8, 15), (24, 15), (22, 27), (10, 27)], WHITE)
-    art.stroke([(23, 17), (28, 17), (28, 21), (23, 23)], WHITE, 2.4)
-    art.rect(6, 27, 26, 29, rgb("cfc2a8"))  # saucer
-    inked = ink(art, rng)
-    det = Layer()
-    # coffee in the cup
-    det.rect(9, 16, 23, 17, rgb("4a2a14"))
-    # a lightning bolt on the cup
-    bolt = [(17, 18), (12, 23), (15.5, 23), (14, 26.5), (20, 21), (16.5, 21), (18, 18)]
-    det.poly(bolt, GOLD)
-    for (a, b) in zip(bolt, bolt[1:] + bolt[:1]):
-        pass
-    # steam that is zig-zag lightning
-    steam = Layer()
-    steam.stroke([(13, 12), (15, 9), (12, 6), (15, 3)], rgb("ffe9b0"), 2)
-    steam.stroke([(20, 12), (22, 9), (19, 6), (22, 3)], rgb("ffe9b0"), 2)
-    # shake lines on both sides
-    shake = Layer()
-    for (y, l) in ((19, 3), (24, 3)):
-        shake.line((2, y), (2 + l, y), WHITE, 1)
-    return compose(bg, shake, ink(steam, rng, speckle=0.0), inked, det)
-
 
 ICONS = {
     "assets/abilities/panther/scissors.png": scissors,
@@ -589,7 +562,6 @@ ICONS = {
     "assets/abilities/clouseau/blackout.png": blackout,
     "assets/abilities/clouseau/net.png": net,
     "assets/ui/roll_icon.png": roll,
-    "assets/ui/boost_icon.png": boost,
 }
 
 

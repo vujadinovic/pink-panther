@@ -37,15 +37,6 @@ const FACING_MIN_SPEED: float = 24.0
 @export var roll_recovery_multiplier: float = 0.95
 ## Seconds the slowdown after a roll lasts.
 @export var roll_recovery_duration: float = 0.15
-@export_group("Boost")
-## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
-@export var boost_enabled: bool = false
-## Speed multiplier while the boost lasts (1.15 = +15%). It stacks with slows from abilities (they multiply).
-@export var boost_multiplier: float = 1.15
-## Seconds the boost lasts.
-@export var boost_duration: float = 2.0
-## Seconds before the next boost, counted from the start of the boost (the boost time included).
-@export var boost_cooldown: float = 3.0
 @export_group("Vision")
 ## Sight radius in tiles (fog of war and seeing the opponent). 8 tiles = 512 px.
 @export var vision_radius_tiles: float = 8.0
@@ -78,8 +69,6 @@ var _action_duration: float = 0.0
 var _roll_wait: float = 0.0
 ## True while the running forced move is a roll (it ends with the recovery slowdown).
 var _roll_active: bool = false
-## Seconds until the next boost.
-var _boost_wait: float = 0.0
 var _facing_lock: Vector2 = Vector2.ZERO
 var _facing_lock_left: float = 0.0
 var _move_override: Vector2 = Vector2.ZERO
@@ -110,7 +99,6 @@ func _physics_process(delta: float) -> void:
 	var dir: Vector2 = input.get_move_vector() if input != null else Vector2.ZERO
 	_move_input = dir
 	_roll_wait = maxf(_roll_wait - delta, 0.0)
-	_boost_wait = maxf(_boost_wait - delta, 0.0)
 	_facing_lock_left = maxf(_facing_lock_left - delta, 0.0)
 	_move_override_left = maxf(_move_override_left - delta, 0.0)
 	if _move_override_left > 0.0:
@@ -199,30 +187,6 @@ func get_roll_cooldown_left() -> float:
 ## True during the slowdown right after a roll (`roll_recovery_multiplier`).
 func is_recovering_from_roll() -> bool:
 	return _speed_modifiers.has(&"roll_recovery")
-
-
-## Speed boost (Clouseau): `boost_multiplier` for `boost_duration` seconds, then `boost_cooldown` from its start.
-## Only for characters with `boost_enabled`. False while it is not this peer's character, it cannot move
-## (rooted, countdown, match over) or the cooldown is not over. Silence does not block it. It is a local
-## self-buff: only the owner simulates the movement, the synced position carries it to the other peer.
-func request_boost() -> bool:
-	if not boost_enabled or not is_locally_controlled() or not MatchState.can_move(role):
-		return false
-	if _boost_wait > 0.0:
-		return false
-	_boost_wait = boost_cooldown
-	add_speed_modifier(&"boost", boost_multiplier, boost_duration)
-	return true
-
-
-## Seconds until request_boost() can work again (0 = ready).
-func get_boost_cooldown_left() -> float:
-	return _boost_wait
-
-
-## True while the boost lasts.
-func is_boosting() -> bool:
-	return _speed_modifiers.has(&"boost")
 
 
 ## THE single entry point for using an ability (slot 0..2).
@@ -345,31 +309,20 @@ func _connect_input() -> void:
 	if input != null and not input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.connect(_on_ability_pressed)
 		input.roll_pressed.connect(_on_roll_pressed)
-		input.boost_pressed.connect(_on_boost_pressed)
 
 
 func _disconnect_input() -> void:
 	if input != null and input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.disconnect(_on_ability_pressed)
 		input.roll_pressed.disconnect(_on_roll_pressed)
-		input.boost_pressed.disconnect(_on_boost_pressed)
 
 
 func _on_ability_pressed(slot: int) -> void:
 	request_ability(slot)
 
 
-## The roll key of a character without a roll but with a boost gives the boost. Both characters
-## roll now (Clouseau's boost is on its own key), so this fallback is only for such a character.
 func _on_roll_pressed() -> void:
-	if not roll_enabled and boost_enabled:
-		request_boost()
-	else:
-		request_roll()
-
-
-func _on_boost_pressed() -> void:
-	request_boost()
+	request_roll()
 
 
 func _end_forced_move() -> void:

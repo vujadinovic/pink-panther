@@ -1,7 +1,7 @@
 class_name SpeedUpAbility
 extends Ability
 ## Clouseau's sprint (I): `speed_multiplier` for `duration` seconds. A local speed modifier on the owner's
-## peer (the synced position carries it). It multiplies with the Enter boost and with slows. Every peer
+## peer (the synced position carries it). It multiplies with slows. Every peer
 ## draws speed streaks behind him while it lasts (the streaks hide with him in the fog).
 
 const MODIFIER_ID: StringName = &"speed_up"
@@ -20,7 +20,7 @@ var _phase: float = 0.0
 func _init() -> void:
 	ability_id = &"speed_up"
 	display_name = "Speed Up"
-	description = "Run 40% faster for 2.1 s. Stacks with the Enter boost."
+	description = "Run 40% faster for 2.1 s."
 	cooldown = 10.0
 	hud_color = Color("e8b93a")
 

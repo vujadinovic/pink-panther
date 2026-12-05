@@ -9,7 +9,7 @@ are out of date); this file is current.
 - **The game is complete end to end.** Menu (A/B test, two designs) -> Local game, or Host / Join over LAN -> a
   **series of rounds** (roles swap every round, a new map every round, first to win two rounds in a row) -> end
   screen -> next round. Both characters have three abilities, there are 8 maps, hazards (lasers, cameras), fog of
-  war, a roll for both and Clouseau's boost.
+  war, a roll for both. (Clouseau's old Enter speed boost was removed on 2026-12-05.)
 - **Verified on 2026-12-05** (all headless, all pass): import, a 10 s main run with no errors, the smoke test, the
   animation preview, ABIL-C, ABIL-P (3 tests), series, museum, small maps, winding maps, both menu designs, the A/B
   engine test, the net test (host + client process), the end-animation test and the diamond-guard test.
@@ -38,11 +38,10 @@ or `godot -- local` for a single match without the menu).
   snapshot hides the id from him). **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
   The HUD shows a green pointer at the screen edge toward the active exit in the Panther's view.
 - **Keep-out ring around the diamond** (`DiamondGuard`, `scripts/world/diamond_guard.gd`, added by `Match` under
-  `Map/FloorDecals`): **Clouseau may not come within 2 tiles of the diamond** (feet to its base) **until the Panther
-  has taken it**. It is a circular wall on physics layer 6 (`DiamondGuard.LAYER`, bit 32); `Match` adds that bit to
+  `Map/FloorDecals`): **Clouseau may not come within 2 tiles of the diamond** (feet to its base) **until 5 s after the Panther
+  has taken it** (`LINGER_TIME`, as long as the alarm). It is a circular wall on physics layer 6 (`DiamondGuard.LAYER`, bit 32); `Match` adds that bit to
   Clouseau's `collision_mask` when he spawns (the frozen character files are not touched), the Panther does not mask
-  it. On the floor it is a red / dark hazard-tape ring that fades out when the diamond is taken (the wall goes at
-  once). No map is cut in two by it (checked on all 8 layouts). Test: `tests/diamond_guard_test.tscn`.
+  it. On the floor it is a red / dark hazard-tape ring that stays for those 5 s, then the wall goes and the tape fades. No map is cut in two by it (checked on all 8 layouts). Test: `tests/diamond_guard_test.tscn`.
 - **Taking the diamond** (`DiamondPickupFx`, started by `Diamond` on every peer): the Panther stops for 0.5 s (effect
   `diamond_grab`, `rooted`, sent by the authority), squashes, reaches out a pink arm (`PantherArm`, `scripts/abilities/panther/panther_arm.gd`: a
   2-bone IK arm with an elbow, outline and a three-toe paw, shared with the paint throw), the gem flies in an arc over his
@@ -67,9 +66,6 @@ or `godot -- local` for a single match without the menu).
   rolls are slides (the same thing for gameplay). No invulnerability: Clouseau can catch a rolling Panther. A roll
   ignores `speed_mult` effects and the carry slowdown (use `rooted` to stop one). **A roll or slide passes through
   laser beams unharmed**, and Clouseau's roll jumps over Paint Spill (landing in the paint still slips him).
-- **Clouseau's speed boost** (Enter / Numpad 0, input action `p2_boost`, also over the network): +15% speed for 2 s,
-  ready again 3 s after the start. A base action like the roll, not an ability slot. It multiplies with other speed
-  changes (Speed Up, slows). Silence does not block it, `rooted` and the countdown do. The HUD shows it (`BoostCooldownView`, see Menus, A/B test, UI).
 - **End animations** (visual only, `scripts/world/`, started by `Match` on `match_ended` through `EndCutscene`, built
   on every peer from the synced positions, nothing is sent): a **catch** (`CatchAnimation`, 3.2 s: the Panther is
   startled with a "!", Clouseau dives at him, a cartoon fight cloud with flying fist / shoe / hat / "WHAM!", then
@@ -119,8 +115,7 @@ through `MatchState.request_effect`, world objects through `spawn_world_object` 
 **Clouseau** (`scripts/abilities/clouseau/`, loadout `scenes/abilities/clouseau/clouseau_loadout.tres`). Throws are
 aimed along the way he looks (his last move direction); the arm and rope are drawn by `ClouseauArmRig`, the thrown
 thing is a world object (`ClouseauThrow` base) that plays on every peer, only the authority judges the hit:
-- **I Speed Up** (10 s, `SpeedUpAbility`): +40% speed for 2.1 s (local modifier `speed_up`; multiplies with the Enter
-  boost and with slows). Every peer draws speed streaks behind him.
+- **I Speed Up** (10 s, `SpeedUpAbility`): +40% speed for 2.1 s (local modifier `speed_up`; multiplies with slows). Every peer draws speed streaks behind him.
 - **O Lasso** (10 s, `LassoAbility` / `LassoProjectile`): a loop thrown 8 tiles. A hit pulls the Panther toward
   Clouseau for 1.2 s (effect `lasso`, `speed_mult` 0.7; `lasso_silence` adds `silenced` 0.4 s later): he walks toward
   Clouseau ignoring his keys (`Character.set_move_override`) **along a smooth random wave**, about 3.5 tiles closer, and
@@ -181,21 +176,19 @@ quoted in older notes (museum about 22 s Panther / 23.5 s Clouseau; winding maps
 - **In the match:** `MatchHud` (**`TopBarView`**: the small pixel-style top bar (20 % bigger than its first version: 46 px plates, 36 px timer), three outlined plates in Silkscreen:
   the viewed player's name (`MatchSeries.display_name_of_player`) + the character + series round / score + TAB + effect chips on the left, the timer in the middle (red and throbbing in the
   last 30 s), the diamond ("IN THE VAULT" / blinking "STOLEN!") on the right; the old big labels stay in the scene but
-  are hidden; countdown / GO; ability bar of 3 `AbilitySlotView`s of 112 px (the roll / boost views 72 px) with cooldown and key label;
+  are hidden; countdown / GO; ability bar of 3 `AbilitySlotView`s of 112 px (the roll view 72 px) with cooldown and key label;
   **`RollCooldownView`**: a small roll icon with a cooldown sweep, seconds and key (SPACE / R-SHIFT) to the left of
-  the slots, and for Clouseau **`BoostCooldownView`** (his Enter boost: coffee-cup icon, ENTER / L-SHIFT, an amber
-  frame while it runs) left of that, both built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (round intro, score line, result strip),
+  the slots, built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (round intro = only the round number, the score and the player's role; result strip),
   `NetOverlay` (ping, REMATCH / NEXT ROUND / NEW SERIES + MAIN MENU buttons) and the end banner. Fonts in
   `assets/ui/fonts/`.
 
-**Ability icons:** 32x32 pixel art (shown at 3.5x = 112 px in the slots, the roll and boost icons at 2.25x), one per ability in
-`assets/abilities/{panther,clouseau}/*.png`, `assets/ui/roll_icon.png` and `assets/ui/boost_icon.png`, set as `icon`
+**Ability icons:** 32x32 pixel art (shown at 3.5x = 112 px in the slots, the roll icon at 2.25x), one per ability in
+`assets/abilities/{panther,clouseau}/*.png`, `assets/ui/roll_icon.png`, set as `icon`
 in the ability scenes. They are generated: `python3 tools/generate_ability_icons.py [contact_sheet.png]` (change the
 script, then run `godot --headless --import`). The look follows the sprites on purpose, scrappy and with a joke in
 each, and **every object is one continuous drawing** (the generator's `brush()` draws a paint brush as ONE rotated
 object, handle + ferrule + bristles, never as separate pieces in different corners): a wobbly dark outline, lit top-left and shaded bottom-right edges, speckle, "sticker" cards (a googly-eyed
-puddle, a door with the Panther's eyes in the dark, a sleeping light bulb, a rope loop, a rolled-up Panther, an
-espresso cup for the boost).
+puddle, a door with the Panther's eyes in the dark, a sleeping light bulb, a rope loop, a rolled-up Panther,).
 
 ## Network
 
@@ -229,6 +222,13 @@ per round. More in `MREZA_VODIC.txt` (Serbian: how to play on two computers, fir
 - Renderer **GL Compatibility**. Internal resolution 1920x1080, stretch `canvas_items`, aspect `keep`,
   nearest filter, 2D transform snapping, default window 1440x810. The view shows 30 x 17 tiles.
 - **1 tile = 64 px.** Write sizes in tiles in comments and export docs.
+- **Music** (`MusicPlayer`, `scripts/audio/music_player.gd`): the Pink Panther theme plays quietly (-9 dB) in the background for
+  the whole match. The source is `art_source/audio/pink_panther_theme_song.mp3` (3:04, fades in and out); the game plays
+  `assets/audio/pink_panther_theme_loop.ogg`, a **seamless loop** made by `sh tools/make_theme_loop.sh` (needs ffmpeg with
+  libvorbis): the last 6 s of the song (without its final fade) are cross-faded into its first 6 s, so the file starts at
+  second 6 and its end flows into the song's opening bass line, with no audible end or restart. One player lives on the
+  tree root (node `Music`), `Match` calls `MusicPlayer.ensure()`, it keeps playing across rounds and fades out by itself
+  when no match exists for 2.5 s (back in the menu). Test: `--fixed-fps 60 res://tests/music_test.tscn`.
 - Art: Panther and Clouseau are sprites (`assets/player_64/`, `assets/inspector_64/`, 64x64 frames, 8 directions, walk,
   idle breath, roll / slide; shown at `sprite_scale` 1.4; generators in `tools/*.py`, sources in `art_source/`). Tiles in
   `assets/world/`. Everything else is `_draw()` art in flat colors with an outline. Walls: two shades, dark top and
@@ -255,8 +255,8 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/abil_p/{sci
 (the Panther's abilities), `res://tests/{museum,small_maps,winding_maps}_test.tscn` (map builds, distances, fairness),
 `res://tests/net1/menu_design{1,2}_test.tscn` (menus), `res://tests/ab/ab_test.tscn` (A/B engine),
 `res://tests/net1/net_test.tscn` (host + a second client process on 127.0.0.1; wait a few seconds between two runs: the port must be free),
-`res://tests/player_profile_test.tscn` (names), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll / boost views, top bar, paint throw, catch and escape animations, delayed end banner),
-`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab).
+`res://tests/player_profile_test.tscn` (names), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
+`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song).
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete
 `override.cfg` (git-ignored). `godot --check-only` reports false "Identifier not found" errors for autoloads.
@@ -272,13 +272,12 @@ Other tools: `tools/build_map.gd`, `tools/analyze_map.gd`, `tools/setup_project.
 |---|---|---|
 | Move | WASD | Arrow keys |
 | Roll | Space | Right Shift or Numpad Enter |
-| Speed boost | none | Enter / Numpad 0 (Left Shift when WASD plays Clouseau) |
 | Abilities 1 / 2 / 3 | I / O / P | `,` `.` `/` (or Numpad 1 2 3) |
 
 On one computer the players **keep their keys when the roles swap** (`SeriesDirector`). Tab switches whose view
 (camera, fog, HUD) is shown; both stay controllable. In a single match (`-- local`, tests) R restarts it; in a series R
 after a round goes to the next round. **Over the network each player uses the "any" key set on their own computer**
-(WASD or arrows, Space, I/O/P, Enter for Clouseau's boost) and sees only their own view; Tab is off.
+(WASD or arrows, Space, I/O/P) and sees only their own view; Tab is off.
 
 ## Architecture
 
@@ -293,7 +292,7 @@ after a round goes to the next round. **Over the network each player uses the "a
   affect the other player) call `MatchState.request_*()`, which non-authority peers forward (`request_forwarded`; only
   `request_effect` and `request_end` are allowed through).
 - **Movement is owner-authoritative:** each peer simulates its own character (`is_locally_controlled()`) and NetSync
-  sends `position`, `facing`, `move_speed`, `anim`, `anim_phase` to the other peer. Roll, boost, Speed Up and the lasso
+  sends `position`, `facing`, `move_speed`, `anim`, `anim_phase` to the other peer. Roll, Speed Up and the lasso
   pull are all local to the owner; the position carries them.
 - **Effects** (`MatchState.effects`) are how one player changes the other and how peers learn that something happened.
   Ids in use: `scissors_cut`, `paint_slip`, `paint_safe`, `lasso`, `lasso_silence`, `lasso_pose`, `netted`, `blackout`,
@@ -343,8 +342,8 @@ re-requesting it for 0.001 s). Effects only start in IDLE / PLAYING.
 `is_networked()`, `is_host()`, `get_local_role()` (`&""` in local mode), `get_peer_id_for_role()`, `get_role_of_peer()`,
 `get_other_peer_id()`, `is_client_in_match()`, `get_ping_ms()`, `get_lan_addresses()`, `get_start_scene_path()`; signals
 `connected`, `connection_failed`, `disconnected(reason)`, `session_ready`, `session_ended(reason)`, `status_changed(text)`.
-**Player name:** `PlayerProfile` (`scripts/match/player_profile.gd`): the name field in both menus (design 1: "YOUR NAME" panel left
-of the map picker; design 2: "NAME" at the right of the first header) is saved in `user://profile.cfg` while typing (max 12
+**Player name:** `PlayerProfile` (`scripts/match/player_profile.gd`): the name field in both menus (design 1: "YOUR NAME" panel **hidden in the bottom left corner**, it fades in while the mouse is over the corner or the field has focus;
+design 2: "NAME" on the dashed line of the first header, the line ends where the field starts) is saved in `user://profile.cfg` while typing (max 12
 chars, `sanitize()`); `Net._begin_session()` sends it to the other computer (`_rpc_player_name`), stored as
 `PlayerProfile.get_rival_name()` and cleared by `Net.leave()`. HUD spelling = `to_display()` (upper case, č ć š ž đ -> c c s z dj
 because Silkscreen has no accents). `MatchSeries.display_name_of_player(player)`: own name / the rival's name / "RIVAL" in a network
@@ -376,14 +375,9 @@ since 2026-12-05; were 380 / 360), carrying 0.85x.
   (Panther 0.5), `roll_recovery_multiplier` (0.95), `roll_recovery_duration` (0.15) (a local speed modifier `&"roll_recovery"`
   after the roll). It is a forced move, so `rooted` blocks it and `silenced` does not. It syncs through `position`,
   `anim` and `anim_phase`.
-- Boost: `request_boost()`, `get_boost_cooldown_left()`, `is_boosting()`, exports `boost_enabled` (true for Clouseau),
-  `boost_multiplier` (1.15), `boost_duration` (2 s), `boost_cooldown` (3 s from the start). A local
-  `add_speed_modifier(&"boost", ...)` on the owner's peer, so nothing extra is synced.
 - Input: `CharacterInput` (base, no input), `LocalKeyboardInput` (`action_set` p1 / p2 / any),
-  `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`, `press_boost()`). API: `get_move_vector()`,
-  `get_slot_key_label(slot)`, signals `ability_pressed(slot)`, `roll_pressed`, `boost_pressed`. The boost key is the input
-  action `p2_boost` (Enter / Numpad 0): only the p2 and any sets read it; `SeriesDirector` adds `p1_boost` (Left Shift) at
-  run time when WASD plays Clouseau.
+  `ScriptedInput` (tests, bots: `move`, `press(slot)`, `press_roll()`). API: `get_move_vector()`,
+  `get_slot_key_label(slot)`, signals `ability_pressed(slot)`, `roll_pressed`.
 - Aim and charm hooks (owner peer only): `set_facing_lock(direction, duration)` keeps the look along a throw
   (call it every frame to hold it); `set_move_override(direction, duration)` / `clear_move_override()` /
   `is_move_overridden()` make the character walk along `direction` instead of his keys (the lasso pull; zero = stand still;
@@ -487,7 +481,7 @@ Never rename or remove a signal, function or field in a frozen file, and never c
   to 30 s cooldown and 5 s duration (2026-12-05, by request).
 - The roll is a base action, not an ability, **the same for both characters** (decided 2026-12-05): 1080 -> 400 px/s
   over 0.4 s (4.6 tiles), then 0.15 s at 0.95x speed, 1 s cooldown. Carrying the diamond and `speed_mult` effects do not
-  slow a roll. Clouseau also keeps his boost (+15%, 2 s, 3 s cooldown) on Enter.
+  slow a roll. Clouseau has no speed boost any more (removed 2026-12-05).
 - Movement is owner-authoritative; match state is host-authoritative.
 - One game = a series (roles swap, a new map each round, win two rounds in a row); only the menus start a series.
 - The fog mask reaches 8000 px (`fog_reach`), so the long maps stay dark while the camera pans after Tab.

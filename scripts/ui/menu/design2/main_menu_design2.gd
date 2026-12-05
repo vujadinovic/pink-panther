@@ -149,11 +149,11 @@ func _build_folder() -> void:
 	D2Style.place(folder, FOLDER_AT)
 	add_child(folder)
 	folder.rotation_degrees = 0.6
-	folder.add_header("01 · WHO ARE YOU?", 40.0)
+	var who_header: Label = folder.add_header("01 · WHO ARE YOU?", 40.0)
 	folder.add_header("02 · SCENE OF THE CRIME", 470.0)
 	folder.add_header("03 · HOW DO YOU PLAY?", 715.0)
 
-	_build_name_field(folder)
+	_build_name_field(folder, who_header)
 
 	_panther_card = D2RoleCard.new()
 	_panther_card.setup(Roles.PANTHER, "THE THIEF", "PINK PANTHER", "Steal the diamond and escape.")
@@ -400,23 +400,36 @@ func _left_aligned(control: Control) -> Control:
 	return row
 
 
-## "NAME": the player's name (PlayerProfile), at the right of the first header; saved while typing and sent to the
-## other player in a network game.
-func _build_name_field(folder: Control) -> void:
+## "NAME": the player's name (PlayerProfile), written on the line of the first header like a form: the header's dashed
+## line ends where the field starts and the field is centered on that line. Saved while typing and sent to the other
+## player in a network game. It stops short of the paper clip.
+func _build_name_field(folder: D2Folder, header: Label) -> void:
+	const ROW_WIDTH: float = 400.0
+	const ROW_HEIGHT: float = 38.0
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.add_child(D2Style.label("NAME", D2Style.MONO_BOLD, 18, D2Style.PAPER_BROWN, 2))
-	_name_edit = _line_edit(PlayerProfile.get_player_name(), 300.0, 22)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	var tag: Label = D2Style.label("NAME", D2Style.MONO_BOLD, 18, D2Style.PAPER_BROWN, 2)
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(tag)
+	_name_edit = _line_edit(PlayerProfile.get_player_name(), 280.0, 22)
+	_name_edit.custom_minimum_size.y = ROW_HEIGHT
 	_name_edit.max_length = PlayerProfile.MAX_LENGTH
 	_name_edit.placeholder_text = PlayerProfile.DEFAULT_NAME
 	_name_edit.add_theme_color_override("font_color", D2Style.INK)
 	_name_edit.add_theme_color_override("font_placeholder_color", Color(D2Style.PAPER_BROWN, 0.6))
-	_name_edit.add_theme_stylebox_override("normal", _edit_box(Color("fffaf0"), D2Style.PAPER_BROWN))
-	_name_edit.add_theme_stylebox_override("focus", _edit_box(Color("fffaf0"), D2Style.PINK))
+	for state: String in ["normal", "focus"]:
+		var box: StyleBoxFlat = _edit_box(Color("fffaf0"), D2Style.PAPER_BROWN if state == "normal" else D2Style.PINK)
+		box.content_margin_top = 2.0
+		box.content_margin_bottom = 2.0
+		_name_edit.add_theme_stylebox_override(state, box)
 	_name_edit.text_changed.connect(PlayerProfile.set_player_name)
 	row.add_child(_name_edit)
-	D2Style.place(row, Vector2(D2Folder.FOLDER_SIZE.x - D2Folder.MARGIN - 500.0, 26.0))
+	var left: float = 866.0 - ROW_WIDTH  # ends before the paper clip (it starts at x = 894)
+	D2Style.place(row, Vector2(left, 0.0), Vector2(ROW_WIDTH, ROW_HEIGHT))
 	folder.add_child(row)
+	folder.center_on_header_line(row, header)
+	folder.end_header_line_at(header, left - 14.0)
 
 
 func _line_edit(text: String, width: float, font_size: int) -> LineEdit:

@@ -1,5 +1,5 @@
 extends Node
-## Clouseau may not come within 2 tiles of the diamond until the Panther has taken it (DiamondGuard), and the
+## Clouseau may not come within 2 tiles of the diamond until 5 s after the Panther has taken it (DiamondGuard), and the
 ## Panther is not stopped. Also: the alarm runs for 5 seconds when the diamond is taken, and the grab effect
 ## holds the Panther for a moment. Run: godot --headless --fixed-fps 60 res://tests/diamond_guard_test.tscn
 
@@ -74,7 +74,7 @@ func _test_map(map_id: String) -> void:
 	var distance: float = clouseau.global_position.distance_to(feet)
 	_check(distance >= DiamondGuard.RADIUS_TILES * Character.TILE - 3.0, tag + "Clouseau got %.0f px from the diamond (need 128)" % distance)
 	_check(distance < DiamondGuard.RADIUS_TILES * Character.TILE + 40.0, tag + "Clouseau did not come up to the ring (%.0f px)" % distance)
-	# The Panther takes the diamond: the wall goes, the alarm rings, he is held for a moment.
+	# The Panther takes the diamond: the alarm rings, he is held for a moment.
 	panther.global_position = feet + Vector2(0.0, 10.0)
 	await _frames(5)
 	_check(MatchState.diamond_holder == Roles.PANTHER, tag + "the Panther did not take the diamond")
@@ -85,10 +85,14 @@ func _test_map(map_id: String) -> void:
 	_check(MatchState.has_effect(Roles.PANTHER, Diamond.GRAB_EFFECT), tag + "no grab effect on the Panther")
 	_check(match_node.get_map().get_node("World").get_node_or_null("DiamondPickupFx") != null, tag + "no pickup animation")
 	input.move = -found
+	# The keep-out ring still works for 5 s after the diamond was taken (about 2.5 s have passed here).
 	await _frames(120)
-	_check(clouseau.global_position.distance_to(feet) < 100.0, tag + "Clouseau is still kept out after the diamond was taken")
+	var late: float = clouseau.global_position.distance_to(feet)
+	_check(late >= DiamondGuard.RADIUS_TILES * Character.TILE - 3.0, tag + "Clouseau got into the ring %.0f px from the diamond 2 s after it was taken" % late)
+	# After the 5 s the ring is gone and he runs in.
+	await _frames(int(DiamondGuard.LINGER_TIME * 60.0))
+	_check(clouseau.global_position.distance_to(feet) < 100.0, tag + "Clouseau is still kept out 5 s after the diamond was taken")
 	# The alarm is over after 5 s.
-	await _frames(int(AlarmOverlay.DURATION * 60.0))
 	if alarm != null:
 		_check(not alarm.is_ringing(), tag + "the alarm did not stop")
 	match_node.queue_free()

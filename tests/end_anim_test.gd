@@ -12,7 +12,7 @@ func _ready() -> void:
 func _run() -> void:
 	await _test_icons()
 	await _test_roll_view()
-	await _test_boost_and_top_bar()
+	await _test_top_bar()
 	await _test_paint_throw()
 	await _test_catch()
 	await _test_escape()
@@ -96,25 +96,12 @@ func _test_roll_view() -> void:
 	await _end_match(match_node)
 
 
-func _test_boost_and_top_bar() -> void:
+func _test_top_bar() -> void:
 	var match_node: Match = await _start_match()
-	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
-	var boost: BoostCooldownView = _find_node_of(match_node, "BoostView") as BoostCooldownView
-	_check(boost != null, "the HUD has no boost view")
 	_check(_find_node_of(match_node, "TopBar") is TopBarView, "the HUD has no small top bar")
+	_check(_find_node_of(match_node, "BoostView") == null, "the boost view is gone, but the HUD still has one")
 	var hud: Node = match_node.get_node("Hud")
 	_check(not (hud.get_node("Root/TimerLabel") as Control).visible, "the big timer label is still shown")
-	if boost != null:
-		_check(not boost.visible, "the Panther's HUD shows a boost icon")
-		LocalView.set_view_role(Roles.CLOUSEAU)
-		await _frames(3)
-		_check(boost.visible, "Clouseau's HUD has no boost icon")
-		_check(RollCooldownView.get_key_label(clouseau, "boost") == "ENTER", "wrong boost key label: %s" % RollCooldownView.get_key_label(clouseau, "boost"))
-		_check(boost.get_cooldown_ratio() == 0.0, "the boost shows a cooldown before use")
-		_check(clouseau.request_boost(), "the boost did not start")
-		await _frames(3)
-		_check(boost.get_cooldown_ratio() > 0.5, "the boost cooldown is not shown")
-		_check(boost._is_active(), "the boost view does not show it is running")
 	await _end_match(match_node)
 
 

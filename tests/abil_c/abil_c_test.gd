@@ -1,5 +1,5 @@
 extends Node
-## Clouseau's abilities: speed up (I), lasso (O), blackout (P), the Enter boost, and the net (out of the
+## Clouseau's abilities: speed up (I), lasso (O), blackout (P), and the net (out of the
 ## loadout now; the net cases put it back into slot I for their run).
 ## Run: godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn (the fixed rate keeps effect timers and physics frames in step)
 ## All cases happen in the Panther's start room (tiles x 1..14, y 2..9): no walls between the characters.
@@ -28,7 +28,7 @@ func _run() -> void:
 	await _test_lasso_near()
 	await _test_lasso_cut()
 	await _test_blackout()
-	_test_boost_key()
+	_test_roll_key()
 	if _failures.is_empty():
 		print("ABIL-C TEST: PASS")
 		get_tree().quit(0)
@@ -91,8 +91,8 @@ func _test_loadout() -> void:
 		var ability: Ability = slots.get_ability(i)
 		_check(ability != null and ability.ability_id == ids[i], "slot %d is not '%s'" % [i, ids[i]])
 		_check(ability != null and ability.cooldown == cooldowns[i], "slot %d cooldown is %s" % [i, str(ability.cooldown) if ability != null else "none"])
-	_check(clouseau.roll_enabled and clouseau.boost_enabled, "Clouseau must have the roll and the boost")
-	_check(InputMap.has_action("p2_boost"), "no p2_boost action")
+	_check(clouseau.roll_enabled, "Clouseau must have the roll")
+	_check(not InputMap.has_action("p2_boost"), "the boost is gone: p2_boost must not exist")
 	await _end(s["match"] as Match)
 
 
@@ -347,11 +347,5 @@ func _test_blackout() -> void:
 	await _end(match_node)
 
 
-func _test_boost_key() -> void:
-	var has_enter: bool = false
-	for event: InputEvent in InputMap.action_get_events("p2_boost"):
-		var key := event as InputEventKey
-		if key != null and key.physical_keycode == KEY_ENTER:
-			has_enter = true
-	_check(has_enter, "the boost is not on Enter")
+func _test_roll_key() -> void:
 	_check(not InputMap.action_get_events("p2_roll").is_empty(), "p2_roll has no key (Clouseau rolls too)")

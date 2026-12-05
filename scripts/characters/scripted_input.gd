@@ -14,11 +14,6 @@ func press_roll() -> void:
 	roll_pressed.emit()
 
 
-## Press the boost key.
-func press_boost() -> void:
-	boost_pressed.emit()
-
-
 ## Press an ability key (slot 0..2).
 func press(slot: int) -> void:
 	ability_pressed.emit(slot)

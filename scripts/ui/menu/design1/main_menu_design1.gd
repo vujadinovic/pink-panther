@@ -26,6 +26,9 @@ var _ip_edit: LineEdit
 var _connect_button: Button
 var _port_edit: LineEdit
 var _name_edit: LineEdit
+var _name_panel: PanelContainer
+## The mouse-over area (menu coordinates) that shows the hidden name field.
+var _name_corner: Rect2
 var _advanced_row: Control
 var _map_preview: D1MapPreview
 var _map_name: Label
@@ -56,6 +59,7 @@ func _build() -> void:
 	museum_sign.position = Vector2(78.0, 44.0)
 	add_child(museum_sign)
 	_build_advanced()
+	_build_name_corner()
 
 	# Title and subtitle.
 	var title := D1Style.label("PINK HEIST", &"title", 128, D1Style.PINK, 0)
@@ -123,10 +127,6 @@ func _build() -> void:
 	_map_next = _arrow_button(1)
 	map_row.add_child(_map_next)
 	var map_line := _row(0)
-	map_line.add_child(_build_name_panel())
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(28.0, 0.0)
-	map_line.add_child(gap)
 	map_line.add_child(map_panel)
 	_place(map_line, Vector2(0.0, 568.0), Vector2(size_full().x, 0.0))
 
@@ -173,25 +173,48 @@ func _build() -> void:
 
 
 ## "YOUR NAME": the player's name (PlayerProfile), saved while typing and sent to the other player in a network game.
-func _build_name_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
+## It is hidden in the bottom left corner: it fades in when the mouse goes over the corner (or while it has focus).
+func _build_name_corner() -> void:
+	_name_corner = Rect2(0.0, 920.0, 480.0, 160.0)
+	_name_panel = PanelContainer.new()
 	var box: D1Box = D1Style.box(D1Style.WHITE, D1Style.INK, 5.0, D1Style.INK)
 	box.content_margin_left = 14.0
 	box.content_margin_right = 14.0
 	box.content_margin_top = 10.0
 	box.content_margin_bottom = 14.0
-	panel.add_theme_stylebox_override("panel", box)
+	_name_panel.add_theme_stylebox_override("panel", box)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
-	panel.add_child(column)
+	_name_panel.add_child(column)
 	column.add_child(D1Style.label("YOUR NAME", &"caps", 20, D1Style.INK, 1))
 	_name_edit = _line_edit(PlayerProfile.get_player_name(), 300.0)
 	_name_edit.custom_minimum_size.y = 48.0
 	_name_edit.max_length = PlayerProfile.MAX_LENGTH
 	_name_edit.placeholder_text = PlayerProfile.DEFAULT_NAME
 	_name_edit.text_changed.connect(PlayerProfile.set_player_name)
+	_name_edit.text_submitted.connect(func(_text: String) -> void: _name_edit.release_focus())
 	column.add_child(_name_edit)
-	return panel
+	_name_panel.position = Vector2(40.0, 950.0)
+	_name_panel.modulate.a = 0.0
+	_name_panel.visible = false
+	add_child(_name_panel)
+
+
+func _process(delta: float) -> void:
+	if _name_panel == null:
+		return
+	var hot: bool = _name_corner.has_point(get_local_mouse_position()) or _name_edit.has_focus()
+	var alpha: float = move_toward(_name_panel.modulate.a, 1.0 if hot else 0.0, delta * 6.0)
+	_name_panel.modulate.a = alpha
+	_name_panel.visible = alpha > 0.01
+
+
+func _input(event: InputEvent) -> void:
+	# A click anywhere else lets go of the field, so it can fade out again.
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and _name_edit != null and _name_edit.has_focus() \
+			and not _name_edit.get_global_rect().has_point(click.global_position):
+		_name_edit.release_focus()
 
 
 ## Top right: "ADVANCED" opens the port field under it.

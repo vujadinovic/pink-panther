@@ -120,7 +120,6 @@ func _test_local_rounds() -> void:
 	await _frames(3)  # the director swaps the key sets one frame after the spawn
 	_check(_action_set(second, Roles.CLOUSEAU) == "p1" and _action_set(second, Roles.PANTHER) == "p2",
 			"round 2: the players did not keep their keys (player 1 = WASD now plays Clouseau)")
-	_check(InputMap.has_action(&"p1_boost"), "round 2: player 1's Clouseau has no boost key")
 	_check(LocalView.view_role == Roles.CLOUSEAU, "round 2: the view did not follow player 1")
 	# Player 1 wins again, now as Clouseau: two in a row = the game.
 	MatchState.request_end(Roles.CLOUSEAU, MatchTypes.REASON_CAUGHT)

@@ -24,8 +24,6 @@ var _go_left: float = 0.0
 var _bar_character: Character
 ## The roll's cooldown icon, left of the ability slots (the roll is not an ability slot).
 var _roll_view: RollCooldownView
-## Clouseau's boost cooldown icon, left of the roll icon (hidden for the Panther).
-var _boost_view: BoostCooldownView
 ## The small top bar (role, series, timer, diamond) that replaced the big labels.
 var _top_bar: TopBarView
 var _alarm: AlarmOverlay
@@ -118,16 +116,7 @@ func _build_top_bar() -> void:
 
 
 ## The roll icon sits left of the 3 slots (the bar is 424 px wide and centered), its bottom on the slots' bottom.
-## Clouseau's boost icon sits left of the roll icon.
 func _build_roll_view() -> void:
-	_boost_view = BoostCooldownView.new()
-	_boost_view.name = "BoostView"
-	_boost_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_boost_view.offset_left = -212.0 - 24.0 - RollCooldownView.BOX_SIZE * 2.0 - 20.0
-	_boost_view.offset_right = -212.0 - 24.0 - RollCooldownView.BOX_SIZE - 20.0
-	_boost_view.offset_top = -60.0 - RollCooldownView.BOX_SIZE
-	_boost_view.offset_bottom = -60.0
-	$Root.add_child(_boost_view)
 	_roll_view = RollCooldownView.new()
 	_roll_view.name = "RollView"
 	_roll_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -147,7 +136,6 @@ func _update_ability_bar() -> void:
 		return
 	_bar_character = character
 	_roll_view.bind(character)
-	_boost_view.bind(character)
 	for child: Node in _ability_bar.get_children():
 		_ability_bar.remove_child(child)
 		child.queue_free()

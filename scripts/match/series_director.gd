@@ -6,11 +6,8 @@ extends Node
 ## - Host / local: NEXT_ROUND_DELAY after the end, starts the next round (swapped roles, a new map);
 ##   NEXT ROUND (host's end button) or R (local) goes at once. A decided series waits for NEW SERIES / R.
 ## - Local mode: each player keeps their keys when the roles swap (player 1 WASD + Space + I/O/P, player 2
-##   arrows + Right Shift + , . /). Player 1's Clouseau boosts with Left Shift (P1_BOOST_KEY).
+##   arrows + Right Shift + , . /).
 ## - Adds the SeriesHud (round intro, score, series result).
-
-## Local mode: Clouseau's boost key while player 1 (WASD) plays him.
-const P1_BOOST_KEY: Key = KEY_SHIFT
 
 ## Seconds until the next round starts by itself (-1 = no timer: the round is on, or the series is decided).
 var next_round_left: float = -1.0
@@ -91,19 +88,6 @@ func _apply_local_keys(character: Character) -> void:
 	var current := character.input as LocalKeyboardInput
 	if current != null and current.action_set == wanted:
 		return
-	if wanted == "p1" and character.role == Roles.CLOUSEAU:
-		_ensure_p1_boost()
 	var keyboard := LocalKeyboardInput.new()
 	keyboard.action_set = wanted
 	character.set_input(keyboard)
-
-
-## The p1 key set has no boost action in the input map (only Clouseau boosts): add one at runtime.
-static func _ensure_p1_boost() -> void:
-	if InputMap.has_action(&"p1_boost"):
-		return
-	InputMap.add_action(&"p1_boost")
-	var key := InputEventKey.new()
-	key.physical_keycode = P1_BOOST_KEY
-	key.location = KEY_LOCATION_LEFT  # Right Shift is player 2's roll
-	InputMap.action_add_event(&"p1_boost", key)
