@@ -278,7 +278,7 @@ godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn   # ABIL-C T
 godot --headless res://tests/series_test.tscn   # SERIES TEST: PASS (rounds, role swap, new maps)
 ```
 
-More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/abil_p/{scissors,paint_spill,painted_door}_test.tscn`
+More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/maps_abilities/maps_abilities_test.tscn` (about 10 min; Painted Door, Paint Spill, Lasso, DiamondGuard ring, hazards, spawns and exits on ALL maps; `-- quick` and `-- maps=id1,id2` shorten it), `--fixed-fps 60 res://tests/abil_p/{scissors,paint_spill,painted_door}_test.tscn`
 (the Panther's abilities), `res://tests/{museum,small_maps,winding_maps}_test.tscn` (map builds, distances, fairness),
 `res://tests/net1/menu_design{1,2}_test.tscn` (menus), `res://tests/ab/ab_test.tscn` (A/B engine),
 `res://tests/net1/net_test.tscn` (host + a second client process on 127.0.0.1; wait a few seconds between two runs: the port must be free),

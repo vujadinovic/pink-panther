@@ -93,9 +93,13 @@ func _build_triangle(origin: Vector2, dir: Vector2) -> PackedVector2Array:
 	var half_angle: float = asin(half_end / length)
 	var space: PhysicsDirectSpaceState2D = character.get_world_2d().direct_space_state
 	var far_edge := PackedVector2Array()
+	# The near corners are clipped too: with his feet 4 px from a wall beside him a corner (16 px to the side)
+	# lies inside the wall, and a ray that starts inside a wall does not hit it (the paint leaked into the wall).
+	var near_a: Vector2 = _clip_near(space, origin, side * -half_start)
+	var near_b: Vector2 = _clip_near(space, origin, side * half_start)
 	for i in CLIP_RAYS + 1:
 		var t: float = float(i) / float(CLIP_RAYS)
-		var near_point: Vector2 = side * lerpf(-half_start, half_start, t)
+		var near_point: Vector2 = near_a.lerp(near_b, t)
 		# orthogonal() is dir turned by -90 degrees, so the -side corner is at +half_angle.
 		var far_point: Vector2 = dir.rotated(lerpf(half_angle, -half_angle, t)) * length
 		var query := PhysicsRayQueryParameters2D.create(origin + near_point, origin + far_point, WORLD_MASK)
@@ -103,10 +107,19 @@ func _build_triangle(origin: Vector2, dir: Vector2) -> PackedVector2Array:
 		far_edge.append((hit["position"] as Vector2) - origin if not hit.is_empty() else far_point)
 	# Near -side corner, the far edge from -side to +side, near +side corner: a simple polygon.
 	var points := PackedVector2Array()
-	points.append(side * -half_start)
+	points.append(near_a)
 	points.append_array(far_edge)
-	points.append(side * half_start)
+	points.append(near_b)
 	return points
+
+
+## A near corner (relative to `origin`), pulled back toward the feet if a wall is in between.
+func _clip_near(space: PhysicsDirectSpaceState2D, origin: Vector2, corner: Vector2) -> Vector2:
+	var query := PhysicsRayQueryParameters2D.create(origin, origin + corner, WORLD_MASK)
+	var hit: Dictionary = space.intersect_ray(query)
+	if hit.is_empty():
+		return corner
+	return ((hit["position"] as Vector2) - origin) * 0.9
 
 
 func _on_effect_started(target_role: StringName, effect_id: StringName, _duration: float, _params: Dictionary) -> void:
