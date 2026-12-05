@@ -331,11 +331,11 @@ func _test_blackout() -> void:
 	var shade := clouseau.get_abilities().get_ability(2).get_node("BlackoutOverlay").get_child(0) as ColorRect
 	await _frames(12)
 	_check(shade.color.a > 0.3, "the lights do not flicker out (overlay alpha %.2f)" % shade.color.a)
-	# 7 s.
-	await _frames(int(6.6 * 60.0))
-	_check(BlackoutAbility.is_dark(), "the blackout is shorter than 7 s")
+	# 4 s.
+	await _frames(int(3.6 * 60.0))
+	_check(BlackoutAbility.is_dark(), "the blackout is shorter than 4 s")
 	await _frames(30)
-	_check(not BlackoutAbility.is_dark(), "the blackout is longer than 7 s")
+	_check(not BlackoutAbility.is_dark(), "the blackout is longer than 4 s")
 	_check(is_equal_approx(panther.get_sight_radius(), 8.0 * TILE) and is_equal_approx(clouseau.get_sight_radius(), 8.0 * TILE), "sight did not come back to 8 tiles")
 	_check(Vision.can_see(panther, clouseau), "the Panther does not see Clouseau after the blackout")
 	await _end(match_node)
