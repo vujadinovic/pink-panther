@@ -23,7 +23,8 @@ signal status_changed(text: String)
 ## UDP port. Both computers must use the same one; the host must allow it in the firewall.
 const DEFAULT_PORT: int = 7777
 const DEFAULT_IP: String = "127.0.0.1"
-const MENU_SCENE: String = "res://scenes/net/main_menu.tscn"
+## Menu design 2 (docs/dizajn2.png); the old menu is still scenes/net/main_menu.tscn.
+const MENU_SCENE: String = "res://scenes/net/main_menu_design2.tscn"
 const MATCH_SCENE: String = "res://scenes/match/match.tscn"
 const SPAWNER_NAME: String = "CharacterSpawner"
 const OVERLAY_SCRIPT: Script = preload("res://scripts/net/session/net_overlay.gd")

@@ -16,3 +16,9 @@ python3 make_map.py ../../tools/maps/museum.txt map_museum.png 5   # map bluepri
 google-chrome --headless=new --disable-gpu --hide-scrollbars --window-size=1920,1080 \
   --screenshot=$PWD/../../docs/dizajn2.png file://$PWD/dizajn2.html
 ```
+
+## In the game
+
+Built in Godot: scene `scenes/net/main_menu_design2.tscn`, code `scripts/ui/menu/design2/` (class prefix `D2`),
+fonts `assets/ui/fonts/design2/` (with their licenses). `Net.MENU_SCENE` points to it; the old menu
+(`scenes/net/main_menu.tscn`) is kept. Test: `godot --headless res://tests/net1/menu_design2_test.tscn`.
