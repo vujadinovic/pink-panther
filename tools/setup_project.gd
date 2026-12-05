@@ -20,7 +20,10 @@ const ACTIONS: Dictionary = {
 	"p2_move_up": [KEY_UP],
 	"p2_move_down": [KEY_DOWN],
 	# p2 is only for testing two players on one keyboard; over the network both use the p1 keys.
-	"p2_roll": [KEY_ENTER, KEY_KP_0],
+	# Clouseau has no roll (Character.roll_enabled = false), so this action has no key.
+	"p2_roll": [],
+	# Clouseau's speed boost (Enter while developing). Only the p2 / any sets read it.
+	"p2_boost": [KEY_ENTER, KEY_KP_0],
 	"p2_ability_1": [KEY_COMMA, KEY_KP_1],
 	"p2_ability_2": [KEY_PERIOD, KEY_KP_2],
 	"p2_ability_3": [KEY_SLASH, KEY_KP_3],

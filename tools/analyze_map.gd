@@ -1,11 +1,11 @@
 extends SceneTree
 ## Balance report for tools/map_layout.txt (walking distances and chokepoints).
-## Run:  godot --headless --script res://tools/analyze_map.gd
+## Run:  godot --headless --script res://tools/analyze_map.gd [-- layout=res://tools/map_layout.txt]  (default: the museum)
 ##
 ## Distances are shortest walking paths in tiles (8 directions, no corner cutting), then
 ## converted to seconds with the speeds from CLAUDE.md. Doors count as open floor.
 
-const LAYOUT_PATH := "res://tools/map_layout.txt"
+var layout_path: String = "res://tools/maps/museum.txt"
 const PANTHER_SPEED: float = 380.0 / 64.0   ## tiles per second
 const CARRY_SPEED: float = 380.0 * 0.85 / 64.0
 const CLOUSEAU_SPEED: float = 360.0 / 64.0
@@ -18,7 +18,10 @@ var _marks: Dictionary = {}   # symbol -> Array[Vector2i]
 
 
 func _initialize() -> void:
-	_rows = FileAccess.get_file_as_string(LAYOUT_PATH).replace("\r", "").trim_suffix("\n").split("\n")
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("layout="):
+			layout_path = arg.trim_prefix("layout=")
+	_rows = FileAccess.get_file_as_string(layout_path).replace("\r", "").trim_suffix("\n").split("\n")
 	_h = _rows.size()
 	_w = _rows[0].length()
 	for y in _h:

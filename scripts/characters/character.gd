@@ -21,6 +21,8 @@ const FACING_MIN_SPEED: float = 24.0
 ## Deceleration with no input (px/s²).
 @export var friction: float = 6400.0
 @export_group("Roll")
+## False for a character without a roll (Clouseau has the boost instead): request_roll() then does nothing.
+@export var roll_enabled: bool = true
 ## Speed at the start of a roll (px/s). 840 = 13 tiles/s.
 @export var roll_start_speed: float = 840.0
 ## Speed at the end of a roll (px/s). 320 = 5 tiles/s.
@@ -31,6 +33,15 @@ const FACING_MIN_SPEED: float = 24.0
 @export var roll_cooldown: float = 1.0
 ## Chance that a roll shows the slide animation instead (only for art that has one).
 @export_range(0.0, 1.0) var roll_slide_chance: float = 0.0
+@export_group("Boost")
+## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
+@export var boost_enabled: bool = false
+## Speed multiplier while the boost lasts (1.3 = +30%). It stacks with slows from abilities (they multiply).
+@export var boost_multiplier: float = 1.3
+## Seconds the boost lasts.
+@export var boost_duration: float = 2.0
+## Seconds before the next boost, counted from the start of the boost (the boost time included).
+@export var boost_cooldown: float = 3.0
 @export_group("Vision")
 ## Sight radius in tiles (fog of war and seeing the opponent). 8 tiles = 512 px.
 @export var vision_radius_tiles: float = 8.0
@@ -61,6 +72,12 @@ var _action_time: float = 0.0
 var _action_duration: float = 0.0
 ## Seconds until the next roll (the running roll included).
 var _roll_wait: float = 0.0
+## Seconds until the next boost.
+var _boost_wait: float = 0.0
+var _facing_lock: Vector2 = Vector2.ZERO
+var _facing_lock_left: float = 0.0
+var _move_override: Vector2 = Vector2.ZERO
+var _move_override_left: float = 0.0
 ## id -> { "mult": float, "left": float }
 var _speed_modifiers: Dictionary = {}
 
@@ -87,6 +104,12 @@ func _physics_process(delta: float) -> void:
 	var dir: Vector2 = input.get_move_vector() if input != null else Vector2.ZERO
 	_move_input = dir
 	_roll_wait = maxf(_roll_wait - delta, 0.0)
+	_boost_wait = maxf(_boost_wait - delta, 0.0)
+	_facing_lock_left = maxf(_facing_lock_left - delta, 0.0)
+	_move_override_left = maxf(_move_override_left - delta, 0.0)
+	if _move_override_left > 0.0:
+		dir = _move_override
+		_move_input = dir
 	_tick_speed_modifiers(delta)
 	if not MatchState.can_move(role):
 		_end_forced_move()
@@ -109,7 +132,9 @@ func _physics_process(delta: float) -> void:
 		var rate: float = acceleration if dir != Vector2.ZERO else friction
 		velocity = velocity.move_toward(target, rate * delta)
 		move_and_slide()
-		if velocity.length() > FACING_MIN_SPEED:
+		if _facing_lock_left > 0.0:
+			facing = _facing_lock
+		elif velocity.length() > FACING_MIN_SPEED:
 			facing = velocity.normalized()
 		move_speed = velocity.length()
 		_tick_action_anim(delta)
@@ -144,7 +169,9 @@ func get_move_input() -> Vector2:
 ## False while it is not this peer's character, it cannot move, another forced move runs or the
 ## cooldown is not over.
 func request_roll() -> bool:
-	if not is_locally_controlled() or not MatchState.can_move(role):
+	if not roll_enabled or not is_locally_controlled() or not MatchState.can_move(role):
+		return false
+	if is_move_overridden():
 		return false
 	if _forced or _roll_wait > 0.0:
 		return false
@@ -160,6 +187,30 @@ func request_roll() -> bool:
 ## Seconds until request_roll() can work again (0 = ready).
 func get_roll_cooldown_left() -> float:
 	return _roll_wait
+
+
+## Speed boost (Clouseau): `boost_multiplier` for `boost_duration` seconds, then `boost_cooldown` from its start.
+## Only for characters with `boost_enabled`. False while it is not this peer's character, it cannot move
+## (rooted, countdown, match over) or the cooldown is not over. Silence does not block it. It is a local
+## self-buff: only the owner simulates the movement, the synced position carries it to the other peer.
+func request_boost() -> bool:
+	if not boost_enabled or not is_locally_controlled() or not MatchState.can_move(role):
+		return false
+	if _boost_wait > 0.0:
+		return false
+	_boost_wait = boost_cooldown
+	add_speed_modifier(&"boost", boost_multiplier, boost_duration)
+	return true
+
+
+## Seconds until request_boost() can work again (0 = ready).
+func get_boost_cooldown_left() -> float:
+	return _boost_wait
+
+
+## True while the boost lasts.
+func is_boosting() -> bool:
+	return _speed_modifiers.has(&"boost")
 
 
 ## THE single entry point for using an ability (slot 0..2).
@@ -212,6 +263,32 @@ func add_speed_modifier(id: StringName, multiplier: float, duration: float) -> v
 	_speed_modifiers[id] = {"mult": multiplier, "left": duration}
 
 
+## Owner only: keep looking along `direction` for `duration` seconds, whatever the movement does
+## (an aimed throw). Call it again every frame to hold the look.
+func set_facing_lock(direction: Vector2, duration: float) -> void:
+	if direction == Vector2.ZERO or duration <= 0.0:
+		_facing_lock_left = 0.0
+		return
+	_facing_lock = direction.normalized()
+	_facing_lock_left = duration
+	facing = _facing_lock
+
+
+## Owner only: walk along `direction` (length 0..1, zero = stand still) instead of the player's input for
+## `duration` seconds (a charm). Speed effects still apply; roll is blocked. Call it every frame to hold it.
+func set_move_override(direction: Vector2, duration: float = 0.1) -> void:
+	_move_override = direction.limit_length(1.0)
+	_move_override_left = duration
+
+
+func clear_move_override() -> void:
+	_move_override_left = 0.0
+
+
+func is_move_overridden() -> bool:
+	return _move_override_left > 0.0
+
+
 ## Play an animation without forced movement.
 func play_action_anim(anim_name: StringName, duration: float) -> void:
 	if duration <= 0.0 or _forced:
@@ -242,12 +319,14 @@ func _connect_input() -> void:
 	if input != null and not input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.connect(_on_ability_pressed)
 		input.roll_pressed.connect(_on_roll_pressed)
+		input.boost_pressed.connect(_on_boost_pressed)
 
 
 func _disconnect_input() -> void:
 	if input != null and input.ability_pressed.is_connected(_on_ability_pressed):
 		input.ability_pressed.disconnect(_on_ability_pressed)
 		input.roll_pressed.disconnect(_on_roll_pressed)
+		input.boost_pressed.disconnect(_on_boost_pressed)
 
 
 func _on_ability_pressed(slot: int) -> void:
@@ -256,6 +335,10 @@ func _on_ability_pressed(slot: int) -> void:
 
 func _on_roll_pressed() -> void:
 	request_roll()
+
+
+func _on_boost_pressed() -> void:
+	request_boost()
 
 
 func _end_forced_move() -> void:

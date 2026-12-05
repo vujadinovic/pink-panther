@@ -1,27 +1,30 @@
 extends SceneTree
 ## Builds scenes/world/map.tscn from scratch out of tools/map_layout.txt.
 ## Run:  godot --headless --script res://tools/build_map.gd
+## Another map (shows up in the main menu by itself, see MapCatalog):
+##   godot --headless --script res://tools/build_map.gd -- layout=res://tools/maps/<id>.txt out=res://scenes/world/maps/<id>.tscn
 ##
 ## Legend: '#' wall  '.' floor  'D' door gap  'P' / 'C' spawns  '0'-'9' exits  '$' diamond  ' ' nothing
 ##         'h' / 'v' laser barrier (a run of cells = one beam)  'n' 's' 'e' 'w' camera (look direction)
 
-## Defaults: the museum. Another map: godot --headless --script res://tools/build_map.gd -- layout=res://tools/map_layout_classic.txt out=res://scenes/world/map_classic.tscn
-var LAYOUT_PATH: String = "res://tools/map_layout.txt"
-var OUT_PATH: String = "res://scenes/world/map.tscn"
+const LAYOUT_PATH := "res://tools/map_layout.txt"
+const OUT_PATH := "res://scenes/world/map.tscn"
 const TILE: int = 64
 const SOURCE_ID: int = 0
 const FLOOR_TILE := Vector2i(0, 0)
 const WALL_TILE := Vector2i(2, 0)
 
 var _failed: bool = false
+var _layout_path: String = LAYOUT_PATH
+var _out_path: String = OUT_PATH
 
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("layout="):
-			LAYOUT_PATH = arg.get_slice("=", 1)
+			_layout_path = arg.trim_prefix("layout=")
 		elif arg.begins_with("out="):
-			OUT_PATH = arg.get_slice("=", 1)
+			_out_path = arg.trim_prefix("out=")
 	var rows: PackedStringArray = _read_layout()
 	if _failed:
 		quit(1)
@@ -36,10 +39,10 @@ func _initialize() -> void:
 	var packed := PackedScene.new()
 	var err: Error = packed.pack(map)
 	if err == OK:
-		err = ResourceSaver.save(packed, OUT_PATH)
+		err = ResourceSaver.save(packed, _out_path)
 	map.free()
 	if err != OK:
-		push_error("build_map: cannot save %s: %s" % [OUT_PATH, error_string(err)])
+		push_error("build_map: cannot save %s: %s" % [_out_path, error_string(err)])
 		quit(1)
 		return
 	_stabilize_ids()
@@ -53,10 +56,10 @@ func _fail(message: String) -> void:
 
 
 func _read_layout() -> PackedStringArray:
-	var text: String = FileAccess.get_file_as_string(LAYOUT_PATH)
+	var text: String = FileAccess.get_file_as_string(_layout_path)
 	var rows: PackedStringArray = text.replace("\r", "").trim_suffix("\n").split("\n")
 	if text.is_empty():
-		_fail("cannot read " + LAYOUT_PATH)
+		_fail("cannot read " + _layout_path)
 		return rows
 	for y in rows.size():
 		if rows[y].length() != rows[0].length():
@@ -248,7 +251,7 @@ func _add_exits(map: Node, parent: Node, markers: Dictionary) -> void:
 ## The saver gives resources and nodes random ids. Replace them with counted ones,
 ## so the same layout always gives the same file.
 func _stabilize_ids() -> void:
-	var text: String = FileAccess.get_file_as_string(OUT_PATH)
+	var text: String = FileAccess.get_file_as_string(_out_path)
 	var ids := RegEx.create_from_string("\\[ext_resource [^\\]]*? id=\"([^\"]+)\"\\]|\\[sub_resource [^\\]]*? id=\"([^\"]+)\"\\]")
 	var index: int = 1
 	for found: RegExMatch in ids.search_all(text):
@@ -259,6 +262,6 @@ func _stabilize_ids() -> void:
 	text = node_ids.sub(text, "", true)
 	var uid := RegEx.create_from_string("(\\[gd_scene [^\\]]*?) uid=\"uid://[a-z0-9]+\"")
 	text = uid.sub(text, "$1")
-	var file := FileAccess.open(OUT_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(_out_path, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()

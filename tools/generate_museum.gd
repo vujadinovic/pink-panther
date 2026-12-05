@@ -1,7 +1,7 @@
 extends SceneTree
-## Writes tools/map_layout.txt: one big labyrinth, vault with the diamond at the far right.
+## Writes tools/maps/museum.txt: one big labyrinth, vault with the diamond at the far right.
 ## Run:  godot --headless --script res://tools/generate_museum.gd [-- seed=N]
-## Then: godot --headless --script res://tools/build_map.gd   (builds scenes/world/map.tscn)
+## Then: godot --headless --script res://tools/build_map.gd -- layout=res://tools/maps/museum.txt out=res://scenes/world/maps/museum.tscn
 ##       godot --headless --script res://tools/analyze_map.gd (distances and chokepoints)
 ##
 ## The Panther starts in the top-left corner, Clouseau in the bottom-left corner, the diamond is in the vault
@@ -67,10 +67,10 @@ func _initialize() -> void:
 	var lines: PackedStringArray = []
 	for row in H:
 		lines.append("".join(_g[row]))
-	var file := FileAccess.open("res://tools/map_layout.txt", FileAccess.WRITE)
+	var file := FileAccess.open("res://tools/maps/museum.txt", FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
-	print("generate_museum: seed %d, score %.1f -> tools/map_layout.txt" % [best_seed, best_score])
+	print("generate_museum: seed %d, score %.1f -> tools/maps/museum.txt" % [best_seed, best_score])
 	quit(0)
 
 

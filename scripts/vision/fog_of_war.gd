@@ -6,12 +6,14 @@ extends Node2D
 
 ## Where the "all dark" dummy polygon sits when there is no viewer (px, just outside the map).
 const NO_VIEWER_POINT := Vector2(-64.0, -64.0)
+## Step when a ray walks through a wall to find its far side (px, 1/8 tile).
+const WALL_STEP_PX: float = 8.0
 
 ## Color outside sight. The map stays faintly readable.
 @export var fog_color: Color = Color(0.03, 0.0, 0.06, 0.9)
 ## Rays of the visibility polygon.
 @export var ray_count: int = 240
-## A ray that hits a wall goes on this far, so the wall's face shows (px). 56 is under one tile.
+## A ray that hits a wall goes on through it to its far side; at least this far (px, under one tile).
 @export var wall_reveal_px: float = 56.0
 ## How far the darkness reaches around the sight polygon (px). Covers the whole map, also while
 ## the camera pans after a view switch.
@@ -62,10 +64,25 @@ func _visibility_polygon(viewer: Character) -> PackedVector2Array:
 		var hit: Dictionary = space.intersect_ray(query)
 		var distance: float = radius
 		if not hit.is_empty():
-			distance = minf(origin.distance_to(hit["position"]) + wall_reveal_px, radius)
+			distance = _wall_exit_distance(space, origin, dir, origin.distance_to(hit["position"]), radius)
 		# Never zero: coinciding points would break the polygon.
 		points[i] = origin + dir * maxf(distance, 1.0)
 	return points
+
+
+## A ray hit a wall (or closed door) at `hit_distance`: walk on through it and return where it
+## comes out on the other side, so the whole wall shows and what is behind it stays dark.
+## At least `wall_reveal_px` past the hit, at most `radius`.
+func _wall_exit_distance(space: PhysicsDirectSpaceState2D, origin: Vector2, dir: Vector2, hit_distance: float, radius: float) -> float:
+	var query := PhysicsPointQueryParameters2D.new()
+	query.collision_mask = Vision.WORLD_MASK
+	var distance: float = hit_distance + WALL_STEP_PX
+	while distance < radius:
+		query.position = origin + dir * distance
+		if space.intersect_point(query, 1).is_empty():
+			break
+		distance += WALL_STEP_PX
+	return minf(maxf(distance, hit_distance + wall_reveal_px), radius)
 
 
 ## A tiny triangle: the inverted mask is dark everywhere.

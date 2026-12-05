@@ -35,6 +35,10 @@ var _bar_character: Character
 
 func _ready() -> void:
 	MatchState.phase_changed.connect(_on_phase_changed)
+	# The end screen: winner color and character (scripts/ui/end_banner.gd).
+	var banner := EndBanner.new()
+	banner.name = "EndBanner"
+	$Root.add_child(banner)
 	_exit_pointer.draw.connect(_draw_exit_pointer)
 
 
@@ -79,8 +83,8 @@ func _update_center() -> void:
 		MatchTypes.Phase.PLAYING:
 			center = "GO!" if _go_left > 0.0 else ""
 		MatchTypes.Phase.ENDED:
-			center = str(END_TEXTS.get(MatchState.end_reason, "MATCH OVER"))
-			hint = "" if Net.is_networked() else "R: play again"
+			# EndBanner shows the result (winner, reason, "R: play again").
+			pass
 	_center_label.text = center
 	_hint_label.text = hint
 

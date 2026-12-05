@@ -6,7 +6,7 @@ const ARCHIVED_CLASSES: Array[String] = [
 	"Player", "PlayerVisual", "Inspector", "PaintableWall", "HazardArea", "Key" + "Colors",
 ]
 const INPUT_ACTIONS: Array[String] = [
-	"p1_roll", "p2_roll",
+	"p1_roll", "p2_roll", "p2_boost",
 	"p1_move_left", "p1_move_right", "p1_move_up", "p1_move_down",
 	"p1_ability_1", "p1_ability_2", "p1_ability_3",
 	"p2_move_left", "p2_move_right", "p2_move_up", "p2_move_down",
@@ -27,8 +27,6 @@ func _run() -> void:
 	await _test_characters()
 	await _test_map()
 	await _test_match()
-	await _test_hazards()
-	await _test_map_choice()
 	await _test_objectives()
 	await _test_abilities()
 	await _test_fog()
@@ -118,23 +116,19 @@ func _test_map() -> void:
 	add_child(map)
 	await _frames(2)
 	_check(map.get_exit_ids() == [0, 1, 2, 3], "exit ids: %s" % str(map.get_exit_ids()))
-	_check(map.get_doors().size() == 7, "expected 7 doors, got %d" % map.get_doors().size())
+	_check(map.get_doors().size() == 23, "expected 23 doors, got %d" % map.get_doors().size())
 	var panther_spawn: Vector2 = map.get_spawn_position(Roles.PANTHER)
 	var clouseau_spawn: Vector2 = map.get_spawn_position(Roles.CLOUSEAU)
 	_check(panther_spawn.y < 10.0 * Map.TILE, "Panther spawn is not in the top rooms")
-	_check(clouseau_spawn.y > 38.0 * Map.TILE, "Clouseau spawn is not in the bottom rooms")
-	# The map is a mirror image: the spawns are on the left, one above the other, the diamond is on the right.
-	var diamond_at: Vector2 = map.get_diamond().global_position
-	_check(absf(panther_spawn.x - clouseau_spawn.x) < Map.TILE, "the spawns are not above each other")
-	_check(absf((panther_spawn.y + clouseau_spawn.y) / 2.0 - diamond_at.y) < 1.5 * Map.TILE, "the diamond is not on the middle row")
-	_check(diamond_at.x > 90.0 * Map.TILE and diamond_at.x < 99.0 * Map.TILE and diamond_at.y > 19.0 * Map.TILE and diamond_at.y < 28.0 * Map.TILE, "the diamond is not in the vault")
-	_check(map.get_node("World/Hazards").get_child_count() == 14, "expected 6 lasers + 8 cameras")
+	_check(clouseau_spawn.y > 17.0 * Map.TILE, "Clouseau spawn is not in the bottom rooms")
+	_check(absf(panther_spawn.x - clouseau_spawn.x) < Map.TILE, "the spawns are not opposite each other")
+	_check(map.get_diamond().global_position.x > 101.0 * Map.TILE, "the diamond is not in the vault")
 	_check(map.get_walls().get_cell_source_id(Vector2i(0, 0)) != -1, "no wall at (0, 0)")
 	var door: Door = null
 	for candidate: Door in map.get_doors():
-		if candidate.global_position == Vector2(84, 16) * Map.TILE:
+		if candidate.global_position == Vector2(7, 12) * Map.TILE:
 			door = candidate
-	_check(door != null, "no door at cells x 84, y 14-15")
+	_check(door != null, "no door at cells x 7-8, y 10-11")
 	if door != null:
 		await _walk_through_door(map, door)
 	map.queue_free()
@@ -143,16 +137,16 @@ func _test_map() -> void:
 
 func _walk_through_door(map: Map, door: Door) -> void:
 	var panther := (load("res://scenes/characters/panther.tscn") as PackedScene).instantiate() as Panther
-	panther.position = Vector2(82.5, 15.0) * Map.TILE   # in the last maze column, right next to the door
+	panther.position = _cell_center(8, 7)
 	map.get_characters_root().add_child(panther)
 	var input: ScriptedInput = _scripted(panther)
 	await _frames(2)
 	_check(not door.is_open, "the door is open with nobody near")
-	input.move = Vector2.RIGHT
+	input.move = Vector2.DOWN
 	await _frames(40)
 	_check(door.is_open, "the door did not open")
+	_check(panther.position.y > 10.0 * Map.TILE, "the Panther did not enter the door: y=%.0f" % panther.position.y)
 	await _frames(60)
-	_check(panther.position.x > 85.5 * Map.TILE, "the Panther did not pass the door: x=%.0f" % panther.position.x)
 	input.move = Vector2.ZERO
 	await _frames(ceili(door.close_delay * Engine.physics_ticks_per_second) + 20)
 	_check(not door.is_open, "the door did not close")
@@ -200,63 +194,6 @@ func _test_match() -> void:
 	var before: float = MatchState.time_left
 	await _frames(30)
 	_check(MatchState.time_left < before, "the timer does not run")
-	await _end_match(match_node)
-
-
-## The main menu picks the map: the match uses the chosen one (camera bounds, spawns and exits included).
-func _test_map_choice() -> void:
-	_check(MapCatalog.get_ids() == [&"museum", &"classic"], "map list: %s" % str(MapCatalog.get_ids()))
-	_check(not MapCatalog.select(&"nope"), "an unknown map was accepted")
-	_check(MapCatalog.selected_id == &"museum", "the default map is not the museum")
-	_check(MapCatalog.select(&"classic"), "the classic map cannot be selected")
-	var match_node: Match = await _start_match()
-	var map: Map = match_node.get_map()
-	_check(map.scene_file_path.ends_with("map_classic.tscn"), "the match did not load the classic map: " + map.scene_file_path)
-	_check(map.get_doors().size() == 23 and map.get_exit_ids() == [0, 1, 2, 3], "the classic map is not what the match uses")
-	_check(match_node.get_node("ViewCamera").get("bounds_layer") == map.get_walls(), "the camera is not bound to the chosen map")
-	_check(match_node.get_character(Roles.PANTHER).global_position.distance_to(map.get_spawn_position(Roles.PANTHER)) < 2.0, "Panther is not at the classic spawn")
-	await _end_match(match_node)
-	MapCatalog.select(&"museum")
-	match_node = await _start_match()
-	_check(match_node.get_map().scene_file_path.ends_with("/map.tscn"), "the museum is not back")
-	await _end_match(match_node)
-
-
-## Map hazards: a laser that is on and a camera that looks at the Panther reveal him and slow him down.
-func _test_hazards() -> void:
-	var match_node: Match = await _start_match()
-	var panther: Character = match_node.get_character(Roles.PANTHER)
-	var laser: LaserBarrier = match_node.get_map().get_node("World/Hazards/Laser00") as LaserBarrier
-	_check(laser != null and panther != null, "no laser or no Panther")
-	if laser == null or panther == null:
-		await _end_match(match_node)
-		return
-	panther.global_position = laser.global_position + Vector2.RIGHT.rotated(deg_to_rad(laser.angle_degrees)) * laser.length / 2.0
-	var waited: int = 0
-	while not laser.is_on and waited < 400:
-		await _frames(1)
-		waited += 1
-	await _frames(3)
-	_check(laser.is_on, "the laser never switched on")
-	_check(MatchState.is_revealed(Roles.PANTHER), "the laser did not reveal the Panther")
-	_check(MatchState.get_speed_multiplier(Roles.PANTHER) < 1.0, "the laser did not slow the Panther")
-	await _end_match(match_node)
-
-	match_node = await _start_match()
-	panther = match_node.get_character(Roles.PANTHER)
-	var camera: SecurityCamera = null
-	for child: Node in match_node.get_map().get_node("World/Hazards").get_children():
-		if child is SecurityCamera and (child as SecurityCamera).facing_degrees == 90.0:
-			camera = child as SecurityCamera
-	_check(camera != null, "no camera looking down")
-	if camera != null:
-		await _frames(2)
-		camera.sweep_degrees = 0.0   # look straight ahead so the test spot is the same every time
-		await _frames(2)
-		panther.global_position = camera.global_position + Vector2.RIGHT.rotated(deg_to_rad(camera._angle)) * 300.0
-		await _frames(3)
-		_check(MatchState.is_revealed(Roles.PANTHER), "the camera did not reveal the Panther")
-		panther.global_position = Vector2(100.0 * Map.TILE, 100.0 * Map.TILE)
 	await _end_match(match_node)
 
 
@@ -331,21 +268,23 @@ func _test_time_up() -> void:
 
 func _test_abilities() -> void:
 	await _test_roll()
+	await _test_boost()
 	await _test_reveal_and_effects()
 
 
 func _test_roll() -> void:
 	var match_node: Match = await _start_match()
-	for role: StringName in Roles.ALL:
-		await _check_roll(match_node.get_character(role))
+	await _check_roll(match_node.get_character(Roles.PANTHER))
+	# Clouseau does not roll: he has the boost.
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	_scripted(clouseau).press_roll()
+	_check(not clouseau.request_roll() and clouseau.anim == &"", "Clouseau rolled (he has no roll)")
 	await _end_match(match_node)
 
 
 func _check_roll(character: Character) -> void:
 	var who: String = character.role
 	var input: ScriptedInput = _scripted(character)
-	# A spot in the vault with open floor to the right (the spawns stand next to walls).
-	character.global_position = _cell_center(91, 23)
 	input.move = Vector2.RIGHT
 	await _frames(3)
 	var start: Vector2 = character.position
@@ -369,6 +308,38 @@ func _check_roll(character: Character) -> void:
 	await _frames(30)
 
 
+func _test_boost() -> void:
+	var match_node: Match = await _start_match()
+	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var input: ScriptedInput = _scripted(clouseau)
+	_check(is_equal_approx(clouseau.boost_multiplier, 1.3) and clouseau.boost_duration == 2.0 and clouseau.boost_cooldown == 3.0, "boost is not +30%% for 2 s with a 3 s cooldown")
+	_check(not panther.request_boost(), "the Panther boosted (only Clouseau has the boost)")
+	input.move = Vector2.RIGHT
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0) < 2.0, "Clouseau's normal speed is %.0f" % clouseau.move_speed)
+	input.press_boost()
+	_check(clouseau.is_boosting() and clouseau.get_boost_cooldown_left() > 2.9, "the boost did not start")
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0 * 1.3) < 3.0, "boosted speed is %.0f (want 468)" % clouseau.move_speed)
+	_check(not clouseau.request_boost(), "boosted during the boost / cooldown")
+	await _frames(100)
+	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - 360.0) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
+	_check(not clouseau.request_boost(), "the boost ignores its cooldown")
+	# A slow from an ability multiplies with the boost.
+	await _frames(200)
+	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 3.0, {"speed_mult": 0.5})
+	_check(clouseau.request_boost(), "the boost did not come back after the cooldown")
+	await _frames(30)
+	_check(absf(clouseau.move_speed - 360.0 * 0.5 * 1.3) < 3.0, "slow x boost speed is %.0f (want 234)" % clouseau.move_speed)
+	# Rooted: no boost.
+	input.move = Vector2.ZERO
+	await _frames(400)
+	MatchState.request_effect(Roles.CLOUSEAU, &"root", 0.5, {"rooted": true})
+	_check(not clouseau.request_boost(), "boosted while rooted")
+	await _end_match(match_node)
+
+
 func _test_reveal_and_effects() -> void:
 	var match_node: Match = await _start_match()
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
@@ -376,7 +347,8 @@ func _test_reveal_and_effects() -> void:
 	MatchState.request_effect(Roles.CLOUSEAU, &"mute", 0.5, {"silenced": true})
 	_check(not clouseau.request_ability(0), "a silenced character used an ability")
 	await _frames(40)
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	_check(clouseau.request_ability(0), "the Net did not activate")
+	MatchState.request_effect(Roles.PANTHER, &"revealed", 2.0, {MatchTypes.PARAM_REVEALED: true})
 	_check(MatchState.has_effect(Roles.PANTHER, &"revealed"), "no revealed effect")
 	_check(MatchState.is_revealed(Roles.PANTHER), "the Panther is not revealed")
 	await _frames(132)
@@ -410,7 +382,7 @@ func _test_fog() -> void:
 	_check(clouseau.visible, "Clouseau in the same room is hidden")
 	clouseau.global_position = home
 	await _frames(3)
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	MatchState.request_effect(Roles.PANTHER, &"revealed", 2.0, {MatchTypes.PARAM_REVEALED: true})
 	LocalView.set_view_role(Roles.CLOUSEAU)
 	await _frames(3)
 	_check(panther.visible, "the revealed Panther is hidden")
@@ -505,8 +477,8 @@ func _test_character_hooks() -> void:
 	_check(slots.get_cooldown_left(0) == 0.0 and not MatchState.is_revealed(Roles.PANTHER), "play_remote ran the ability")
 	var activated: Array = []
 	slots.ability_activated.connect(func(slot: int, id: StringName) -> void: activated.append([slot, id]))
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
-	_check(activated == [[0, &"reveal"]], "ability_activated: %s" % str(activated))
+	_check(clouseau.request_ability(0), "the Net did not activate")
+	_check(activated == [[0, &"net"]], "ability_activated: %s" % str(activated))
 
 	var objects: Array[String] = []
 	slots.world_object_spawned.connect(

@@ -32,23 +32,10 @@ signal character_spawned(character: Character)
 var characters: Dictionary = {}
 
 
-## Put the chosen map (MapCatalog) in place of the Map node of match.tscn. This runs before the children
-## are ready, so the camera and the fog already find the right map.
-func _enter_tree() -> void:
-	var placeholder: Node = get_node_or_null("Map")
-	var scene_path: String = MapCatalog.get_selected_scene_path()
-	if placeholder == null or placeholder.scene_file_path == scene_path:
-		return
-	var chosen := (load(scene_path) as PackedScene).instantiate() as Map
-	chosen.name = "Map"
-	remove_child(placeholder)
-	placeholder.free()
-	add_child(chosen)
-	move_child(chosen, 0)
-	# The camera's bounds were wired to the old map's walls when match.tscn was loaded.
-	var camera: Node = get_node_or_null("ViewCamera")
-	if camera != null:
-		camera.set("bounds_layer", chosen.get_walls())
+func _notification(what: int) -> void:
+	# Right after instancing, before anything enters the tree: use the map picked in the menu.
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		MapCatalog.apply_selected(self)
 
 
 func _ready() -> void:

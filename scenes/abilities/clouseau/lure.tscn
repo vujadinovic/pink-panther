@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/clouseau/lure_ability.gd" id="1_ability"]
+
+[node name="Lure" type="Node2D"]
+script = ExtResource("1_ability")
