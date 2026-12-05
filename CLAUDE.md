@@ -293,6 +293,7 @@ Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and t
 Debug: `godot -- nofog` turns the fog off (and draws both characters). `godot -- local` opens one match without the menu.
 Quick looks: `godot res://scenes/characters/character_test.tscn` (movement room),
 `godot res://scenes/characters/anim_preview.tscn` (all animations).
+Benchmark (real window, FPS and draw calls to a file): `godot --display-driver x11 --disable-vsync res://tests/perf/bench_match.tscn -- ab_off map=museum seconds=20 out=bench.txt`; fog grid vs physics check: `res://tests/perf/fog_equiv_test.tscn`.
 Other tools: `tools/build_map.gd`, `tools/analyze_map.gd`, `tools/setup_project.gd` (autoloads, layers, input map),
 `tools/build_tileset.gd`, `tools/generate_*` (maps and art).
 

@@ -10,6 +10,8 @@ const NO_VIEWER_POINT := Vector2(-64.0, -64.0)
 const WALL_STEP_PX: float = 8.0
 ## Coarse step while walking through solid walls before refining to WALL_STEP_PX (must stay < 1 tile).
 const WALL_COARSE_STEP_PX: float = 24.0
+## Points closer than this to a tile edge are not answered from the wall grid (px).
+const GRID_EDGE_PX: float = 0.05
 
 ## Color outside sight. The map stays faintly readable.
 @export var fog_color: Color = Color(0.03, 0.0, 0.06, 0.9)
@@ -37,6 +39,15 @@ var _last_radius: float = -1.0
 var _last_doors_sig: int = -1
 var _dirty_frames: int = 1
 var _has_dark_polygon: bool = false
+## Wall lookup grid (one byte per tile: 0 floor, 1 wall, 2 near a door = ask the physics). It only
+## answers where the answer is certain, so the polygon is the same as with physics queries alone.
+## False = always ask the physics (tests compare both).
+var use_cell_grid: bool = true
+var _grid_walls: WallsLayer = null
+var _grid_origin := Vector2.ZERO
+var _grid_w: int = 0
+var _grid_h: int = 0
+var _grid := PackedByteArray()
 
 @onready var _mask: Polygon2D = $Mask
 
@@ -121,6 +132,7 @@ func _visibility_polygon(viewer: Character) -> PackedVector2Array:
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var origin: Vector2 = viewer.global_position
 	var radius: float = viewer.get_sight_radius()
+	_ensure_grid()
 	_ray_query.from = origin
 	for i in ray_count:
 		var dir: Vector2 = _ray_dirs[i]
@@ -141,8 +153,7 @@ func _wall_exit_distance(space: PhysicsDirectSpaceState2D, origin: Vector2, dir:
 	var min_reveal: float = hit_distance + wall_reveal_px
 	var distance: float = hit_distance + WALL_COARSE_STEP_PX
 	while distance < radius:
-		_point_query.position = origin + dir * distance
-		if space.intersect_point(_point_query, 1).is_empty():
+		if not _is_solid(space, origin + dir * distance):
 			break
 		distance += WALL_COARSE_STEP_PX
 	# Refine the exit edge to WALL_STEP_PX precision only if it lies past min_reveal.
@@ -150,8 +161,7 @@ func _wall_exit_distance(space: PhysicsDirectSpaceState2D, origin: Vector2, dir:
 		var back: float = distance - WALL_STEP_PX
 		var stop: float = maxf(distance - WALL_COARSE_STEP_PX, min_reveal)
 		while back > stop:
-			_point_query.position = origin + dir * back
-			if not space.intersect_point(_point_query, 1).is_empty():
+			if _is_solid(space, origin + dir * back):
 				break
 			distance = back
 			back -= WALL_STEP_PX
@@ -161,3 +171,73 @@ func _wall_exit_distance(space: PhysicsDirectSpaceState2D, origin: Vector2, dir:
 ## A tiny triangle: the inverted mask is dark everywhere.
 func _dark_polygon() -> PackedVector2Array:
 	return PackedVector2Array([NO_VIEWER_POINT, NO_VIEWER_POINT + Vector2(0.1, 0.0), NO_VIEWER_POINT + Vector2(0.0, 0.1)])
+
+
+## True if a wall or closed door covers `pos` (same answer as a physics point query).
+func _is_solid(space: PhysicsDirectSpaceState2D, pos: Vector2) -> bool:
+	if _grid_w > 0:
+		var local: Vector2 = pos - _grid_origin
+		var cell_x: int = floori(local.x / Map.TILE)
+		var cell_y: int = floori(local.y / Map.TILE)
+		if cell_x >= 0 and cell_x < _grid_w and cell_y >= 0 and cell_y < _grid_h:
+			var in_x: float = local.x - float(cell_x * Map.TILE)
+			var in_y: float = local.y - float(cell_y * Map.TILE)
+			# Close to a tile edge the physics decides (a point exactly on the edge).
+			if in_x > GRID_EDGE_PX and in_x < Map.TILE - GRID_EDGE_PX and in_y > GRID_EDGE_PX and in_y < Map.TILE - GRID_EDGE_PX:
+				var state: int = _grid[cell_y * _grid_w + cell_x]
+				if state != 2:
+					return state == 1
+	_point_query.position = pos
+	return not space.intersect_point(_point_query, 1).is_empty()
+
+
+## Builds the wall grid of the current map (again if the map changed).
+func _ensure_grid() -> void:
+	var match_node := MatchState.get_match() as Match
+	if match_node == null or not use_cell_grid:
+		_grid_w = 0
+		_grid_walls = null
+		return
+	var map: Map = match_node.get_map()
+	var walls: WallsLayer = map.get_walls() if map != null else null
+	if walls == _grid_walls:
+		return
+	_grid_walls = walls
+	_grid_w = 0
+	if walls == null:
+		return
+	var xform: Transform2D = walls.global_transform
+	if not (is_equal_approx(xform.x.x, 1.0) and is_equal_approx(xform.y.y, 1.0) and is_zero_approx(xform.x.y) and is_zero_approx(xform.y.x)):
+		return
+	var used: Rect2i = walls.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0 or walls.tile_set == null or walls.tile_set.tile_size != Vector2i(Map.TILE, Map.TILE):
+		return
+	_grid_origin = xform.origin + Vector2(used.position * Map.TILE)
+	var width: int = used.size.x
+	var height: int = used.size.y
+	var grid := PackedByteArray()
+	grid.resize(width * height)
+	for cell: Vector2i in walls.get_used_cells():
+		if walls.get_cell_source_id(cell) == -1:
+			continue
+		var tile: TileData = walls.get_cell_tile_data(cell)
+		if tile == null or tile.get_collision_polygons_count(0) != 1:
+			return
+		var rel: Vector2i = cell - used.position
+		grid[rel.y * width + rel.x] = 1
+	# Cells touched by a door (open or closed): the physics decides there.
+	var doors_root: Node = map.get_node_or_null("World/Doors")
+	if doors_root != null:
+		for child: Node in doors_root.get_children():
+			var door := child as Door
+			if door == null:
+				continue
+			var rect: Rect2 = Rect2(door.global_position + door.get_rect().position, door.get_rect().size).grow(2.0)
+			var from_cell := Vector2i(((rect.position - _grid_origin) / float(Map.TILE)).floor())
+			var to_cell := Vector2i(((rect.end - _grid_origin) / float(Map.TILE)).floor())
+			for cy in range(maxi(from_cell.y, 0), mini(to_cell.y, height - 1) + 1):
+				for cx in range(maxi(from_cell.x, 0), mini(to_cell.x, width - 1) + 1):
+					grid[cy * width + cx] = 2
+	_grid = grid
+	_grid_w = width
+	_grid_h = height
