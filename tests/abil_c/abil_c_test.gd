@@ -1,6 +1,6 @@
 extends Node
 ## Clouseau's abilities: net (I), lasso (O), fake diamond (P) and the Enter boost.
-## Run: godot --headless res://tests/abil_c/abil_c_test.tscn
+## Run: godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn (the fixed rate keeps effect timers and physics frames in step)
 ## All cases happen in the Panther's start room (tiles x 1..14, y 2..9): no walls between the characters.
 
 const TILE: float = 64.0
@@ -16,6 +16,7 @@ func _run() -> void:
 	await _test_loadout()
 	await _test_net_hit()
 	await _test_net_miss()
+	await _test_net_cut()
 	await _test_lasso()
 	await _test_lasso_miss()
 	await _test_lure_hit()
@@ -97,12 +98,55 @@ func _test_net_hit() -> void:
 	_check(clouseau.get_abilities().get_cooldown_left(0) > 14.9, "the net has no 15 s cooldown")
 	_check(_objects(match_node) == 1, "the net object was not made")
 	await _frames(30)
-	_check(MatchState.has_effect(Roles.PANTHER, &"netted"), "the net did not hit a Panther 2 tiles away")
+	_check(MatchState.has_effect(Roles.PANTHER, &"netted"), "the net did not reach a Panther 2 tiles away")
 	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "the match ended before the net closed")
 	await _frames(45)
 	_check(MatchState.phase == MatchTypes.Phase.ENDED and MatchState.winner == Roles.CLOUSEAU
 			and MatchState.end_reason == MatchTypes.REASON_CAUGHT, "a net hit is not a win for Clouseau (%s, %s)" % [MatchState.winner, MatchState.end_reason])
 	await _end(match_node)
+
+
+## One throw at a Panther 2 tiles away. `scissors_frame`: physics frame (counted from the throw) at which the
+## Panther presses I (may be negative: before the throw); 999 = never. Returns { "t": frame of the net's arrival (0 = never), "caught": bool, "cut": bool }.
+func _net_run(scissors_frame: int) -> Dictionary:
+	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(5.5, 7.5))
+	var match_node := s["match"] as Match
+	var panther := s["panther"] as Character
+	# The Panther's slot 0 is the Scissors. Frames count from the throw (negative = before it).
+	var arrival: int = 0
+	var cut_seen: bool = false
+	for frame in range(-40, 150):
+		if frame == 0:
+			(s["cin"] as ScriptedInput).press(0)
+		if frame == scissors_frame:
+			(s["pin"] as ScriptedInput).press(0)
+		await _frames(1)
+		if arrival == 0 and MatchState.has_effect(Roles.PANTHER, &"netted"):
+			arrival = frame + 1
+		for object: Node in match_node.get_map().get_ability_objects_root().get_children():
+			var net := object as NetProjectile
+			if net != null and net.stage == NetProjectile.Stage.CUT:
+				cut_seen = true
+	var result: Dictionary = {"t": arrival, "caught": MatchState.phase == MatchTypes.Phase.ENDED
+			and MatchState.winner == Roles.CLOUSEAU, "cut": cut_seen, "panther": panther != null}
+	await _end(match_node)
+	return result
+
+
+func _test_net_cut() -> void:
+	# Reference run without scissors: when does the net arrive?
+	var base: Dictionary = await _net_run(999)
+	var t: int = int(base["t"])
+	_check(t > 0 and bool(base["caught"]), "reference run: the net did not catch (t=%d)" % t)
+	# Scissors 0.4 s (24 frames) before the arrival: cut. 0.6 s before: too early. 0.4 s after: cut. 0.6 s after: too late.
+	var early_ok: Dictionary = await _net_run(t - 24)
+	_check(bool(early_ok["cut"]) and not bool(early_ok["caught"]), "scissors 0.4 s before the net: cut=%s caught=%s" % [early_ok["cut"], early_ok["caught"]])
+	var early_late: Dictionary = await _net_run(t - 36)
+	_check(not bool(early_late["cut"]) and bool(early_late["caught"]), "scissors 0.6 s before the net should be too early")
+	var after_ok: Dictionary = await _net_run(t + 24)
+	_check(bool(after_ok["cut"]) and not bool(after_ok["caught"]), "scissors 0.4 s after the net: cut=%s caught=%s" % [after_ok["cut"], after_ok["caught"]])
+	var after_late: Dictionary = await _net_run(t + 36)
+	_check(not bool(after_late["cut"]) and bool(after_late["caught"]), "scissors 0.6 s after the net should be too late")
 
 
 func _test_net_miss() -> void:

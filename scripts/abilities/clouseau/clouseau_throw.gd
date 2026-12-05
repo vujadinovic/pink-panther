@@ -122,28 +122,46 @@ func _draw_rope(from: Vector2, to: Vector2, sag: float, width: float = 3.0) -> v
 
 ## A net disc: rim with weights, radial strands, rings. `squash` flattens it (0.75 on the ground).
 func _draw_net(center: Vector2, radius: float, spin: float, squash: float, alpha: float = 1.0) -> void:
+	_draw_net_part(center, radius, spin, squash, alpha, 0.0, TAU)
+
+
+## A piece of the net disc: the part of the circle from `start_angle` over `sweep` radians
+## (TAU = all of it; PI = a half, with a straight cut edge).
+func _draw_net_part(center: Vector2, radius: float, spin: float, squash: float, alpha: float,
+		start_angle: float, sweep: float) -> void:
 	var local: Vector2 = to_local(center)
-	var rim := PackedVector2Array()
-	var segments: int = 16
-	for i in segments:
-		var angle: float = TAU * float(i) / float(segments)
-		rim.append(local + Vector2(cos(angle) * radius, sin(angle) * radius * squash))
-	draw_colored_polygon(rim, Color(NET_COLOR, 0.18 * alpha))
+	var partial: bool = sweep < TAU - 0.01
+	var steps: int = maxi(int(16.0 * sweep / TAU), 3)
+	var fill := PackedVector2Array()
+	if partial:
+		fill.append(local)
+	for i in steps + (1 if partial else 0):
+		var angle: float = start_angle + sweep * float(i) / float(steps)
+		fill.append(local + Vector2(cos(angle) * radius, sin(angle) * radius * squash))
+	draw_colored_polygon(fill, Color(NET_COLOR, 0.18 * alpha))
 	for pass_index in 2:
 		var color: Color = OUTLINE if pass_index == 0 else Color(NET_COLOR, alpha)
 		var width: float = 4.0 if pass_index == 0 else 2.0
 		for ring in 3:
 			var r: float = radius * float(ring + 1) / 3.0
 			var points := PackedVector2Array()
-			for i in segments + 1:
-				var angle: float = TAU * float(i) / float(segments)
+			for i in steps + 1:
+				var angle: float = start_angle + sweep * float(i) / float(steps)
 				points.append(local + Vector2(cos(angle) * r, sin(angle) * r * squash))
 			draw_polyline(points, color, width)
 		for i in 8:
 			var angle: float = spin + TAU * float(i) / 8.0
+			if partial and fposmod(angle - start_angle, TAU) > sweep:
+				continue
 			draw_line(local, local + Vector2(cos(angle) * radius, sin(angle) * radius * squash), color, width)
+		if partial:
+			# The straight cut edge.
+			for edge_angle: float in [start_angle, start_angle + sweep]:
+				draw_line(local, local + Vector2(cos(edge_angle) * radius, sin(edge_angle) * radius * squash), color, width)
 	for i in 8:
 		var angle: float = spin + TAU * float(i) / 8.0
+		if partial and fposmod(angle - start_angle, TAU) > sweep:
+			continue
 		var weight: Vector2 = local + Vector2(cos(angle) * radius, sin(angle) * radius * squash)
 		draw_circle(weight, 4.0, OUTLINE)
 		draw_circle(weight, 2.4, Color(0.62, 0.6, 0.66, alpha))

@@ -3,9 +3,8 @@ extends Ability
 ## Panther, slot 1 (key I): pulls out a big pair of scissors and snips for a short window.
 ## The direct counter to Clouseau's net (ABIL-C, his slot 1): a net that hits the Panther while
 ## the window is open is cut and does not hold him.
-## Now: the animation, the cooldown and the window flag. The net does not exist yet.
-# TODO(ABIL-P): when ABIL-C's net exists, agree how it checks the window. Proposal: the net asks
-# MatchState.has_effect(Roles.PANTHER, ScissorsAbility.CUT_EFFECT) on the authority.
+## The net (NetProjectile) checks the window: it is cut if the scissors are pressed up to 0.5 s before or
+## up to 0.5 s after the net reaches the Panther (the net takes 0.5 s to close).
 
 ## Effect id put on the Panther while the scissors are out. No params, so it changes nothing by
 ## itself; it only tells the authority (and the net) that the Panther is cutting right now.
@@ -35,7 +34,7 @@ var _dir: Vector2 = Vector2.RIGHT
 func _init() -> void:
 	ability_id = &"scissors"
 	display_name = "Scissors"
-	description = "Pull out scissors for 0.5 s. A net that hits you in that time is cut."
+	description = "Pull out scissors. A net is cut if you press up to 0.5 s before or after it reaches you."
 	cooldown = 5.0
 	hud_color = Color("c9d3e0")
 
