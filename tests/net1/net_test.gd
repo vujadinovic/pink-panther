@@ -70,8 +70,10 @@ func _run_host() -> void:
 			"host: the client's Clouseau never moved here")
 	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), 10.0),
 			"host: the client's forwarded request did not arrive")
-	_check(await _wait_until(func() -> bool: return MatchState.is_revealed(Roles.PANTHER), 10.0),
-			"host: the client's Magnifier did not reveal the Panther")
+	# The client's Net (slot 0) makes a world object that must appear here too (NET-2 replicates it).
+	var objects: Node = match_scene.get_map().get_ability_objects_root()
+	_check(await _wait_until(func() -> bool: return objects.get_child_count() > 0, 10.0),
+			"host: the client's Net object did not appear")
 	_check(Net.get_ping_ms() >= 0, "host: no ping")
 
 	# End the match, then rematch.
@@ -127,7 +129,7 @@ func _run_client() -> void:
 	_check(not MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), "the client stored an effect itself")
 	_check(await _wait_until(func() -> bool: return MatchState.has_effect(Roles.PANTHER, TEST_EFFECT), 10.0),
 			"the forwarded effect did not come back in a snapshot")
-	_check(clouseau.request_ability(0), "the Magnifier did not activate")
+	_check(clouseau.request_ability(0), "the Net did not activate")
 	_check(Net.get_ping_ms() >= 0, "no ping")
 
 	_check(await _wait_until(func() -> bool: return MatchState.phase == MatchTypes.Phase.ENDED, 20.0),
