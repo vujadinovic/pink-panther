@@ -12,12 +12,16 @@ Redosled: prvo ono što blokira prvi obim (HPP), pa ostalo.
    `test.merchantsafeunipay.com`.
    *Privremeno:* adresa iz PDF-a str. 5 (uz nju su dati i kredencijali); ako `SESSIONTOKEN` ne vrati `00`, pitamo vas
    pre nego što probamo drugu.
+   **Odgovoreno u timu (2026-12-05): ne pitati.** Stevina integracija (drugi projekat) sa ovim test nalogom radi na
+   `https://entegrasyon.asseco-see.com.tr/msu/api/v2`: `SESSIONTOKEN`, `SHOULDDO3D` i SALE preko 3-D Secure prolaze.
 
 2. **Kako izgleda adresa HPP strane sa tokenom?** PDF str. 5: `https://entegrasyon.asseco-see.com.tr/chipcard/pay3d/`,
    a primer koda na str. 6 radi `${HPP_URL}/${token}` (sa `/` na kraju adrese daje `//`). Slajd LVL 10:
    `.../merchant/payment/{sessionToken}`. Dokumentacija (Pay by Link): `https://test.merchantsafeunipay.com/merchant/payment/[SESSIONTOKEN]`.
    *Privremeno:* adresa iz PDF-a str. 5 bez završne `/`, pa `/` + token. To je jedno podešavanje na serveru
    (`PAYTEN_HPP_URL`).
+   *Iz tima (2026-12-05):* test HPP adresa je `https://entegrasyon.asseco-see.com.tr/chipcard/pay3d` (bez `/`), ali
+   HPP put niko od nas još nije prošao do kraja. Pitati samo ako prva proba ne otvori stranu za plaćanje.
 
 3. **Imena polja za trgovca.** PDF str. 5 daje `MERCHANTNAME` i `MERCHANTUSERNAME`, a zahtevi (str. 3, 6, 17 i slajd
    LVL 7) koriste `MERCHANT` i `MERCHANTUSER`.
@@ -34,6 +38,8 @@ Redosled: prvo ono što blokira prvi obim (HPP), pa ostalo.
    - Da li je rezultat heks ili base64, i velika ili mala slova? (Dokumentacija kaže "encodeHexString".)
    - Primer odgovora na str. 7 ima i `SD_SHA512` i `sdSha512`: koje polje važi?
    - U listi polja piše `random`, a u formuli `randomKey`: da li je to isto polje?
+   *Potvrđeno u timu (2026-12-05):* ključa nema ni u test podacima ni u Paytenovom sandboxu
+   (`https://cse.payment-test.com`), i ne može se dobiti kroz API ili SDK. **Mora se tražiti od mentora.**
    *Privremeno:* proveravamo potpis samo ako je `PAYTEN_SECRET_KEY` podešen (prihvatamo heks bez obzira na slova i
    base64); bez ključa uplatu prihvatamo kad su `merchantPaymentId` naš, porudžbina na čekanju i `sessionToken`
    jednak onom koji je server dobio. Svaki takav slučaj se upisuje kao `hash_not_checked`.
@@ -43,6 +49,8 @@ Redosled: prvo ono što blokira prvi obim (HPP), pa ostalo.
    kaže da je SALE uspeo (dokumentacija pominje statuse `IP, CA, FA, AP, VD, MR`, ali ne i polje)?
    *Privremeno:* ne koristimo ga. Ako igrač zatvori tab pre povratka na `RETURNURL`, porudžbina posle 60 min postaje
    `expired`.
+   *Prvo pitati u timu:* da li Stevin `server/pay.js` zove `QUERYTRANSACTION`, i sa kojim poljima. Ako zove, ovo
+   pitanje je rešeno.
 
 7. **Notification URL.** Slajd LVL 16 kaže da je to produkcijski kanal i da na hakatonu svaki tim koristi svoj
    RETURNURL. Da li je ipak dozvoljeno podesiti notifikacije za test nalog (portal, Settings > Profile)?
@@ -85,6 +93,8 @@ Redosled: prvo ono što blokira prvi obim (HPP), pa ostalo.
 
 16. **Dijagram str. 12 i str. 17 se ne slažu za `OPTIONAL`:** str. 12 kaže "NO ili OPTIONAL -> CSE", a str. 17 crta samo
     grane YES i NO. *Privremeno:* `OPTIONAL` ide kao `NO` (CSE), po str. 12.
+    *Iz tima (2026-12-05):* test nalog na `SHOULDDO3D` vraća `YES` za svih 14 probanih kartica, pa CSE grana ne može
+    da se proba. **Pitati:** postoji li test kartica ili podešavanje naloga koje vraća `NO`?
 
 17. **SALE posle CSE:** str. 15 kaže da su dovoljni `SESSIONTOKEN` + `ENCRYPTEDDATA` ("token već nosi iznos, valutu i
     ID"), a dijagram str. 17 šalje i kredencijale, `MERCHANTPAYMENTID`, `AMOUNT`, `CURRENCY`, podatke kupca i

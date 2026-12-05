@@ -47,6 +47,12 @@ U `fake` režimu server umesto Paytena pravi lažni token, a `/pay/{id}` vodi na
 5. **Cena 199.00 RSD**, tri svrhe opisom (bez imena pravih organizacija), sve u katalogu servera.
 6. **Port 8765**, server sluša na `0.0.0.0`. Na Fedori: `sudo firewall-cmd --add-port=8765/tcp` ako igra radi na
    drugom računaru.
+7. **Rezervni put, ako HPP povratak ne može da se proveri** (nema `secretKey` ni `QUERYTRANSACTION`): put sa 3-D
+   Secure koji je Steva već probao sa ovim test nalogom. Naša strana sa formom za karticu šalje karticu pravo Paytenu
+   na `{api}/post/auth3d/{sessionToken}`. Banka potvrdi kupca i vrati ga na naš server, a server sam uradi SALE sa
+   `SESSIONTOKEN` i `AUTH3DTOKEN`. Odgovor `00` stiže serveru direktno od Paytena, pa potpis ne treba. Menja se
+   **samo deo A** (ruta `/pay/{order_id}` vraća formu umesto preusmeravanja, plus ruta za povratak iz 3-D Secure).
+   Igra i dalje samo otvara `pay_url` i pita za status, pa B i C ostaju isti. Ne radi se dok LEAD ne odluči.
 
 ## Podela
 

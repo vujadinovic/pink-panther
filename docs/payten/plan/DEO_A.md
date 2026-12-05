@@ -68,10 +68,10 @@ napraviti iznova u testu (npr. funkcija `load_settings()` koju app zove pri prav
 PAY_MODE=fake
 PUBLIC_BASE_URL=http://127.0.0.1:8765
 # Payten test okruzenje: vrednosti su u CitMit-Hackaton.pdf, str. 5 (pita se LEAD). Nikad u git.
-# API: PDF str. 5 kaze https://entegrasyon.asseco-see.com.tr/msu/api/v2 ; slajd LVL 7 kaze https://test.merchantsafeunipay.com/msu/api/v2
-PAYTEN_API_URL=
-# HPP: PDF str. 5 kaze https://entegrasyon.asseco-see.com.tr/chipcard/pay3d/ ; slajd LVL 10 kaze .../merchant/payment/{sessionToken}
-PAYTEN_HPP_URL=
+# API (provereno u timu: radi sa ovim test nalogom)
+PAYTEN_API_URL=https://entegrasyon.asseco-see.com.tr/msu/api/v2
+# HPP (PDF str. 5; HPP put jos niko nije prosao do kraja; slajd LVL 10 pominje .../merchant/payment/{sessionToken})
+PAYTEN_HPP_URL=https://entegrasyon.asseco-see.com.tr/chipcard/pay3d
 PAYTEN_MERCHANT=
 PAYTEN_MERCHANT_USER=
 PAYTEN_MERCHANT_PASSWORD=
