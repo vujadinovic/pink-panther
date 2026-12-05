@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/panther/painted_door.gd" id="1_door"]
+
+[node name="PaintedDoor" type="Node2D"]
+script = ExtResource("1_door")

@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="AbilityLoadout" format=3]
 
 [ext_resource type="Script" path="res://scripts/abilities/ability_loadout.gd" id="1_loadout"]
+[ext_resource type="PackedScene" path="res://scenes/abilities/panther/paint_spill.tscn" id="2_paint"]
+[ext_resource type="PackedScene" path="res://scenes/abilities/panther/scissors.tscn" id="4_scissors"]
+[ext_resource type="PackedScene" path="res://scenes/abilities/panther/painted_door_ability.tscn" id="5_painted_door"]
 
 [resource]
 script = ExtResource("1_loadout")
-slots = Array[PackedScene]([null, null, null])
+slots = Array[PackedScene]([ExtResource("4_scissors"), ExtResource("2_paint"), ExtResource("5_painted_door")])
