@@ -27,9 +27,24 @@
 computer.
 **Networking is not built yet** (NET-1, NET-2): today both play on one computer.
 
-- **Map:** one long horizontal level (`tools/map_layout.txt`): a corridor with rooms above and below,
-  doors that open by themselves, the **vault with the diamond at the far right**. Both spawn at the left end:
-  the Panther in the top-left room, Clouseau in the room directly opposite.
+- **Map:** one big museum labyrinth (`tools/map_layout.txt`, 105x47 tiles, preview in
+  `docs/museum_map_preview.png`). The **Panther starts top-left, Clouseau bottom-left, the diamond is in the vault
+  at the far right**, on the middle row. The map is a **mirror image (top = bottom)**, so both players have the
+  same distances to everything. The labyrinth is made of 2-wide corridors with forks, dead ends and loops (more
+  than one route, but you must find your way) and **5 open arenas (plus their mirror twins) for fights**: a big
+  plaza in the middle, a hall in front of the vault, a west hall and two side rooms, with 2x2 cover pillars. The
+  vault (4 doors) sits in a 4-wide ring corridor, entered from
+  the maze through 3 doors. No single door cuts the map (`godot --headless --script res://tools/analyze_map.gd`
+  prints distances and checks this). The maze comes from `tools/generate_museum.gd` (tries 300 seeds, keeps the
+  fairest; `-- seed=N` fixes one); to change it regenerate, then run `tools/build_map.gd`.
+  **Exits:** 0 = Panther's start corner, 1 = Clouseau's start corner, 2 and 3 = top and bottom middle. Walking
+  times: spawn to diamond about 22 s (Panther) / 23.5 s (Clouseau); diamond to exit 2 or 3 about 16 s and to exit 0
+  or 1 about 27 s while carrying it.
+- **Map hazards (affect only the Panther, never kill):** 6 **laser barriers** (ring north and south arms, and the
+  two gates in front of the diamond; they pulse, with a warning flicker) and 8 **security cameras** (4 in the
+  corners of the ring, 4 over the middle plaza and the hall before the vault; they sweep a cone). A laser hit or being seen **reveals
+  the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). Timing comes from
+  `MatchState.match_time`.
 - **Panther wins** by taking the diamond (walk onto it) and reaching the **active exit**. He is slower while
   carrying it (`carry_speed_multiplier`, 0.85).
 - **Clouseau wins** by touching the Panther, or when the match timer (`match_duration`, 240 s) runs out.
@@ -194,7 +209,10 @@ Door sensors mask 6. Layers 6-10 are free: ask the LEAD (Pending additions) befo
 
 The map scene is generated; never edit it by hand. `Map` API: `get_spawn_position(role)`, `get_exits()`,
 `get_exit(id)`, `get_exit_ids()`, `get_diamond()`, `get_characters_root()`, `get_ability_objects_root()`,
-`get_walls()`, `get_doors()`. Layout legend: `#` wall, `.` floor, `D` door, `P`/`C` spawns, `0`-`9` exits, `$` diamond.
+`get_walls()`, `get_doors()`. Layout legend: `#` wall, `.` floor, `D` door, `P`/`C` spawns, `0`-`9` exits, `$` diamond,
+`h` / `v` a laser barrier (a run of cells = one beam, horizontal / vertical, `LaserBarrier`), `n` `s` `e` `w` a
+security camera looking up / down / right / left (`SecurityCamera`). Hazards live under `Map/World/Hazards`.
+Doors are 2x2 in horizontal walls (walls there are 2 thick) and 1x2 or 1x3 in vertical walls (1 thick).
 
 ## Folder structure and ownership
 

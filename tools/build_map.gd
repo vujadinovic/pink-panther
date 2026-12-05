@@ -3,6 +3,7 @@ extends SceneTree
 ## Run:  godot --headless --script res://tools/build_map.gd
 ##
 ## Legend: '#' wall  '.' floor  'D' door gap  'P' / 'C' spawns  '0'-'9' exits  '$' diamond  ' ' nothing
+##         'h' / 'v' laser barrier (a run of cells = one beam)  'n' 's' 'e' 'w' camera (look direction)
 
 const LAYOUT_PATH := "res://tools/map_layout.txt"
 const OUT_PATH := "res://scenes/world/map.tscn"
@@ -91,7 +92,7 @@ func _build(rows: PackedStringArray) -> Node2D:
 			floor_layer.set_cell(cell, SOURCE_ID, FLOOR_TILE)
 			if symbol == ".":
 				continue
-			if not (symbol == "D" or symbol == "P" or symbol == "C" or symbol == "$" or symbol.is_valid_int()):
+			if not (symbol in ["D", "P", "C", "$", "h", "v", "n", "s", "e", "w"] or symbol.is_valid_int()):
 				_fail("unknown symbol '%s' at %s" % [symbol, cell])
 			if not markers.has(symbol):
 				markers[symbol] = []
@@ -104,6 +105,10 @@ func _build(rows: PackedStringArray) -> Node2D:
 	var diamond_cell: Vector2i = _single(markers, "$")
 	var diamond: Node2D = _instance(map, world, "res://scenes/world/diamond.tscn", "Diamond")
 	diamond.position = Vector2((diamond_cell.x + 0.5) * TILE, (diamond_cell.y + 1) * TILE - 8.0)
+	var hazards: Node2D = _add(map, world, Node2D.new(), "Hazards")
+	hazards.y_sort_enabled = true
+	_add_lasers(map, hazards, markers)
+	_add_cameras(map, hazards, markers)
 	var ability_objects: Node2D = _add(map, world, Node2D.new(), "AbilityObjects")
 	ability_objects.y_sort_enabled = true
 	var characters: Node2D = _add(map, world, Node2D.new(), "Characters")
@@ -173,6 +178,50 @@ func _add_doors(map: Node, parent: Node, cells: Array) -> void:
 		door.set("size_tiles", rect.size)
 		door.position = Vector2(rect.position.x, rect.end.y) * TILE
 		count += 1
+
+
+## One LaserBarrier per straight run of 'h' (horizontal beam) or 'v' (vertical beam) cells.
+## The beam spans the whole run, from the edge of its first cell to the edge of its last.
+func _add_lasers(map: Node, parent: Node, markers: Dictionary) -> void:
+	var count: int = 0
+	for symbol: String in ["h", "v"]:
+		var open: Dictionary = {}
+		for cell: Vector2i in markers.get(symbol, []):
+			open[cell] = true
+		var step: Vector2i = Vector2i.RIGHT if symbol == "h" else Vector2i.DOWN
+		for start: Vector2i in markers.get(symbol, []):
+			if not open.has(start) or open.has(start - step):
+				continue
+			var length: int = 0
+			while open.has(start + step * length):
+				open.erase(start + step * length)
+				length += 1
+			var laser := Node2D.new()
+			laser.set_script(load("res://scripts/world/laser_barrier.gd"))
+			_add(map, parent, laser, "Laser%02d" % count)
+			laser.set("length", float(length * TILE))
+			laser.set("angle_degrees", 0.0 if symbol == "h" else 90.0)
+			laser.set("phase_offset", float((start.x * 7 + start.y * 3) % 10) * 0.28)
+			if symbol == "h":
+				laser.position = Vector2(start.x * TILE, (start.y + 0.5) * TILE)
+			else:
+				laser.position = Vector2((start.x + 0.5) * TILE, start.y * TILE)
+			count += 1
+
+
+## Cameras: 'n' 's' 'e' 'w' = the direction the camera looks in (up, down, right, left).
+func _add_cameras(map: Node, parent: Node, markers: Dictionary) -> void:
+	var facing: Dictionary = {"n": -90.0, "s": 90.0, "e": 0.0, "w": 180.0}
+	var count: int = 0
+	for symbol: String in ["n", "s", "e", "w"]:
+		for cell: Vector2i in markers.get(symbol, []):
+			var camera := Node2D.new()
+			camera.set_script(load("res://scripts/world/security_camera.gd"))
+			_add(map, parent, camera, "Camera%02d" % count)
+			camera.set("facing_degrees", facing[symbol])
+			camera.set("phase_offset", float((cell.x * 5 + cell.y * 3) % 7) * 1.0)
+			camera.position = (Vector2(cell) + Vector2(0.5, 0.5)) * TILE
+			count += 1
 
 
 func _add_exits(map: Node, parent: Node, markers: Dictionary) -> void:
