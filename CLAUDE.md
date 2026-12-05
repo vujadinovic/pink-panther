@@ -61,6 +61,15 @@ computer.
   the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). **Lasers are always on**
   (`always_on`; off = the old on/off pulse) and **a roll or slide passes through a beam unharmed**. Camera timing
   comes from `MatchState.match_time`. Hazards live under `Map/World/Hazards`.
+- **One game = a series of rounds** (`MatchSeries`, `scripts/match/match_series.gd`; `SeriesDirector` and
+  `SeriesHud` run it inside the match). The two players **swap roles every round** and **every round is on a
+  new map** (round 1 = the menu's map, then random maps, no repeat until all were played). A player **wins
+  the game with two round wins in a row**, so once as each character; 1-1 goes on ("win by two"). The next
+  round starts 7 s after a round (`NEXT_ROUND_DELAY`); the host's NEXT ROUND button or R (local) goes at once;
+  a decided game waits for NEW SERIES / R. Network: the host advances the series and sends roles + series to
+  the client before every round (`Net._rpc_series_round`). One PC: players keep their keys when the roles
+  swap (player 1 = WASD; as Clouseau his boost is Left Shift). Only the menus start a series: tests and
+  `godot -- local` open a single match. Test: `godot --headless res://tests/series_test.tscn`.
 - **Panther wins** by taking the diamond (walk onto it) and reaching the **active exit**. He is slower while
   carrying it (`carry_speed_multiplier`, 0.85).
 - **Clouseau wins** by touching the Panther, or when the match timer (`match_duration`, 240 s) runs out.
@@ -128,6 +137,7 @@ godot --headless --quit-after 600            # main scene ~10 s: must print NO e
 godot --headless res://tests/smoke_test.tscn # must end with "SMOKE TEST: PASS"
 godot --headless --fixed-fps 60 res://scenes/characters/anim_preview.tscn -- autotest   # ANIM PREVIEW: PASS
 godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn   # ABIL-C TEST: PASS (Clouseau's abilities)
+godot --headless res://tests/series_test.tscn   # SERIES TEST: PASS (rounds, role swap, new maps)
 ```
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete

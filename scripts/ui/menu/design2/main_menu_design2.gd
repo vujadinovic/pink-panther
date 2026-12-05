@@ -251,6 +251,8 @@ func _on_local_pressed() -> void:
 	ABTest.log_event(&"menu_click", {"button": "local"})  # A/B test (scripts/ab/)
 	Net.leave(false)
 	# Both characters are played on this PC; the chosen one's view (camera, fog, HUD) comes first.
+	# One game = a series of rounds (roles swap, a new map every round): MatchSeries.
+	MatchSeries.start_local(_selected_role())
 	var match_node := (load(Net.MATCH_SCENE) as PackedScene).instantiate() as Match
 	match_node.start_view_role = String(_selected_role())
 	get_tree().change_scene_to_node(match_node)

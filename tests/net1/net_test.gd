@@ -1,7 +1,8 @@
 extends Node
 ## Two-process network test (NET-1 + NET-2). Run: godot --headless res://tests/net1/net_test.tscn
 ## This process hosts and plays the Panther. It starts a second Godot process as the client
-## (Clouseau). Both play a short match over 127.0.0.1, then the client reports its own checks.
+## (Clouseau). Both play a short match over 127.0.0.1, then round 2 of the series (roles swapped, a new
+## map), then the client reports its own checks.
 ## Ends with "NET TEST: PASS" (exit 0) or "NET TEST: FAIL" (exit 1).
 
 const TEST_PORT: int = 17777
@@ -86,6 +87,13 @@ func _run_host() -> void:
 			"host: the rematch did not start")
 	var rematch := MatchState.get_match() as Match
 	_check(rematch != null and rematch.characters.size() == 2, "host: the rematch has no characters")
+	# One game = a series (MatchSeries): the rematch is round 2, roles swapped, on another map.
+	_check(MatchSeries.active and MatchSeries.round_index == 2, "host: the rematch is not round 2 of the series")
+	_check(Net.get_local_role() == Roles.CLOUSEAU, "host: round 2 did not swap the roles")
+	_check(LocalView.view_role == Roles.CLOUSEAU, "host: round 2: wrong view")
+	_check(MatchSeries.map_id != MapCatalog.DEFAULT_ID, "host: round 2 is on the same map")
+	if rematch != null and rematch.get_character(Roles.CLOUSEAU) != null:
+		_check(rematch.get_character(Roles.CLOUSEAU).is_locally_controlled(), "host: round 2's Clouseau is not mine")
 
 	# The client reports, then leaves: the host must end the match as "disconnect".
 	_check(await _wait_until(func() -> bool: return not _client_report.is_empty(), 20.0), "host: no report from the client")
@@ -93,7 +101,9 @@ func _run_host() -> void:
 		_failures.append("client: " + failure)
 	_check(await _wait_until(func() -> bool: return MatchState.end_reason == MatchTypes.REASON_DISCONNECT, 15.0),
 			"host: the client left but the match did not end as disconnect")
-	_check(MatchState.winner == Roles.PANTHER, "host: the remaining player did not win")
+	_check(MatchState.winner == Roles.CLOUSEAU, "host: the remaining player (Clouseau in round 2) did not win")
+	_check(MatchSeries.aborted, "host: the series did not end when the client left")
+	MapCatalog.selected_id = MapCatalog.DEFAULT_ID
 	_finish()
 
 
@@ -140,6 +150,14 @@ func _run_client() -> void:
 			"the rematch did not start")
 	var rematch := MatchState.get_match() as Match
 	_check(rematch != null and rematch.characters.size() == 2, "the rematch has no characters")
+	_check(MatchSeries.active and MatchSeries.round_index == 2 and MatchSeries.wins == [1, 0],
+			"the client did not get round 2 of the series")
+	_check(Net.get_local_role() == Roles.PANTHER, "round 2 did not swap the roles")
+	_check(LocalView.view_role == Roles.PANTHER, "round 2: wrong view")
+	_check(MapCatalog.selected_id == MatchSeries.map_id and MatchSeries.map_id != MapCatalog.DEFAULT_ID,
+			"round 2 is not on the host's new map")
+	if rematch != null and rematch.get_character(Roles.PANTHER) != null:
+		_check(rematch.get_character(Roles.PANTHER).is_locally_controlled(), "round 2's Panther is not mine")
 	await _send_report()
 
 

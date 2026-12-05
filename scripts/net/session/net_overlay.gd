@@ -73,6 +73,8 @@ func _process(_delta: float) -> void:
 	if ended:
 		var can_rematch: bool = Net.is_host() and Net.get_other_peer_id() != 0
 		_rematch_button.visible = can_rematch
+		if MatchSeries.active:
+			_rematch_button.text = MatchSeries.continue_label()
 		_wait_label.visible = not Net.is_host()
 
 

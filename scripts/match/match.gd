@@ -43,6 +43,9 @@ func _ready() -> void:
 	MatchState.setup(build_settings())
 	get_map().get_characters_root().child_entered_tree.connect(_on_character_entered)
 	MatchState.register_match(self)
+	if MatchSeries.active:
+		# A series of rounds (roles swap, a new map every round): scripts/match/match_series.gd.
+		add_child(SeriesDirector.new())
 	if auto_start_local and not Net.is_networked():
 		spawn_character(Roles.PANTHER)
 		spawn_character(Roles.CLOUSEAU)
