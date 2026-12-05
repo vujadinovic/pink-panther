@@ -64,14 +64,14 @@ func _build() -> void:
 	title.add_theme_constant_override("shadow_offset_y", 9)
 	_place(title, Vector2(0.0, 40.0), Vector2(size_full().x, 0.0))
 	var subtitle := _row(10)
-	subtitle.add_child(D1Style.label("THE CAT BURGLAR", &"bold", 30, D1Style.INK, 2))
+	subtitle.add_child(D1Style.label("THE PINK PANTHER", &"bold", 30, D1Style.INK, 2))
 	subtitle.add_child(D1Style.label("×", &"bold", 30, D1Style.PINK))
 	subtitle.add_child(D1Style.label("THE INSPECTOR", &"bold", 30, D1Style.INK, 2))
 	_place(subtitle, Vector2(0.0, 214.0), Vector2(size_full().x, 0.0))
 
 	# Cards, with the diamond on its pedestal and the VS box between them.
 	_panther_card = D1RoleCard.new()
-	_panther_card.setup(Roles.PANTHER, "EXHIBIT A · P1", "Cat Burglar", "Steal the diamond and escape.")
+	_panther_card.setup(Roles.PANTHER, "EXHIBIT A · P1", "Pink Panther", "Steal the diamond and escape.")
 	_panther_card.pressed.connect(_select_role.bind(Roles.PANTHER))
 	_place(_panther_card, Vector2(300.0, CARD_Y), D1RoleCard.CARD_SIZE)
 	_clouseau_card = D1RoleCard.new()
