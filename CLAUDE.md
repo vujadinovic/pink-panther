@@ -531,6 +531,14 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 
 - `tests/net1/net_test.tscn` failed once right after a long run of other tests (the client's Clouseau did not move); it
   passed every time on its own. Run it alone, with a few seconds since the last run.
+- Network (from `docs/agent_reports/net-edge-cases.md`): a crashed host is noticed only after ENet's timeout
+  (18-42 s; `set_timeout` would shorten it); a 1-2 frame race in `Net._load_match` (the client leaving exactly as the
+  new match opens) can still leave the host in an empty match; `request_rematch()` has no phase check; when the host
+  leaves mid-match the client's A/B log has no match end.
+- Dead-code candidates, not removed (`docs/agent_reports/strict-cleanup.md`): `dash_ability.gd` + `dash.tscn`,
+  `ABTest.get_session_id` / `get_install_id`, `Diamond.get_pickup_area`.
+- Performance (`docs/agent_reports/perf-draw.md`): on the museum `MuseumDecor` is most of the draw calls (about 411 of
+  539); batching it is the next big FPS win but may change the look, so it was not done.
 - `scripts/ui/end_banner.gd` (`EndBanner`) and `scripts/net/session/main_menu.gd` are only fallbacks now.
 - `# TODO(LEAD)` in `painted_door_ability.gd`: a `Character.teleport_to()` would be cleaner than setting the position.
   `# TODO(NET-2)` in `fog_of_war.gd`: check fog and opponent visibility with remote characters.

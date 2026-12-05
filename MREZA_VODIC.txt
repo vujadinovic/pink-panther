@@ -59,7 +59,10 @@ u snapshotu, Clouseau-ov Magnifier preko mreze, ping, kraj partije, Rematch, odl
 (host pobedjuje "disconnect"). Bez gresaka u logovima. Sve verify komande i strict mode prolaze.
 NIJE testirano: dva prava racunara preko Wi-Fi-ja, firewall, ruke na tastaturi u dva prozora,
 kako izgleda meni na ekranu (pravljen je u kodu, proveren samo headless), dugacka partija,
-sposobnosti Panthera (jos ne postoje). Odlazak HOSTA usred partije je napisan, ali nije u testu.
+sposobnosti Panthera (jos ne postoje). Odlazak HOSTA usred partije je sada u testu:
+tests/net1/net_edge_test.tscn (18 slucajeva: odlazak hosta i klijenta u raznim trenucima, NEXT ROUND
+dvaput, 5 rundi, tajni izlaz, lag i gubitak paketa; 2026-12-05). Pao host se primeti tek posle 18-42 s
+(ENet timeout).
 
 POZNATI PROBLEMI I STA RADI KAD NESTO NE RADI
 - "Could not connect": pogresna IP adresa, host nije kliknuo Host, ili firewall. Na hostu:
