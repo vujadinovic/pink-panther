@@ -121,8 +121,8 @@ func _make_drops() -> void:
 func _arm_angle() -> float:
 	var side: float = 1.0 if _dir.x >= 0.0 else -1.0
 	if _time < WIND_TIME:
-		var u: float = _time / WIND_TIME
-		return side * lerpf(-1.1, -2.2, u * (2.0 - u))  # winds back
+		var wind: float = _time / WIND_TIME
+		return side * lerpf(-1.1, -2.2, wind * (2.0 - wind))  # winds back
 	var u: float = clampf((_time - WIND_TIME) / SWING_TIME, 0.0, 1.0)
 	return side * lerpf(-2.2, 0.0, u * u * (3.0 - 2.0 * u))
 

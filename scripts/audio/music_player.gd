@@ -27,13 +27,13 @@ static func ensure(tree: SceneTree) -> void:
 	if existing != null:
 		existing.resume()
 		return
-	var stream := load(STREAM_PATH) as AudioStreamOggVorbis
-	if stream == null:
+	var loop_stream := load(STREAM_PATH) as AudioStreamOggVorbis
+	if loop_stream == null:
 		return
-	stream.loop = true
+	loop_stream.loop = true
 	var player := MusicPlayer.new()
 	player.name = NODE_NAME
-	player.stream = stream
+	player.stream = loop_stream
 	player.volume_db = SILENT_DB
 	tree.root.add_child.call_deferred(player)
 	player.ready.connect(player.resume, CONNECT_ONE_SHOT)
