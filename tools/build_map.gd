@@ -5,8 +5,9 @@ extends SceneTree
 ## Legend: '#' wall  '.' floor  'D' door gap  'P' / 'C' spawns  '0'-'9' exits  '$' diamond  ' ' nothing
 ##         'h' / 'v' laser barrier (a run of cells = one beam)  'n' 's' 'e' 'w' camera (look direction)
 
-const LAYOUT_PATH := "res://tools/map_layout.txt"
-const OUT_PATH := "res://scenes/world/map.tscn"
+## Defaults: the museum. Another map: godot --headless --script res://tools/build_map.gd -- layout=res://tools/map_layout_classic.txt out=res://scenes/world/map_classic.tscn
+var LAYOUT_PATH: String = "res://tools/map_layout.txt"
+var OUT_PATH: String = "res://scenes/world/map.tscn"
 const TILE: int = 64
 const SOURCE_ID: int = 0
 const FLOOR_TILE := Vector2i(0, 0)
@@ -16,6 +17,11 @@ var _failed: bool = false
 
 
 func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("layout="):
+			LAYOUT_PATH = arg.get_slice("=", 1)
+		elif arg.begins_with("out="):
+			OUT_PATH = arg.get_slice("=", 1)
 	var rows: PackedStringArray = _read_layout()
 	if _failed:
 		quit(1)

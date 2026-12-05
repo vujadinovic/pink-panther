@@ -45,6 +45,13 @@ computer.
   corners of the ring, 4 over the middle plaza and the hall before the vault; they sweep a cone). A laser hit or being seen **reveals
   the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). Timing comes from
   `MatchState.match_time`.
+- **Maps:** the main menu has a **Map** picker (`MapCatalog`, `scripts/match/map_catalog.gd`): the **museum
+  labyrinth** (`scenes/world/map.tscn`, default) and the **classic corridor** (`scenes/world/map_classic.tscn`,
+  the first map, layout in `tools/map_layout_classic.txt`). `Match` swaps its `Map` node for the chosen one before
+  it is ready. In a network game the host's choice is sent to the client (`Net._rpc_map_selected`) before the roles.
+  Build a map scene with `godot --headless --script res://tools/build_map.gd -- layout=<txt> out=<tscn>`; to add a map
+  put a line in `MapCatalog.MAPS`. The ability tests in `tests/abil_p/` pin the classic map (they use its cell
+  coordinates); tests that call `MapCatalog.select()` must set it back to `&"museum"`.
 - **Panther wins** by taking the diamond (walk onto it) and reaching the **active exit**. He is slower while
   carrying it (`carry_speed_multiplier`, 0.85).
 - **Clouseau wins** by touching the Panther, or when the match timer (`match_duration`, 240 s) runs out.

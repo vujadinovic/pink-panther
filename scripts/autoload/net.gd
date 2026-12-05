@@ -217,6 +217,7 @@ func _on_peer_connected(id: int) -> void:
 		return
 	_client_id = id
 	_roles[id] = Roles.other(StringName(_roles[1]))
+	_rpc_map_selected.rpc_id(id, String(MapCatalog.selected_id))
 	_rpc_session_start.rpc_id(id, _roles)
 	_begin_session()
 	_load_match()
@@ -261,6 +262,12 @@ func _on_server_disconnected() -> void:
 	session_ended.emit(END_HOST_LEFT)
 	if was_in_match:
 		get_tree().change_scene_to_file(MENU_SCENE)
+
+
+## Client: the host chose the map (sent before the roles, so it is set before the match loads).
+@rpc("authority", "call_remote", "reliable")
+func _rpc_map_selected(map_id: String) -> void:
+	MapCatalog.select(StringName(map_id))
 
 
 ## Client: the host sent the roles.

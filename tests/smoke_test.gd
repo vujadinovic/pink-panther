@@ -28,6 +28,7 @@ func _run() -> void:
 	await _test_map()
 	await _test_match()
 	await _test_hazards()
+	await _test_map_choice()
 	await _test_objectives()
 	await _test_abilities()
 	await _test_fog()
@@ -199,6 +200,25 @@ func _test_match() -> void:
 	var before: float = MatchState.time_left
 	await _frames(30)
 	_check(MatchState.time_left < before, "the timer does not run")
+	await _end_match(match_node)
+
+
+## The main menu picks the map: the match uses the chosen one (camera bounds, spawns and exits included).
+func _test_map_choice() -> void:
+	_check(MapCatalog.get_ids() == [&"museum", &"classic"], "map list: %s" % str(MapCatalog.get_ids()))
+	_check(not MapCatalog.select(&"nope"), "an unknown map was accepted")
+	_check(MapCatalog.selected_id == &"museum", "the default map is not the museum")
+	_check(MapCatalog.select(&"classic"), "the classic map cannot be selected")
+	var match_node: Match = await _start_match()
+	var map: Map = match_node.get_map()
+	_check(map.scene_file_path.ends_with("map_classic.tscn"), "the match did not load the classic map: " + map.scene_file_path)
+	_check(map.get_doors().size() == 23 and map.get_exit_ids() == [0, 1, 2, 3], "the classic map is not what the match uses")
+	_check(match_node.get_node("ViewCamera").get("bounds_layer") == map.get_walls(), "the camera is not bound to the chosen map")
+	_check(match_node.get_character(Roles.PANTHER).global_position.distance_to(map.get_spawn_position(Roles.PANTHER)) < 2.0, "Panther is not at the classic spawn")
+	await _end_match(match_node)
+	MapCatalog.select(&"museum")
+	match_node = await _start_match()
+	_check(match_node.get_map().scene_file_path.ends_with("/map.tscn"), "the museum is not back")
 	await _end_match(match_node)
 
 

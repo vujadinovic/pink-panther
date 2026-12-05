@@ -14,6 +14,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	MapCatalog.select(&"classic")   # these checks use cell coordinates of the classic map
 	var match_node := (load("res://scenes/match/match.tscn") as PackedScene).instantiate() as Match
 	match_node.countdown_time = 0.0
 	add_child(match_node)

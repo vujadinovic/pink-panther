@@ -6,6 +6,7 @@ const FONT_SIZE: int = 36
 const TITLE_SIZE: int = 72
 const FIELD_WIDTH: float = 420.0
 
+var _map_option: OptionButton
 var _role_option: OptionButton
 var _port_edit: LineEdit
 var _ip_edit: LineEdit
@@ -42,6 +43,19 @@ func _build() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
+	var map_row := _row(box, "Map:")
+	_map_option = OptionButton.new()
+	_map_option.add_theme_font_size_override("font_size", FONT_SIZE)
+	_map_option.custom_minimum_size = Vector2(FIELD_WIDTH + 300.0, 0.0)
+	for map_id: StringName in MapCatalog.get_ids():
+		_map_option.add_item(MapCatalog.get_display_name(map_id))
+		_map_option.set_item_metadata(_map_option.item_count - 1, map_id)
+		if map_id == MapCatalog.selected_id:
+			_map_option.select(_map_option.item_count - 1)
+	_map_option.item_selected.connect(_on_map_selected)
+	map_row.add_child(_map_option)
+	box.add_child(_label("The host picks the map; a joining player gets the host's map.", 26))
+
 	box.add_child(_button("Local game (1 PC)", _on_local_pressed))
 	box.add_child(HSeparator.new())
 
@@ -77,6 +91,10 @@ func _build() -> void:
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.custom_minimum_size = Vector2(1100.0, 0.0)
 	box.add_child(_status_label)
+
+
+func _on_map_selected(index: int) -> void:
+	MapCatalog.select(_map_option.get_item_metadata(index))
 
 
 func _on_local_pressed() -> void:
