@@ -57,8 +57,8 @@ func _begin(data: Dictionary) -> void:
 	rig.prop = &"net"
 	if clouseau.is_locally_controlled():
 		var total: float = WINDUP_TIME + range_px / speed + HOLD_TIME + 0.4
+		# He keeps walking at full speed while he throws (no slowdown); only his look stays along the throw.
 		clouseau.set_facing_lock(dir, total)
-		clouseau.add_speed_modifier(&"throw", 0.4, total)
 	MatchState.effect_started.connect(_on_effect_started)
 	_enter(Stage.WINDUP)
 

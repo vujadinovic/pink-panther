@@ -149,15 +149,15 @@ func _test_net_cut() -> void:
 
 
 func _test_net_miss() -> void:
-	# 5 tiles away: farther than the 4 tile range.
-	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(8.5, 7.5))
+	# 7 tiles away: farther than the 6 tile range.
+	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(10.5, 7.5))
 	var match_node := s["match"] as Match
 	var rig := ClouseauArmRig.for_character(s["clouseau"] as Character)
 	(s["cin"] as ScriptedInput).press(0)
 	await _frames(20)
 	_check(rig.visible, "the throwing arm is not shown")
 	await _frames(100)
-	_check(not MatchState.has_effect(Roles.PANTHER, &"netted"), "the net reached farther than 4 tiles")
+	_check(not MatchState.has_effect(Roles.PANTHER, &"netted"), "the net reached farther than 6 tiles")
 	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "a missed net ended the match")
 	_check(_objects(match_node) == 0, "the missed net was not hauled back")
 	_check(not rig.visible, "the arm stays out after the net came back")
