@@ -154,6 +154,26 @@ quoted in older notes (museum about 22 s Panther / 23.5 s Clouseau; winding maps
 `tools/analyze_map.gd`, whose speed constants are still the old 380 / 360 px/s: with the current speeds they are about
 11% longer.
 
+### Payments (Gallery paywall)
+
+The **`gallery` map is locked** until the player donates to a charity through Payten's hosted payment page (test
+environment; plan and contract in `docs/payten/plan/`). `MapCatalog.PAID_MAPS` (`gallery` -> `map_gallery`),
+`is_locked(id)`, `get_product_id(id)`, `list_playable_maps()`; `list_maps()` still has every map and loading is not
+blocked. Both menus show a padlock and a **DONATE TO UNLOCK** button, and LOCAL GAME / HOST on a locked map open the
+dialog instead of starting. The **series never starts on or rotates to a locked map** (`MatchSeries`). Over the network
+only the host picks maps and the client never checks the lock, so **it is enough that the host owns the map**.
+
+- **Server** (`server/`, FastAPI + SQLite, how to run: `server/README.md`): port **8765**, `PAY_MODE=fake` (our own fake
+  payment page, no internet) or `payten` (needs `server/.env`, never committed). It decides what is paid. The game never
+  sees passwords, the session token or card data. Another server for the game: `godot -- pay_server=http://<ip>:8765`.
+- **Game side** (`scripts/payments/`): `PaymentStore` (static) keeps the customer id, the server URL and a cache of the
+  unlocked maps in `user://payments.cfg`, so a paid map stays unlocked while the server is down. `PaymentClient` (a
+  node) loads the catalog, creates an order, opens the browser, polls until it is paid and refreshes the unlocks (each
+  menu does that when it opens). Tests set `PaymentStore.persist = false`.
+- **`PaywallDialog`** (`scripts/ui/paywall/paywall_dialog.gd`, built in code, the same in both designs): `open(map_id)`,
+  signal `closed(unlocked)`, states `loading` / `choose` (pick a charity) / `waiting` / `paid` / `failed` / `error`;
+  Esc closes it.
+
 ## Menus, A/B test, UI
 
 - **Boot:** `scenes/main.tscn` -> `scripts/main.gd` (starts `ABTest`) -> `Net.get_start_scene_path()`: the menu router,
@@ -255,7 +275,9 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/abil_p/{sci
 (the Panther's abilities), `res://tests/{museum,small_maps,winding_maps}_test.tscn` (map builds, distances, fairness),
 `res://tests/net1/menu_design{1,2}_test.tscn` (menus), `res://tests/ab/ab_test.tscn` (A/B engine),
 `res://tests/net1/net_test.tscn` (host + a second client process on 127.0.0.1; wait a few seconds between two runs: the port must be free),
-`res://tests/player_profile_test.tscn` (names), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
+`res://tests/player_profile_test.tscn` (names), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
+donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
+(needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
 `--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song).
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete
@@ -437,6 +459,9 @@ All names lowercase snake_case. **Only the owner edits these files.**
 | **NET-2** sync | `scripts/autoload/net_sync.gd`, `scripts/net/sync/`, `scenes/net/sync/`, `scripts/vision/` (fog, visibility), `tests/net2/` |
 | **ABIL-P** Panther abilities | `scripts/abilities/panther/`, `scenes/abilities/panther/` (incl. `panther_loadout.tres`), `assets/abilities/panther/`, `tests/abil_p/` |
 | **ABIL-C** Clouseau abilities | `scripts/abilities/clouseau/`, `scenes/abilities/clouseau/` (incl. `clouseau_loadout.tres`), `assets/abilities/clouseau/`, `tests/abil_c/` |
+| **PAY-A** payment server | `server/` |
+| **PAY-B** payment client | `scripts/payments/`, `tests/payments/` |
+| **PAY-C** paywall | `scripts/ui/paywall/`, `tests/paywall/` |
 
 Later additions by the LEAD's branches, in the NET-1 / NET-2 / LEAD folders: the menu designs (`scripts/ui/menu/`,
 `scenes/net/main_menu_design*.tscn`), the A/B test (`scripts/ab/`, `tools/ab/`, `tests/ab/`, `docs/ab_test/`), the series
@@ -497,6 +522,11 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - `# TODO(LEAD)` in `painted_door_ability.gd`: a `Character.teleport_to()` would be cleaner than setting the position.
   `# TODO(NET-2)` in `fog_of_war.gd`: check fog and opponent visibility with remote characters.
 - `docs/MULTIPLAYER_PLAN.md` sections 1-5 are history; `docs/MULTIPLAYER_PLAN_NOTES.md` lists where the plan was not followed.
+
+- Payments: no `QUERYTRANSACTION` double check, and no signature check of Payten's return (there is no `secretKey`),
+  until the mentors answer (`docs/payten/plan/PITANJA_ZA_MENTORE.md`). Without the key a paying player could forge the
+  return: good enough for the demo, not for production. A tab closed before the return leaves the order to expire after
+  60 minutes.
 
 ## Pending additions
 
