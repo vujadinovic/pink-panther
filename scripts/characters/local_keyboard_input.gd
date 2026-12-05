@@ -19,6 +19,12 @@ func _physics_process(_delta: float) -> void:
 		if Input.is_action_just_pressed(prefix + "roll"):
 			roll_pressed.emit()
 			break
+	for prefix: String in _prefixes():
+		# Only the p2 / any sets have a boost key (Clouseau's), so check that the action exists.
+		var boost_action: String = prefix + "boost"
+		if InputMap.has_action(boost_action) and Input.is_action_just_pressed(boost_action):
+			boost_pressed.emit()
+			break
 	for slot in SLOT_COUNT:
 		for prefix: String in _prefixes():
 			if Input.is_action_just_pressed("%sability_%d" % [prefix, slot + 1]):

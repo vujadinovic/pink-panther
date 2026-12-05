@@ -9,6 +9,9 @@ signal ability_pressed(slot: int)
 ## The roll key was pressed. The character connects it to request_roll().
 @warning_ignore("unused_signal")
 signal roll_pressed
+## The boost key was pressed. The character connects it to request_boost().
+@warning_ignore("unused_signal")
+signal boost_pressed
 
 
 ## Desired move direction, length 0..1.
