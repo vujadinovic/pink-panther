@@ -12,8 +12,7 @@ from fastapi.testclient import TestClient
 
 from app import admin, db, fake_payten, payten
 from app.config import ConfigError, Settings, load_settings
-from app.log import setup_logging
-from app.main import create_app
+from app.main import create_app, setup_logging
 
 CUSTOMER = "3f9c0a1b2c3d4e5f60718293a4b5c6d7"
 BASE = "http://pay.test:8765"
