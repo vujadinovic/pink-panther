@@ -17,7 +17,7 @@ const STEP_OUT_TIME: float = 0.3
 const EXIT_FEET_Y: float = 40.0
 
 ## Seconds he stands at the wall painting the door. Rooting him in that time cancels it.
-@export var paint_time: float = 0.8
+@export var paint_time: float = 0.4
 ## How close the wall must be (tiles, from the edge of his body).
 @export var wall_reach_tiles: float = 0.75
 ## How much farther from the goal than Clouseau the exit must be (tiles).
@@ -46,7 +46,7 @@ var _last_exit := Vector2.ZERO
 func _init() -> void:
 	ability_id = &"painted_door"
 	display_name = "Painted Door"
-	description = "Paint a door on the wall in front of you (0.8 s), then step out of a random wall behind Clouseau."
+	description = "Paint a door on the wall in front of you (0.4 s), then step out of a random wall behind Clouseau."
 	cooldown = 50.0
 	hud_color = Color("ff4fa8")
 

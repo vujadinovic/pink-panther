@@ -64,12 +64,12 @@ func _test(match_node: Match) -> void:
 	_check(objects.get_child_count() == 1, "no painted door on the wall")
 	panther_input.move = Vector2.RIGHT
 	panther_input.press_roll()
-	await _frames(30)
+	await _frames(15)
 	_check(panther.position.distance_to(start) < 1.0, "he moved or rolled while painting")
 	_check(panther.position.distance_to(start) < 1.0 and ability.is_painting(), "the painting stopped early")
 	panther_input.move = Vector2.ZERO
-	await _frames(25)
-	_check(not ability.is_painting(), "the painting takes longer than 0.8 s")
+	await _frames(12)
+	_check(not ability.is_painting(), "the painting takes longer than 0.4 s")
 	var exit_spot: Vector2 = ability.get_last_exit()
 	_check(panther.position.distance_to(exit_spot) < 60.0, "he did not come out of the exit door")
 	_check_spot(ability, exit_spot, clouseau.position, map.get_diamond().global_position)
@@ -86,7 +86,7 @@ func _test(match_node: Match) -> void:
 		panther.facing = Vector2.UP
 		await _frames(2)
 		_check(panther.request_ability(SLOT), "jump %d did not start" % i)
-		# 0.8 s painting + 0.3 s stepping out.
+		# 0.4 s painting + 0.3 s stepping out.
 		await _frames(75)
 		_check_spot(ability, panther.position, clouseau.position, map.get_diamond().global_position)
 
