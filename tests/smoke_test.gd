@@ -279,6 +279,8 @@ func _test_roll() -> void:
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
 	_scripted(clouseau).press_roll()
 	_check(not clouseau.request_roll() and clouseau.anim == &"", "Clouseau rolled (he has no roll)")
+	# His roll key (Space over the network) gives the boost instead.
+	_check(clouseau.is_boosting(), "Clouseau's roll key did not start his boost")
 	await _end_match(match_node)
 
 

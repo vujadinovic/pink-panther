@@ -60,7 +60,7 @@ computer.
   and closed doors block it). The opponent is drawn only when the viewing player can see him.
 - **Panther's roll** (Space): about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the rolls are slides.
   No invulnerability: Clouseau can catch a rolling Panther. **Clouseau does not roll.**
-- **Clouseau's speed boost** (Enter while developing, input action `p2_boost`): +30% speed for 2 s, then it is
+- **Clouseau's speed boost** (Space over the network, Enter in local mode; input actions `p1_roll` / `p2_boost`): +30% speed for 2 s, then it is
   ready again 3 s after the start (the cooldown includes the 2 s). A base action like the roll, not an ability slot. It multiplies with slows from the Panther's
   abilities (a 50% slow plus the boost = 0.65x). Silence does not block it, `rooted` and the countdown do.
   The HUD does not show it yet (the HUD belongs to NET-1).
@@ -124,8 +124,9 @@ Other tools: `godot --headless --script res://tools/build_map.gd` (map),
 
 Tab switches whose view (camera, fog, HUD) is shown; both stay controllable. R restarts.
 The Clouseau keys exist only so two characters fit on one keyboard. **Over the network each player, Clouseau
-too, uses WASD + I/O/P** on their own computer (input action set `any`) and sees only their own view; Clouseau's
-boost is Enter there too.
+too, uses WASD + Space + I/O/P** on their own computer (input action set `any`) and sees only their own view.
+Clouseau's boost is on Space there (Enter works too): a character without a roll gets the boost from the roll key
+(`Character._on_roll_pressed`).
 
 ## Architecture
 

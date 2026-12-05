@@ -333,8 +333,13 @@ func _on_ability_pressed(slot: int) -> void:
 	request_ability(slot)
 
 
+## The roll key of a character without a roll (Clouseau) gives the boost, so over the network
+## Clouseau uses Space like the Panther.
 func _on_roll_pressed() -> void:
-	request_roll()
+	if not roll_enabled and boost_enabled:
+		request_boost()
+	else:
+		request_roll()
 
 
 func _on_boost_pressed() -> void:
