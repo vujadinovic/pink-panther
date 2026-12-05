@@ -17,7 +17,7 @@ const FLICKER_BACK: Array[Vector2] = [
 ]
 
 ## Seconds the lights stay off.
-@export var duration: float = 7.0
+@export var duration: float = 4.0
 ## The Panther's sight while the lights are off (tiles; normal is 8).
 @export var panther_vision_tiles: float = 2.0
 ## Clouseau's sight while the lights are off (tiles; normal is 8, so this is more).
@@ -33,7 +33,7 @@ var _time: float = -1.0
 func _init() -> void:
 	ability_id = &"blackout"
 	display_name = "Blackout"
-	description = "Turn all the lights off for 7 s. The Panther sees only 2 tiles around him, Clouseau 12 (more than normal)."
+	description = "Turn all the lights off for 4 s. The Panther sees only 2 tiles around him, Clouseau 12 (more than normal)."
 	cooldown = 22.5
 	hud_color = Color("3b3f6b")
 

@@ -101,7 +101,7 @@ computer.
     loop lands, the rope is cut and the pull ends. So that he can press them after the hit, the effect `lasso` only
     slows him; the silence is a second effect, `lasso_silence`, that starts 0.5 s after the hit
     (`LassoProjectile.CUT_GRACE`).
-  - **P Blackout** (22.5 s): all the lights go out for 7 s. Effect `blackout` on both players with the param
+  - **P Blackout** (22.5 s): all the lights go out for 4 s. Effect `blackout` on both players with the param
     `vision_tiles`: the **Panther sees 2 tiles, Clouseau 12, more than normal** (normal 8). The Panther's fog is
     almost black meanwhile (`FogOfWar.dark_fog_color`); Clouseau's fog stays normal. Every peer shows the lights flickering out ("LIGHTS OUT!") and flickering back.
     Ability ranges (Paint Spill) use the base sight and do not shrink.

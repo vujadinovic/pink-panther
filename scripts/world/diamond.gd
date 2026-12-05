@@ -20,6 +20,15 @@ var _clock: float = 0.0
 @onready var _pickup_area: Area2D = $PickupArea
 
 
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	# Gem-shaped arrow toward the diamond for both players until it is taken.
+	var arrow := DiamondArrow.new()
+	arrow.name = "DiamondArrow"
+	add_child(arrow)
+
+
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint() or not MatchState.is_playing() or MatchState.diamond_holder != &"":
 		return
