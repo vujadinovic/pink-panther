@@ -11,6 +11,8 @@ const PINK_SOFT := Color("f7a8c9")
 const WHITE := Color("ffffff")
 const GREY_LINE := Color("d6c3cd")
 const GREY_TEXT := Color("8f7a86")
+## The Inspector's trench coat: his color on the end screen.
+const TRENCH := Color("b5793a")
 const DIAMOND_LIGHT := Color("e8f9ff")
 const DIAMOND_MID := Color("9fe3ff")
 const DIAMOND_DARK := Color("4fb8e8")
@@ -70,4 +72,38 @@ static func box(bg: Color, border: Color, border_width: float, shadow: Color = C
 	b.content_margin_right = 18.0
 	b.content_margin_top = 6.0
 	b.content_margin_bottom = 6.0
+	return b
+
+
+## The design's button: white with a dark border and a hard shadow, pink while hovered or focused
+## (keyboard focus looks like hover: the mockup's pink LOCAL GAME is the focused button), and it
+## sinks onto its shadow when pressed.
+static func button(text: String, min_size: Vector2, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = min_size
+	b.add_theme_font_override("font", font(&"bold", 2))
+	b.add_theme_font_size_override("font_size", font_size)
+	var cold: D1Box = box(WHITE, INK, 4.0, INK)
+	var hot: D1Box = box(PINK, INK, 4.0, INK)
+	var sunk: D1Box = box(PINK.darkened(0.1), INK, 4.0, Color(0, 0, 0, 0), SHADOW)
+	b.add_theme_stylebox_override("normal", cold)
+	b.add_theme_stylebox_override("hover", hot)
+	b.add_theme_stylebox_override("pressed", sunk)
+	b.add_theme_stylebox_override("hover_pressed", sunk)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("disabled", box(Color("f6eef2"), GREY_LINE, 4.0))
+	b.add_theme_color_override("font_color", INK)
+	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, WHITE)
+	b.add_theme_color_override("font_disabled_color", GREY_TEXT)
+	b.focus_entered.connect(func() -> void:
+		b.add_theme_stylebox_override("normal", hot)
+		b.add_theme_color_override("font_color", WHITE)
+		b.add_theme_color_override("font_focus_color", WHITE))
+	b.focus_exited.connect(func() -> void:
+		b.add_theme_stylebox_override("normal", cold)
+		b.add_theme_color_override("font_color", INK)
+		b.add_theme_color_override("font_focus_color", INK))
 	return b

@@ -366,36 +366,8 @@ func _line_edit(text: String, width: float) -> LineEdit:
 
 
 ## main = a big button (Local Game, Host, Join); otherwise a smaller one (Cancel, Connect).
-## White with a dark border and a hard shadow; pink while hovered or focused; it sinks when pressed.
 func _button(text: String, action: Callable, main: bool) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_ALL
-	button.custom_minimum_size = BUTTON_SIZE if main else SMALL_BUTTON_SIZE
-	button.add_theme_font_override("font", D1Style.font(&"bold", 2))
-	button.add_theme_font_size_override("font_size", 30 if main else 24)
-	var cold: D1Box = D1Style.box(D1Style.WHITE, D1Style.INK, 4.0, D1Style.INK)
-	var hot: D1Box = D1Style.box(D1Style.PINK, D1Style.INK, 4.0, D1Style.INK)
-	var sunk: D1Box = D1Style.box(D1Style.PINK.darkened(0.1), D1Style.INK, 4.0, Color(0, 0, 0, 0), D1Style.SHADOW)
-	button.add_theme_stylebox_override("normal", cold)
-	button.add_theme_stylebox_override("hover", hot)
-	button.add_theme_stylebox_override("pressed", sunk)
-	button.add_theme_stylebox_override("hover_pressed", sunk)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("disabled", D1Style.box(Color("f6eef2"), D1Style.GREY_LINE, 4.0))
-	button.add_theme_color_override("font_color", D1Style.INK)
-	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, D1Style.WHITE)
-	button.add_theme_color_override("font_disabled_color", D1Style.GREY_TEXT)
-	# Keyboard focus looks like hover (the mockup's pink LOCAL GAME is the focused button).
-	button.focus_entered.connect(func() -> void:
-		button.add_theme_stylebox_override("normal", hot)
-		button.add_theme_color_override("font_color", D1Style.WHITE)
-		button.add_theme_color_override("font_focus_color", D1Style.WHITE))
-	button.focus_exited.connect(func() -> void:
-		button.add_theme_stylebox_override("normal", cold)
-		button.add_theme_color_override("font_color", D1Style.INK)
-		button.add_theme_color_override("font_focus_color", D1Style.INK))
+	var button: Button = D1Style.button(text, BUTTON_SIZE if main else SMALL_BUTTON_SIZE, 30 if main else 24)
 	button.pressed.connect(action)
 	return button
 
