@@ -2,7 +2,7 @@ class_name D1EndBanner
 extends Control
 ## End-of-match screen in menu design 1's style (docs/dizajn1.png): the light museum wall with its
 ## laser beams washes over the game, and a white exhibit card shows the winner in a dashed frame,
-## a pixel title in his color (pink for the Cat Burglar, trench brown for the Inspector), the
+## a pixel title in his color (pink for the Pink Panther, trench brown for the Inspector), the
 ## reason and "press R". Pixel confetti falls in the winner's colors.
 ## Works like EndBanner (scripts/ui/end_banner.gd), which it replaces in the match HUD: shows itself
 ## when MatchState.phase becomes ENDED and reads winner / end_reason every frame, so it is right on a
@@ -18,7 +18,7 @@ const TEXT_W: float = 756.0
 ## How much of the game still shows through the museum wall (0 = none).
 const SEE_THROUGH: float = 0.08
 const TITLES: Dictionary = {
-	Roles.PANTHER: "CAT BURGLAR WINS!",
+	Roles.PANTHER: "PINK PANTHER WINS!",
 	Roles.CLOUSEAU: "THE INSPECTOR WINS!",
 }
 const TAGS: Dictionary = {
@@ -80,7 +80,7 @@ func _ready() -> void:
 	_frame.draw.connect(_draw_frame)
 	_panel.add_child(_frame)
 
-	_tag_label = D1Style.label("", &"caps", 22, D1Style.PINK, 1)
+	_tag_label = D1Style.label("", &"title", 24, D1Style.PINK, 2)
 	_tag_label.position = Vector2(TEXT_X, 48.0)
 	_panel.add_child(_tag_label)
 	_you_label = D1Style.label("", &"title", 26, D1Style.WHITE, 1)
@@ -93,18 +93,21 @@ func _ready() -> void:
 	_title_label.size = Vector2(TEXT_W, 0.0)
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_label.add_theme_constant_override("line_spacing", -14)
-	_title_label.add_theme_color_override("font_shadow_color", D1Style.INK)
-	_title_label.add_theme_constant_override("shadow_offset_x", 5)
-	_title_label.add_theme_constant_override("shadow_offset_y", 5)
+	# A dark outline keeps the pink / brown letters sharp on the white card.
+	_title_label.add_theme_color_override("font_outline_color", D1Style.INK)
+	_title_label.add_theme_constant_override("outline_size", 8)
+	_title_label.add_theme_color_override("font_shadow_color", Color(D1Style.INK, 0.35))
+	_title_label.add_theme_constant_override("shadow_offset_x", 6)
+	_title_label.add_theme_constant_override("shadow_offset_y", 6)
 	_panel.add_child(_title_label)
-	_subtitle_label = D1Style.label("", &"body", 30, D1Style.INK)
+	_subtitle_label = D1Style.label("", &"bold", 34, D1Style.INK)
 	_subtitle_label.size = Vector2(TEXT_W, 0.0)
 	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel.add_child(_subtitle_label)
 	# The reason sits under the title, which takes one or two lines.
 	_title_label.resized.connect(func() -> void:
 		_subtitle_label.position = Vector2(TEXT_X, _title_label.position.y + _title_label.size.y + 14.0))
-	_hint_label = D1Style.label("", &"caps", 22, D1Style.MAROON, 1)
+	_hint_label = D1Style.label("", &"title", 24, D1Style.INK, 2)
 	_hint_label.position = Vector2(TEXT_X, BANNER_SIZE.y - 40.0 - 26.0)
 	_panel.add_child(_hint_label)
 
@@ -168,7 +171,8 @@ func _show(winner: StringName, reason: StringName) -> void:
 	_frame.queue_redraw()
 
 	_tag_label.text = str(TAGS.get(reason, "CASE FILE"))
-	_tag_label.add_theme_color_override("font_color", _accent)
+	# Darker than the accent: small text needs more contrast on white.
+	_tag_label.add_theme_color_override("font_color", _accent.darkened(0.3))
 	_title_label.text = str(TITLES.get(winner, "GAME OVER"))
 	_title_label.add_theme_color_override("font_color", _accent)
 	_subtitle_label.text = str(SUBTITLES.get(reason, ""))
