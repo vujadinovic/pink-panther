@@ -242,8 +242,16 @@ func _on_peer_disconnected(id: int) -> void:
 	_state = State.HOSTING
 	last_message = "The other player left."
 	_set_status(last_message + " Waiting for a new player...")
+	# The old match's characters must not be replicated to the next client that joins: the replication
+	# sends every spawned node to a new peer as soon as it connects, while that client is still in its menu
+	# ("Node not found: Match/CharacterSpawner", "ID 2 not found in cache"). A hidden synchronizer hides
+	# its node's spawn and its data (the client does the same in _rpc_stop_sync).
+	_hide_characters_from_peers()
 	if MatchState.get_match() != null and MatchState.phase != MatchTypes.Phase.ENDED:
 		MatchState.request_end(StringName(_roles[1]), MatchTypes.REASON_DISCONNECT)
+	elif MatchSeries.active and not MatchSeries.is_finished():
+		# Left on the end screen between rounds: the series is over all the same (no next round comes).
+		MatchSeries.aborted = true
 	disconnected.emit(END_PEER_LEFT)
 	session_ended.emit(END_PEER_LEFT)
 
@@ -266,6 +274,11 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	var was_in_match: bool = MatchState.get_match() != null
 	leave(false)
+	if was_in_match:
+		# The match is gone with the host. leave() made this computer the authority again, so a match
+		# left in COUNTDOWN / PLAYING would go on ticking in the menu and end by itself ("time up")
+		# minutes later (a phantom match_ended for ABTelemetry). Back to IDLE.
+		MatchState.reset()
 	last_message = "The host left."
 	_set_status(last_message)
 	disconnected.emit(END_HOST_LEFT)
@@ -314,6 +327,12 @@ func _load_match() -> void:
 			await get_tree().process_frame
 			wait -= get_process_delta_time()
 		await get_tree().create_timer(STOP_SYNC_GRACE).timeout
+		if _client_id == 0:
+			# The client left while we waited (_on_peer_disconnected ran). Loading now would open a match
+			# with nobody to spawn and no NetOverlay (no MAIN MENU button): a dead end. Stay on the end
+			# screen instead, which shows MAIN MENU and waits for a new player.
+			_loading = false
+			return
 	if MatchSeries.active and _client_id != 0:
 		# Series: this round's roles (they swap every round) and map.
 		_roles[1] = MatchSeries.role_of_player(0)
@@ -345,6 +364,20 @@ func _rpc_stop_sync() -> void:
 		if synchronizer != null and synchronizer.is_multiplayer_authority():
 			synchronizer.public_visibility = false
 	_rpc_sync_stopped.rpc_id(1)
+
+
+## Host, when the client left: stop replicating the old match's characters (spawn and data) to anyone.
+## The next client gets fresh characters with the next match.
+func _hide_characters_from_peers() -> void:
+	for node: Node in get_tree().get_nodes_in_group("characters"):
+		var synchronizer := node.get_node_or_null(NetSync.SYNC_NAME) as MultiplayerSynchronizer
+		if synchronizer == null:
+			continue
+		if not synchronizer.is_multiplayer_authority():
+			# The client that left owned this one. Spawn visibility only counts synchronizers this computer
+			# owns, so take it over (the character itself keeps its owner: nobody drives it any more).
+			synchronizer.set_multiplayer_authority(multiplayer.get_unique_id(), false)
+		synchronizer.public_visibility = false
 
 
 ## Host: the client stopped sending.
