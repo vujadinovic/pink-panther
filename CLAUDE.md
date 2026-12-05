@@ -103,12 +103,14 @@ computer.
     because the Scissors effect `ScissorsAbility.CUT_EFFECT` runs 0.5 s; the "after" half is the closing time
     (`NetProjectile.CLOSE_TIME`). Net and Scissors are tested together in `tests/abil_c/` (run it with `--fixed-fps 60`).
   - **O Lasso** (10 s): a rope loop thrown 8 tiles. A hit pulls the Panther toward Clouseau for 1.2 s (works like
-    a charm): effect `lasso` (`speed_mult` 0.35; `lasso_silence` adds `silenced` 0.5 s later), he walks toward Clouseau ignoring his keys
-    (`Character.set_move_override`, about 2.5 tiles) and cannot roll or use abilities. Clouseau stands still and
-    hauls (`lasso_pose` = rooted). The pull stops 1.5 tiles from Clouseau, so the lasso alone never catches. A miss
-    is hauled back. **The Scissors (I) cut the lasso like the net**: pressed up to 0.5 s before or 0.5 s after the
-    loop lands, the rope is cut and the pull ends. So that he can press them after the hit, the effect `lasso` only
-    slows him; the silence is a second effect, `lasso_silence`, that starts 0.5 s after the hit
+    a charm): effect `lasso` (`speed_mult` 0.7; `lasso_silence` adds `silenced` 0.4 s later), he walks toward Clouseau ignoring his keys
+    (`Character.set_move_override`, about 3.5 tiles closer) **along a smooth random wave, not a straight line** (the walk
+    swings up to 65-85 degrees to the sides of the rope, 0.3-0.6 swings/s, new for every hit, picked on his own peer;
+    he ends up about 0.8 tile to a random side, up to 1.4), so nobody knows where exactly he lands; he cannot roll or use abilities. Clouseau stands still and
+    hauls (`lasso_pose` = rooted). The pull stops 1.1 tiles from Clouseau (his catch reach is 0.8 tile), so the lasso alone never catches. A miss
+    is hauled back. **The Scissors (I) cut the lasso**, with a tighter window than the net: pressed up to 0.2 s before
+    (`LassoProjectile.CUT_BEFORE`) or 0.4 s after the loop lands, the rope is cut and the pull ends. So that he can press them after the hit, the effect `lasso` only
+    slows him; the silence is a second effect, `lasso_silence`, that starts 0.4 s after the hit
     (`LassoProjectile.CUT_GRACE`).
   - **P Blackout** (22.5 s): all the lights go out for 4 s. Effect `blackout` on both players with the param
     `vision_tiles`: the **Panther sees 2 tiles, Clouseau 12, more than normal** (normal 8). The Panther's fog is
@@ -328,7 +330,7 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Doors open for anyone within 1 tile and close 1 s after the last one leaves; closed doors block sight.
 - Sight is a 360 degree circle (8 tiles), not a cone. Fog leaves the map faintly readable.
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
-- Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
+- Panther 342 px/s, Clouseau 324 px/s (both 10% slower since 2026-12-05; were 380 / 360), carrying 0.85x. Match 240 s, countdown 3 s.
 - The roll is a base action, not an ability, **the same for both characters** (decided 2026-12-05, tuned the same day): 1080 -> 400 px/s
   over 0.4 s (4.6 tiles), then 0.15 s at 0.95x speed, 1 s cooldown. Carrying the diamond and `speed_mult` effects do not slow a
   roll. Clouseau also keeps his boost (+15%, 2 s, 3 s cooldown) on Enter.

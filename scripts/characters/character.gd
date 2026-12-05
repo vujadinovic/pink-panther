@@ -14,7 +14,7 @@ const FACING_MIN_SPEED: float = 24.0
 ## Role of this character: &"panther" or &"clouseau" (see Roles).
 @export var role: StringName = &""
 @export_group("Movement")
-## Top speed (px/s). Panther 380 = 5.9 tiles/s; Clouseau 360.
+## Top speed (px/s). Panther 342 = 5.3 tiles/s; Clouseau 324 (both 10% slower since 2026-12-05).
 @export var max_speed: float = 380.0
 ## Acceleration toward the input direction (px/s²).
 @export var acceleration: float = 5600.0

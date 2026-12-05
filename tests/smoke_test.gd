@@ -355,21 +355,21 @@ func _test_boost() -> void:
 	_check(not panther.request_boost(), "the Panther boosted (only Clouseau has the boost)")
 	input.move = Vector2.RIGHT
 	await _frames(30)
-	_check(absf(clouseau.move_speed - 360.0) < 2.0, "Clouseau's normal speed is %.0f" % clouseau.move_speed)
+	_check(absf(clouseau.move_speed - clouseau.max_speed) < 2.0, "Clouseau's normal speed is %.0f" % clouseau.move_speed)
 	input.press_boost()
 	_check(clouseau.is_boosting() and clouseau.get_boost_cooldown_left() > 2.9, "the boost did not start")
 	await _frames(30)
-	_check(absf(clouseau.move_speed - 360.0 * 1.15) < 3.0, "boosted speed is %.0f (want 414)" % clouseau.move_speed)
+	_check(absf(clouseau.move_speed - clouseau.max_speed * 1.15) < 3.0, "boosted speed is %.0f (want max_speed x 1.15)" % clouseau.move_speed)
 	_check(not clouseau.request_boost(), "boosted during the boost / cooldown")
 	await _frames(100)
-	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - 360.0) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
+	_check(not clouseau.is_boosting() and absf(clouseau.move_speed - clouseau.max_speed) < 2.0, "the boost did not end after 2 s (speed %.0f)" % clouseau.move_speed)
 	_check(not clouseau.request_boost(), "the boost ignores its cooldown")
 	# A slow from an ability multiplies with the boost.
 	await _frames(200)
 	MatchState.request_effect(Roles.CLOUSEAU, &"slow", 3.0, {"speed_mult": 0.5})
 	_check(clouseau.request_boost(), "the boost did not come back after the cooldown")
 	await _frames(30)
-	_check(absf(clouseau.move_speed - 360.0 * 0.5 * 1.15) < 3.0, "slow x boost speed is %.0f (want 207)" % clouseau.move_speed)
+	_check(absf(clouseau.move_speed - clouseau.max_speed * 0.5 * 1.15) < 3.0, "slow x boost speed is %.0f (want max_speed x 0.575)" % clouseau.move_speed)
 	# Rooted: no boost.
 	input.move = Vector2.ZERO
 	await _frames(400)

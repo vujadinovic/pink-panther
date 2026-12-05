@@ -4,10 +4,13 @@ extends ClouseauThrow
 ## tightens and Clouseau hauls him in (like a charm): for `hold_time` the Panther walks toward Clouseau at
 ## `pull_mult` of his speed, ignoring his keys, and cannot use abilities; Clouseau stands still and pulls.
 ## The pull stops `stop_px` from Clouseau, so it does not walk him into a catch. A miss is hauled back.
+## The pull is not a straight line: the walk direction swings smoothly to the sides of the rope along a random
+## wave (two sines with a random size, speed and phase, new for every hit), so nobody knows where exactly the
+## Panther ends up. The wave never turns him more than 90 degrees away, so he always comes closer.
 ##
-## The cut (Panther's Scissors, slot I), the same as the net: T = the moment the loop lands on him. The rope is
-## cut if the scissors were pressed up to 0.5 s before T (their effect is still running at T) or up to
-## `CUT_GRACE` = 0.5 s after T. So that he can press them after T, the pull silences him (effect
+## The cut (Panther's Scissors, slot I): T = the moment the loop lands on him. The rope is cut if the scissors
+## were pressed up to `CUT_BEFORE` = 0.2 s before T or up to `CUT_GRACE` = 0.4 s after T (the net has its own,
+## wider window). So that he can press them after T, the pull silences him (effect
 ## `SILENCE_EFFECT_ID`) only once that time is over.
 
 enum Stage { WINDUP, FLIGHT, HOLD, RETURN, CUT }
@@ -31,12 +34,22 @@ const SELF_EFFECT_ID: StringName = &"lasso_pose"
 ## The pulled Panther cannot use abilities: this effect starts `CUT_GRACE` after the loop lands.
 const SILENCE_EFFECT_ID: StringName = &"lasso_silence"
 ## A Scissors press up to this long after the loop landed still cuts the rope (s).
-const CUT_GRACE: float = 0.5
+const CUT_GRACE: float = 0.4
+## A Scissors press up to this long before the loop lands cuts the rope (s).
+const CUT_BEFORE: float = 0.2
 ## The cut loop falls apart this long (s).
 const CUT_TIME: float = 0.6
 const ROPE_RETRACT_SPEED: float = 1500.0
 ## An effect is ended early by requesting it again for this long (s).
 const END_NOW: float = 0.001
+## The wave grows from straight to full size over this long after the hit (s), so the pull starts smoothly.
+const WAVE_RAMP: float = 0.2
+## Share of the slow main swing and the faster ripple on top of it in the wave.
+const WAVE_MAIN_SHARE: float = 0.75
+const WAVE_RIPPLE_HZ_MIN: float = 1.2
+const WAVE_RIPPLE_HZ_MAX: float = 1.9
+## The wave never turns the walk more than this far from the rope (degrees): he always comes closer.
+const WAVE_MAX_DEG: float = 85.0
 
 var range_px: float = 512.0
 var speed: float = 1100.0
@@ -45,6 +58,12 @@ var hold_time: float = 1.2
 var pull_mult: float = 0.35
 ## The pull stops this close to Clouseau (px).
 var stop_px: float = 96.0
+## Size of the sideways wave: the largest angle between the walk and the rope (degrees), random in this range.
+var wave_deg_min: float = 65.0
+var wave_deg_max: float = 85.0
+## Speed of the main swing (full swings per second), random in this range.
+var wave_hz_min: float = 0.3
+var wave_hz_max: float = 0.6
 
 var _origin: Vector2 = Vector2.ZERO
 var _radius: float = RADIUS_START
@@ -54,6 +73,12 @@ var _silence_sent: bool = false
 ## Cut state: where the rope was cut and where its loose end is.
 var _cut_center: Vector2 = Vector2.ZERO
 var _rope_end: Vector2 = Vector2.ZERO
+## This hit's wave (picked when the loop lands): angle size (radians), two frequencies (Hz) and phases.
+var _wave_angle: float = 0.0
+var _wave_hz: Vector2 = Vector2.ZERO
+var _wave_phase: Vector2 = Vector2.ZERO
+## Physics frame of the Panther's last Scissors press while the loop was on its way (-1 = none).
+var _scissors_frame: int = -1
 
 
 func _init() -> void:
@@ -68,6 +93,10 @@ func _begin(data: Dictionary) -> void:
 	hold_time = float(data.get("hold_time", hold_time))
 	pull_mult = float(data.get("pull_mult", pull_mult))
 	stop_px = float(data.get("stop", stop_px))
+	wave_deg_min = float(data.get("wave_deg_min", wave_deg_min))
+	wave_deg_max = float(data.get("wave_deg_max", wave_deg_max))
+	wave_hz_min = float(data.get("wave_hz_min", wave_hz_min))
+	wave_hz_max = float(data.get("wave_hz_max", wave_hz_max))
 	_origin = global_position
 	head = _origin + dir * START_OFFSET
 	rig.begin(self, dir)
@@ -147,12 +176,34 @@ func _hold(_delta: float) -> void:
 		clouseau.set_facing_lock(-to_clouseau, 0.1)
 	if to_clouseau != Vector2.ZERO:
 		rig.aim = (-to_clouseau).normalized()
-	# The Panther's own peer walks him toward Clouseau (movement is owner-authoritative).
+	# The Panther's own peer walks him toward Clouseau along the wave (movement is owner-authoritative, so
+	# only his peer needs the random wave; the others see the synced position).
 	if panther.is_locally_controlled():
-		panther.set_move_override(to_clouseau.normalized() if to_clouseau.length() > stop_px else Vector2.ZERO)
+		var pull: Vector2 = Vector2.ZERO
+		if to_clouseau.length() > stop_px:
+			pull = to_clouseau.normalized().rotated(_wave_offset(stage_time))
+		panther.set_move_override(pull)
 	# Safety net: the effect is gone (for example the match ended) without the end signal reaching us.
 	if stage_time > hold_time + 0.6:
 		_release()
+
+
+## Pick a new random wave for this hit.
+func _roll_wave() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var deg: float = minf(rng.randf_range(wave_deg_min, wave_deg_max), WAVE_MAX_DEG)
+	_wave_angle = deg_to_rad(deg) * (1.0 if rng.randf() < 0.5 else -1.0)
+	_wave_hz = Vector2(rng.randf_range(wave_hz_min, wave_hz_max), rng.randf_range(WAVE_RIPPLE_HZ_MIN, WAVE_RIPPLE_HZ_MAX))
+	_wave_phase = Vector2(rng.randf_range(0.0, TAU), rng.randf_range(0.0, TAU))
+
+
+## Angle between the walk and the rope `time` s after the hit (radians): a smooth random wave.
+func _wave_offset(time: float) -> float:
+	var ramp: float = smoothstep(0.0, WAVE_RAMP, time)
+	var main: float = sin(TAU * _wave_hz.x * time + _wave_phase.x)
+	var ripple: float = sin(TAU * _wave_hz.y * time + _wave_phase.y)
+	return _wave_angle * ramp * (WAVE_MAIN_SHARE * main + (1.0 - WAVE_MAIN_SHARE) * ripple)
 
 
 func _release() -> void:
@@ -177,15 +228,20 @@ func _on_effect_started(role: StringName, effect_id: StringName, duration: float
 	if role != Roles.PANTHER:
 		return
 	if effect_id == ScissorsAbility.CUT_EFFECT and stage == Stage.HOLD and stage_time <= CUT_GRACE:
-		# Scissors pressed up to 0.5 s after the loop landed.
+		# Scissors pressed up to 0.4 s after the loop landed.
 		_cut()
+		return
+	if effect_id == ScissorsAbility.CUT_EFFECT and stage <= Stage.FLIGHT:
+		_scissors_frame = Engine.get_physics_frames()
 		return
 	if effect_id != EFFECT_ID or stage > Stage.FLIGHT:
 		return
-	if MatchState.has_effect(Roles.PANTHER, ScissorsAbility.CUT_EFFECT):
-		# Scissors pressed up to 0.5 s before the loop landed are still out (their effect runs 0.5 s).
+	if _scissors_frame >= 0 and MatchState.has_effect(Roles.PANTHER, ScissorsAbility.CUT_EFFECT) \
+			and float(Engine.get_physics_frames() - _scissors_frame) / float(Engine.physics_ticks_per_second) <= CUT_BEFORE:
+		# Scissors pressed up to 0.2 s before the loop landed (pressed earlier, they snip at nothing).
 		_cut()
 		return
+	_roll_wave()
 	_enter(Stage.HOLD)
 	if panther != null:
 		panther.get_visual().call("flash", 0.2)

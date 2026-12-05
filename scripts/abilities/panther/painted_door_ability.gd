@@ -12,13 +12,13 @@ const DOOR_SCENE: String = "res://scenes/abilities/panther/painted_door.tscn"
 ## Physics layer 1 (`world`): walls and closed doors.
 const WORLD_MASK: int = 1
 ## Speed of the short step out of the exit door (px/s), and its time (s).
-const STEP_OUT_SPEED: float = 360.0
-const STEP_OUT_TIME: float = 0.3
+const STEP_OUT_SPEED: float = 480.0
+const STEP_OUT_TIME: float = 0.225
 ## Where the Panther's feet go in the floor cell under the exit wall (px below the cell's top).
 const EXIT_FEET_Y: float = 40.0
 
 ## Seconds he stands at the wall painting the door. Rooting him in that time cancels it.
-@export var paint_time: float = 0.4
+@export var paint_time: float = 0.3
 ## How close the wall must be (tiles, from the edge of his body).
 @export var wall_reach_tiles: float = 0.75
 ## How much farther from the goal than Clouseau the exit must be (tiles).
@@ -49,7 +49,7 @@ var _last_exit := Vector2.ZERO
 func _init() -> void:
 	ability_id = &"painted_door"
 	display_name = "Painted Door"
-	description = "Paint a door on the wall in front of you (0.4 s), then step out of a random wall behind Clouseau."
+	description = "Paint a door on the wall in front of you (0.3 s), then step out of a random wall behind Clouseau."
 	cooldown = 25.0
 	hud_color = Color("ff4fa8")
 

@@ -12,7 +12,7 @@ extends Character
 
 func _init() -> void:
 	role = &"clouseau"
-	max_speed = 360.0
+	max_speed = 324.0  # 360 - 10% (2026-12-05)
 	# Same roll as the Panther (Character defaults, no slides) plus the speed boost (Character.request_boost).
 	boost_enabled = true
 
