@@ -49,18 +49,18 @@ static func dir_index(direction: Vector2) -> int:
 ## Hide (or bring back) everything a real character draws: his sprite, his shadow and the diamond over his head.
 ## The animations hide the real one and show a CutsceneActor instead.
 ## (`real` is untyped: the round may free the character before the animation ends.)
-static func set_real_hidden(real: Variant, hidden: bool) -> void:
+static func set_real_hidden(real: Variant, do_hide: bool) -> void:
 	if not is_instance_valid(real):
 		return
 	var character: Character = real as Character
 	if character.get_visual() != null:
-		character.get_visual().visible = not hidden
+		character.get_visual().visible = not do_hide
 	var shadow: Node2D = character.get_node_or_null("Shadow") as Node2D
 	if shadow != null:
-		shadow.visible = not hidden
+		shadow.visible = not do_hide
 	var carry: Node2D = character.get_node_or_null("CarryIcon") as Node2D
 	if carry != null:
-		carry.visible = not hidden and MatchState.diamond_holder == Roles.PANTHER
+		carry.visible = not do_hide and MatchState.diamond_holder == Roles.PANTHER
 
 
 static func make(actor_role: StringName) -> CutsceneActor:
