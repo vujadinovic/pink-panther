@@ -297,7 +297,7 @@ func _load_match() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if _client_id != 0:
-		_rpc_load_match.rpc_id(_client_id)
+		_rpc_load_match.rpc_id(_client_id, MapCatalog.selected_id)
 
 
 ## Client: stop sending my character's state (the host is about to reload the match).
@@ -317,9 +317,13 @@ func _rpc_sync_stopped() -> void:
 		_sync_stopped = true
 
 
-## Client: the host says "open the match".
+## Client: the host says "open the match" on this map (MapCatalog id).
 @rpc("authority", "call_remote", "reliable")
-func _rpc_load_match() -> void:
+func _rpc_load_match(map_id: String) -> void:
+	if not MapCatalog.has_map(map_id):
+		push_warning("Net: the host plays map '%s', which this computer does not have. Pull the same branch." % map_id)
+		_set_status("The host's map '%s' is missing here: pull the same branch on both computers." % map_id)
+	MapCatalog.selected_id = map_id
 	get_tree().change_scene_to_file(MATCH_SCENE)
 
 

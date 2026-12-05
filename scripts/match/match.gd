@@ -32,6 +32,12 @@ signal character_spawned(character: Character)
 var characters: Dictionary = {}
 
 
+func _notification(what: int) -> void:
+	# Right after instancing, before anything enters the tree: use the map picked in the menu.
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		MapCatalog.apply_selected(self)
+
+
 func _ready() -> void:
 	add_to_group("match")
 	MatchState.setup(build_settings())
