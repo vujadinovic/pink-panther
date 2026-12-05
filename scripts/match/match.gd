@@ -47,6 +47,7 @@ func _ready() -> void:
 	MatchState.match_ended.connect(_on_match_ended)
 	_add_diamond_guard()
 	MusicPlayer.ensure(get_tree())  # the quiet theme song (scripts/audio/music_player.gd)
+	SfxPlayer.ensure(get_tree())  # ability and action sounds (scripts/audio/sfx_player.gd)
 	if MatchSeries.active:
 		# A series of rounds (roles swap, a new map every round): scripts/match/match_series.gd.
 		add_child(SeriesDirector.new())
