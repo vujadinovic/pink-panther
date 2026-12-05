@@ -43,7 +43,7 @@ func _test(match_node: Match) -> void:
 	_check(ability != null, "slot 2 (key O) is not Paint Spill")
 	if ability == null:
 		return
-	_check(is_equal_approx(ability.cooldown, 15.0), "cooldown is %.1f, not 15" % ability.cooldown)
+	_check(is_equal_approx(ability.cooldown, 7.5), "cooldown is %.1f, not 7.5" % ability.cooldown)
 
 	# Range: half the sight radius, and walls cut the triangle short.
 	_check(is_equal_approx(_reach(ability, _cell(8, 8), Vector2.RIGHT), panther.get_vision_radius() * 0.5),
@@ -82,6 +82,12 @@ func _test(match_node: Match) -> void:
 	await _frames(30)
 	_check(clouseau.position.distance_to(lying) < 1.0, "the slipped Clouseau moved or rolled")
 	_check(absf(clouseau.get_visual().rotation) > 1.0, "Clouseau's sprite does not lie on the floor")
+	# While he lies in the paint the Panther can run into him and is not caught.
+	_check(not MatchState.is_catchable(Roles.PANTHER), "the Panther can be caught while Clouseau lies in the paint")
+	panther.position = clouseau.position
+	await _frames(5)
+	_check(MatchState.is_playing(), "the Panther was caught by a stunned Clouseau")
+	panther.position = _cell(8, 8)
 
 	# 1.5 s stun. He is still in the paint, but he must step out before he slips again.
 	clouseau_input.move = Vector2.ZERO
@@ -103,6 +109,11 @@ func _test(match_node: Match) -> void:
 	# The puddle dries after its lifetime (8 s).
 	await _frames(int(ability.puddle_lifetime * 60.0))
 	_check(match_node.get_map().get_ability_objects_root().get_child_count() == 0, "the puddle did not dry")
+	# Clouseau is up again: now a touch catches the Panther.
+	_check(MatchState.is_catchable(Roles.PANTHER), "the Panther stayed uncatchable after the stun")
+	panther.position = clouseau.position
+	await _frames(3)
+	_check(MatchState.winner == Roles.CLOUSEAU, "the Panther was not caught after the stun")
 
 
 ## Longest reach (px) of a spill from `origin` toward `dir`.

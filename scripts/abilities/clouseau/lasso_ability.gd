@@ -18,7 +18,7 @@ func _init() -> void:
 	ability_id = &"lasso"
 	display_name = "Lasso"
 	description = "Throw a lasso 8 tiles ahead. It holds the Panther for 2 s: 10% slower, not farther than 10 tiles from Clouseau. Then it pulls him 1 tile closer."
-	cooldown = 20.0
+	cooldown = 10.0
 	hud_color = Color("d9b878")
 
 

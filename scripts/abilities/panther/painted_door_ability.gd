@@ -6,6 +6,7 @@ extends Ability
 ## diamond, or the active exit while the Panther carries the diamond. So the ultimate never
 ## puts him closer to the goal than Clouseau, and never right next to Clouseau.
 ## Both doors are world objects (painted_door.tscn), so the other peer sees them too.
+## After the jump Clouseau sees an arrow toward the Panther for `reveal_arrow_time` (CameraTrackArrow).
 
 const DOOR_SCENE: String = "res://scenes/abilities/panther/painted_door.tscn"
 ## Physics layer 1 (`world`): walls and closed doors.
@@ -28,6 +29,8 @@ const EXIT_FEET_Y: float = 40.0
 @export var exit_hatch_margin_tiles: float = 1.0
 ## Seconds both doors stay after the jump.
 @export var door_linger: float = 1.5
+## Seconds Clouseau sees an arrow pointing toward the Panther after the jump (0 = none).
+@export var reveal_arrow_time: float = 2.0
 
 ## Floor positions (feet) under wall faces where he may come out. Built once per map.
 var _exit_spots: Array[Vector2] = []
@@ -47,8 +50,18 @@ func _init() -> void:
 	ability_id = &"painted_door"
 	display_name = "Painted Door"
 	description = "Paint a door on the wall in front of you (0.4 s), then step out of a random wall behind Clouseau."
-	cooldown = 50.0
+	cooldown = 25.0
 	hud_color = Color("ff4fa8")
+
+
+func _ready() -> void:
+	# The arrow is drawn on Clouseau's peer, so every peer adds it (maps without cameras have none).
+	_ensure_arrow.call_deferred()
+
+
+func _ensure_arrow() -> void:
+	if is_inside_tree():
+		CameraTrackArrow.ensure_in(get_tree().get_first_node_in_group(&"match"))
 
 
 func _physics_process(delta: float) -> void:
@@ -128,6 +141,10 @@ func _finish_paint() -> void:
 	character.velocity = Vector2.ZERO
 	character.facing = Vector2.DOWN
 	character.start_forced_move(Vector2.DOWN * STEP_OUT_SPEED, Vector2.ZERO, STEP_OUT_TIME)
+	# Clouseau sees which way he went. Never shorten a longer arrow a camera already gave.
+	if reveal_arrow_time > 0.0 \
+			and MatchState.get_effect_time_left(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT) < reveal_arrow_time:
+		MatchState.request_effect(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT, reveal_arrow_time)
 	spawn_world_object(DOOR_SCENE, _cell_bottom(_exit_walls[index]), {
 		"kind": &"exit",
 		"style": PaintedDoor.STYLE_FRONT,

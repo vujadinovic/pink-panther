@@ -37,7 +37,7 @@ func _init() -> void:
 	ability_id = &"paint_spill"
 	display_name = "Paint Spill"
 	description = "Spills paint in a triangle in front of you. Clouseau slips on it and falls for 1.5 s."
-	cooldown = 15.0
+	cooldown = 7.5
 	hud_color = Color("ff4fa8")
 
 

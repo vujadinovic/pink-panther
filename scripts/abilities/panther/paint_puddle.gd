@@ -4,6 +4,7 @@ extends Node2D
 ## Every peer draws it. Only the authority judges if Clouseau stepped in it.
 ## Rule: Clouseau slips when he ENTERS the paint. To slip again he must leave it first,
 ## so he can always get up and walk out.
+## While Clouseau lies in the paint, the Panther cannot be caught (he can run into Clouseau freely).
 
 ## How far up the node is moved so the y-sorted World draws it before (under) everything.
 ## The paint itself is drawn back at the spill point by the child `Paint`.
@@ -21,6 +22,9 @@ var _effect_id: StringName = &"paint_slip"
 var _color := Color("ff4fa8")
 var _age: float = 0.0
 var _spill_point := Vector2.ZERO
+## Effect put on the Panther while Clouseau lies in the paint: a touch does not catch him.
+const SAFE_EFFECT: StringName = &"paint_safe"
+
 var _clouseau_inside: bool = false
 var _paint: Node2D = null
 
@@ -63,6 +67,7 @@ func _judge_clouseau() -> void:
 			MatchTypes.PARAM_ROOTED: true,
 			MatchTypes.PARAM_SILENCED: true,
 		})
+		MatchState.request_effect(Roles.PANTHER, SAFE_EFFECT, _stun_time, {MatchTypes.PARAM_UNCATCHABLE: true})
 	_clouseau_inside = inside
 
 

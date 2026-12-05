@@ -68,17 +68,17 @@ computer.
 - **3 ability slots** per character (keys I/O/P; in local mode Clouseau uses `,` `.` `/`). The Panther's slots
   are empty (ABIL-P). **Clouseau's abilities** (all aimed along the way he looks = his last move direction, all
   made of the arm drawn by `ClouseauArmRig` and a world object that plays on every peer):
-  - **I Net** (15 s cooldown): a net thrown 3 tiles. It opens in flight. When its center is within 0.5 tile of
+  - **I Net** (7.5 s cooldown): a net thrown 4 tiles. It opens in flight. When its center is within 0.5 tile of
     the Panther (moment T) it closes around him for 0.5 s, then `report_catch()`: **Clouseau wins**. A miss is
     hauled back by its rope. Effect `netted` (no params) tells every peer that the net arrived.
     **The Panther can cut it with his Scissors (key I): if he pressed I up to 0.5 s before T or up to 0.5 s
     after T** (while the net closes) the net is cut, falls apart and he is not caught. The "before" half works
     because the Scissors effect `ScissorsAbility.CUT_EFFECT` runs 0.5 s; the "after" half is the closing time
     (`NetProjectile.CLOSE_TIME`). Net and Scissors are tested together in `tests/abil_c/` (run it with `--fixed-fps 60`).
-  - **O Lasso** (20 s): a rope loop thrown 8 tiles. A hit holds the Panther for 2 s: effect `lasso` (`speed_mult`
+  - **O Lasso** (10 s): a rope loop thrown 8 tiles. A hit holds the Panther for 2 s: effect `lasso` (`speed_mult`
     0.9 = 10% slower) and he cannot get farther than 10 tiles from Clouseau (his own peer clamps him). When the time
     is up the rope pulls him 1 tile toward Clouseau (forced move) and falls off. A miss is hauled back.
-  - **P Fake diamond** (45 s, like Ahri's Charm): Clouseau takes the fake diamond out of his pocket, waves it and
+  - **P Fake diamond** (22.5 s, like Ahri's Charm): Clouseau takes the fake diamond out of his pocket, waves it and
     sends a glint 6 tiles. A hit Panther is charmed for 3 s: effect `charm` (`speed_mult` 0.2, `silenced`), hearts around
     him, and he walks toward Clouseau at 20% speed (about 3.6 tiles in 3 s; `Character.set_move_override`), ignoring his keys. Clouseau stands still
     (`lure_pose` = rooted) and keeps waving. A charmed Panther who gets to Clouseau is caught by the normal touch (only when he was hit from about 3.5 tiles or closer).

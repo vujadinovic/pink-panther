@@ -17,7 +17,7 @@ extends Ability
 func _init() -> void:
 	ability_id = &"dash"
 	display_name = "Dash"
-	cooldown = 3.0
+	cooldown = 1.5
 	hud_color = Color("ff6fb5")
 
 

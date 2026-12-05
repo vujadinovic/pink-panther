@@ -38,7 +38,7 @@ func _test(match_node: Match) -> void:
 	_check(ability != null, "slot 1 (key I) is not Scissors")
 	if ability == null:
 		return
-	_check(is_equal_approx(ability.cooldown, 5.0), "cooldown is %.1f, not 5" % ability.cooldown)
+	_check(is_equal_approx(ability.cooldown, 2.5), "cooldown is %.1f, not 2.5" % ability.cooldown)
 
 	_check(panther.request_ability(SLOT), "Scissors did not activate")
 	_check(not panther.request_ability(SLOT), "Scissors ignored its cooldown")

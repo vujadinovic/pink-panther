@@ -14,7 +14,7 @@ func _init() -> void:
 	ability_id = &"lure"
 	display_name = "Fake diamond"
 	description = "Take out a fake diamond and send a glint 6 tiles ahead (like Ahri's Charm). A hit Panther walks toward Clouseau at 20% speed for 3 s while Clouseau stands still and waves it."
-	cooldown = 45.0
+	cooldown = 22.5
 	hud_color = Color("ff6fa5")
 
 

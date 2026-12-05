@@ -35,7 +35,7 @@ func _init() -> void:
 	ability_id = &"scissors"
 	display_name = "Scissors"
 	description = "Pull out scissors. A net is cut if you press up to 0.5 s before or after it reaches you."
-	cooldown = 5.0
+	cooldown = 2.5
 	hud_color = Color("c9d3e0")
 
 

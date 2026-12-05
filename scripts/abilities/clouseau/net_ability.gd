@@ -4,7 +4,7 @@ extends Ability
 ## animation on every peer and the authority judges the hit (see ClouseauThrow).
 
 ## Range of the throw (tiles).
-@export var range_tiles: float = 3.0
+@export var range_tiles: float = 4.0
 ## The net has reached the Panther when its center is this close to him (tiles). The Panther's
 ## Scissors cut it if pressed up to 0.5 s before or after that moment.
 @export var contact_tiles: float = 0.5
@@ -14,8 +14,8 @@ extends Ability
 func _init() -> void:
 	ability_id = &"net"
 	display_name = "Net"
-	description = "Throw a net (like a lasso) 3 tiles ahead. If it reaches the Panther he is caught (Clouseau wins), unless he cuts it with his Scissors within 0.5 s before or after."
-	cooldown = 15.0
+	description = "Throw a net (like a lasso) 4 tiles ahead. If it reaches the Panther he is caught (Clouseau wins), unless he cuts it with his Scissors within 0.5 s before or after."
+	cooldown = 7.5
 	hud_color = Color("efe3c4")
 
 

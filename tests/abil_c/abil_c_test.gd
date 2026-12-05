@@ -80,7 +80,7 @@ func _test_loadout() -> void:
 	var clouseau := s["clouseau"] as Character
 	var slots: AbilitySlots = clouseau.get_abilities()
 	var ids: Array[StringName] = [&"net", &"lasso", &"lure"]
-	var cooldowns: Array[float] = [15.0, 20.0, 45.0]
+	var cooldowns: Array[float] = [7.5, 10.0, 22.5]
 	for i in 3:
 		var ability: Ability = slots.get_ability(i)
 		_check(ability != null and ability.ability_id == ids[i], "slot %d is not '%s'" % [i, ids[i]])
@@ -95,7 +95,7 @@ func _test_net_hit() -> void:
 	var match_node := s["match"] as Match
 	var clouseau := s["clouseau"] as Character
 	(s["cin"] as ScriptedInput).press(0)
-	_check(clouseau.get_abilities().get_cooldown_left(0) > 14.9, "the net has no 15 s cooldown")
+	_check(clouseau.get_abilities().get_cooldown_left(0) > 7.4, "the net has no 7.5 s cooldown")
 	_check(_objects(match_node) == 1, "the net object was not made")
 	await _frames(30)
 	_check(MatchState.has_effect(Roles.PANTHER, &"netted"), "the net did not reach a Panther 2 tiles away")
@@ -150,15 +150,15 @@ func _test_net_cut() -> void:
 
 
 func _test_net_miss() -> void:
-	# 4 tiles away: farther than the 3 tile range.
-	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(7.5, 7.5))
+	# 5 tiles away: farther than the 4 tile range.
+	var s: Dictionary = await _setup(Vector2(3.5, 7.5), Vector2(8.5, 7.5))
 	var match_node := s["match"] as Match
 	var rig := ClouseauArmRig.for_character(s["clouseau"] as Character)
 	(s["cin"] as ScriptedInput).press(0)
 	await _frames(20)
 	_check(rig.visible, "the throwing arm is not shown")
 	await _frames(100)
-	_check(not MatchState.has_effect(Roles.PANTHER, &"netted"), "the net reached farther than 3 tiles")
+	_check(not MatchState.has_effect(Roles.PANTHER, &"netted"), "the net reached farther than 4 tiles")
 	_check(MatchState.phase == MatchTypes.Phase.PLAYING, "a missed net ended the match")
 	_check(_objects(match_node) == 0, "the missed net was not hauled back")
 	_check(not rig.visible, "the arm stays out after the net came back")
@@ -171,7 +171,7 @@ func _test_lasso() -> void:
 	var clouseau := s["clouseau"] as Character
 	var panther := s["panther"] as Character
 	(s["cin"] as ScriptedInput).press(1)
-	_check(clouseau.get_abilities().get_cooldown_left(1) > 19.9, "the lasso has no 20 s cooldown")
+	_check(clouseau.get_abilities().get_cooldown_left(1) > 9.9, "the lasso has no 10 s cooldown")
 	await _frames(50)
 	_check(MatchState.has_effect(Roles.PANTHER, &"lasso"), "the lasso did not catch a Panther 7 tiles away")
 	_check(is_equal_approx(MatchState.get_speed_multiplier(Roles.PANTHER), 0.9), "lasso slow is %f" % MatchState.get_speed_multiplier(Roles.PANTHER))
@@ -219,7 +219,7 @@ func _test_lure_hit() -> void:
 	var clouseau := s["clouseau"] as Character
 	var panther := s["panther"] as Character
 	(s["cin"] as ScriptedInput).press(2)
-	_check(clouseau.get_abilities().get_cooldown_left(2) > 44.9, "the fake diamond has no 45 s cooldown")
+	_check(clouseau.get_abilities().get_cooldown_left(2) > 22.4, "the fake diamond has no 22.5 s cooldown")
 	await _frames(70)
 	_check(MatchState.has_effect(Roles.PANTHER, &"charm"), "the glint did not charm a Panther 5 tiles away")
 	_check(not MatchState.can_act(Roles.PANTHER), "a charmed Panther can use abilities")

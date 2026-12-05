@@ -44,7 +44,7 @@ func _test(match_node: Match) -> void:
 	_check(ability != null, "slot 3 (key P) is not Painted Door")
 	if ability == null:
 		return
-	_check(is_equal_approx(ability.cooldown, 50.0), "cooldown is %.1f, not 50" % ability.cooldown)
+	_check(is_equal_approx(ability.cooldown, 25.0), "cooldown is %.1f, not 25" % ability.cooldown)
 	var objects: Node2D = map.get_ability_objects_root()
 
 	# Away from walls: nothing happens and the cooldown is not used.
@@ -75,6 +75,22 @@ func _test(match_node: Match) -> void:
 	_check_spot(ability, exit_spot, clouseau.position, map.get_diamond().global_position)
 	_check(objects.get_child_count() == 2, "the exit door is missing (%d objects)" % objects.get_child_count())
 	_check(not ability.is_ready(), "no cooldown after the jump")
+	# Clouseau sees an arrow toward the Panther for 2 s after the jump.
+	_check(MatchState.get_effect_time_left(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT) > ability.reveal_arrow_time - 0.3,
+		"no arrow for Clouseau after the jump")
+	var arrow := get_tree().get_first_node_in_group(CameraTrackArrow.GROUP) as CameraTrackArrow
+	_check(arrow != null, "no CameraTrackArrow in the match")
+	if arrow != null:
+		LocalView.set_view_role(Roles.CLOUSEAU)
+		await _frames(2)
+		_check(arrow.visible, "Clouseau does not see the arrow")
+		var to_panther: Vector2 = (panther.global_position - clouseau.global_position).normalized()
+		_check(Vector2.RIGHT.rotated(arrow.rotation).dot(to_panther) > 0.9, "the arrow does not point at the Panther")
+		LocalView.set_view_role(Roles.PANTHER)
+		await _frames(2)
+		_check(not arrow.visible, "the Panther's view shows Clouseau's arrow")
+	await _frames(int(ability.reveal_arrow_time * 60.0) + 5)
+	_check(not MatchState.has_effect(Roles.PANTHER, CameraTrackArrow.TRACK_EFFECT), "the arrow lasts longer than 2 s")
 
 	# Every possible exit obeys the rules (Clouseau in the middle of the corridor).
 	_check_all(ability, map, clouseau, map.get_diamond().global_position)
