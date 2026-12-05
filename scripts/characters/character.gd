@@ -33,10 +33,10 @@ const FACING_MIN_SPEED: float = 24.0
 @export var roll_cooldown: float = 1.0
 ## Chance that a roll shows the slide animation instead (only for art that has one).
 @export_range(0.0, 1.0) var roll_slide_chance: float = 0.0
-## Speed multiplier right after a roll (0.9 = 10% slower): the roll costs a moment, so it does not pay to spam it.
-@export var roll_recovery_multiplier: float = 0.9
+## Speed multiplier right after a roll (0.95 = 5% slower): the roll costs a moment, so it does not pay to spam it.
+@export var roll_recovery_multiplier: float = 0.95
 ## Seconds the slowdown after a roll lasts.
-@export var roll_recovery_duration: float = 0.2
+@export var roll_recovery_duration: float = 0.15
 @export_group("Boost")
 ## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
 @export var boost_enabled: bool = false

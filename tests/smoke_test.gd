@@ -332,8 +332,8 @@ func _check_roll(character: Character) -> void:
 	# Right after the roll he is slow for a moment.
 	_check(character.is_recovering_from_roll(), "%s: no slowdown after the roll" % who)
 	input.move = Vector2.RIGHT
-	await _frames(10)
-	_check(character.move_speed < character.max_speed * 0.95, "%s: speed %.0f right after a roll (want slowed)" % [who, character.move_speed])
+	await _frames(5)
+	_check(character.move_speed < character.max_speed * 0.98, "%s: speed %.0f right after a roll (want slowed)" % [who, character.move_speed])
 	await _frames(20)
 	_check(not character.is_recovering_from_roll() and character.move_speed > character.max_speed * 0.95, "%s: the slowdown after a roll did not end" % who)
 	input.move = Vector2.ZERO
