@@ -84,7 +84,7 @@ func _test_loadout() -> void:
 		var ability: Ability = slots.get_ability(i)
 		_check(ability != null and ability.ability_id == ids[i], "slot %d is not '%s'" % [i, ids[i]])
 		_check(ability != null and ability.cooldown == cooldowns[i], "slot %d cooldown is %s" % [i, str(ability.cooldown) if ability != null else "none"])
-	_check(not clouseau.roll_enabled and clouseau.boost_enabled, "Clouseau must have the boost and no roll")
+	_check(clouseau.roll_enabled and clouseau.boost_enabled, "Clouseau must have the roll and the boost")
 	_check(InputMap.has_action("p2_boost"), "no p2_boost action")
 	await _end(s["match"] as Match)
 
@@ -272,4 +272,4 @@ func _test_boost_key() -> void:
 		if key != null and key.physical_keycode == KEY_ENTER:
 			has_enter = true
 	_check(has_enter, "the boost is not on Enter")
-	_check(InputMap.action_get_events("p2_roll").is_empty(), "p2_roll still has keys")
+	_check(not InputMap.action_get_events("p2_roll").is_empty(), "p2_roll has no key (Clouseau rolls too)")

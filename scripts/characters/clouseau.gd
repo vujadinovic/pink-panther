@@ -1,6 +1,7 @@
 class_name Clouseau
 extends Character
-## Inspector Clouseau: catches the Panther by touching him. No roll; a +30% speed boost on `]` instead.
+## Inspector Clouseau: catches the Panther by touching him. He rolls like the Panther (Space) and also
+## has a +15% speed boost (Enter).
 
 ## Radius of the catch area (px). 36 = 0.56 tile.
 @export var catch_radius: float = 36.0
@@ -12,8 +13,7 @@ extends Character
 func _init() -> void:
 	role = &"clouseau"
 	max_speed = 360.0
-	# Clouseau does not roll: he has a speed boost instead (key `]`, see Character.request_boost).
-	roll_enabled = false
+	# Same roll as the Panther (Character defaults, no slides) plus the speed boost (Character.request_boost).
 	boost_enabled = true
 
 

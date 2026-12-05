@@ -20,8 +20,8 @@ const ACTIONS: Dictionary = {
 	"p2_move_up": [KEY_UP],
 	"p2_move_down": [KEY_DOWN],
 	# p2 is only for testing two players on one keyboard; over the network both use the p1 keys.
-	# Clouseau has no roll (Character.roll_enabled = false), so this action has no key.
-	"p2_roll": [],
+	# Clouseau's roll: Right Shift (a [key, location] pair) or Numpad Enter. Over the network he uses Space.
+	"p2_roll": [[KEY_SHIFT, KEY_LOCATION_RIGHT], KEY_KP_ENTER],
 	# Clouseau's speed boost (Enter while developing). Only the p2 / any sets read it.
 	"p2_boost": [KEY_ENTER, KEY_KP_0],
 	"p2_ability_1": [KEY_COMMA, KEY_KP_1],
@@ -57,9 +57,14 @@ func _initialize() -> void:
 		ProjectSettings.set_setting("input/" + action, null)
 	for action: String in ACTIONS:
 		var events: Array = []
-		for code: Key in ACTIONS[action]:
+		for key: Variant in ACTIONS[action]:
 			var event := InputEventKey.new()
-			event.physical_keycode = code
+			# A plain key, or [key, location] for a key that has a left and a right one.
+			if key is Array:
+				event.physical_keycode = key[0]
+				event.location = key[1]
+			else:
+				event.physical_keycode = key
 			event.device = -1
 			events.append(event)
 		ProjectSettings.set_setting("input/" + action, {"deadzone": 0.2, "events": events})

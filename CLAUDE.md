@@ -8,7 +8,7 @@
   traps, paint, the `Events` / `GameState` autoloads) is gone from the game; it sits in `archive/`. Ignore older
   notes about it.
 - **Works:** one-PC local match: generated map, doors, diamond, exits (fixed / random), catch, timer, HUD, fog of
-  war, the Panther's roll, Clouseau's speed boost, ability slots.
+  war, the roll (both characters), Clouseau's speed boost, ability slots.
 - **Not built:** networking (NET-1 connection and menu, NET-2 sync) and the real abilities (ABIL-P: all three
   Panther slots are empty). Clouseau's three abilities (net, lasso, blackout) are built (branch `closeau`).
 - **Tested:** headless smoke test, animation preview, scripted key presses. **No full match has been played by hand.**
@@ -16,7 +16,8 @@
   section 7. Sections 1-5 of that file are the history of the foundation; their rules (including "do not implement
   networking" and the branch name) do not apply to you. If you do not know your area, ask your human.
 - **Watch out:** a roll ignores `speed_mult` effects and the carry slowdown (use `rooted` to stop a roll), and it
-  gives no invulnerability. Clouseau's roll frames are generated placeholders.
+  gives no invulnerability. Clouseau's roll frames are generated (`tools/generate_detective_roll.py`: his hat flies
+  off and lands back).
 - **Fog changed outside NET-2 (2026-12-05, by the lead's request):** `scripts/vision/fog_of_war.gd` now shows the
   whole wall (or closed door) a sight ray hits, through to its far side; what is behind it stays dark
   (`_wall_exit_distance`, `WALL_STEP_PX`). NET-2: pull this before you edit the fog. `vision.gd` is unchanged.
@@ -59,9 +60,10 @@ computer.
   **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
 - **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, less in
   Clouseau's blackout; walls and closed doors block it). The opponent is drawn only when the viewing player can see him.
-- **Panther's roll** (Space): about 3 tiles in 0.32 s, then a 1 s cooldown. Half of the rolls are slides.
-  No invulnerability: Clouseau can catch a rolling Panther. **Clouseau does not roll.**
-- **Clouseau's speed boost** (Space over the network, Enter in local mode; input actions `p1_roll` / `p2_boost`): +15% speed for 2 s, then it is
+- **Roll, the same for both** (Space; local Clouseau: Right Shift / Numpad Enter): about 3.6 tiles in 0.4 s, then
+  **0.35 s at 55% speed** (`roll_recovery_*`, so spamming it does not pay) and a 1 s cooldown. Half of the Panther's
+  rolls are slides. No invulnerability: Clouseau can catch a rolling Panther.
+- **Clouseau's speed boost** (Enter / Numpad 0, input action `p2_boost`, also over the network): +15% speed for 2 s, then it is
   ready again 3 s after the start (the cooldown includes the 2 s). A base action like the roll, not an ability slot. It multiplies with slows from the Panther's
   abilities (a 50% slow plus the boost = 0.575x). Silence does not block it, `rooted` and the countdown do.
   The HUD does not show it yet (the HUD belongs to NET-1).
@@ -122,14 +124,13 @@ Other tools: `godot --headless --script res://tools/build_map.gd` (map),
 | | Panther | Clouseau (test keys) |
 |---|---|---|
 | Move | WASD | Arrow keys |
-| Roll / boost | Space (roll) | Enter (speed boost; Clouseau has no roll) |
+| Roll / boost | Space (roll) | Right Shift or Numpad Enter (roll), Enter (speed boost) |
 | Abilities 1 / 2 / 3 | I / O / P | `,` `.` `/` (or Numpad 1 2 3) |
 
 Tab switches whose view (camera, fog, HUD) is shown; both stay controllable. R restarts.
 The Clouseau keys exist only so two characters fit on one keyboard. **Over the network each player, Clouseau
 too, uses WASD + Space + I/O/P** on their own computer (input action set `any`) and sees only their own view.
-Clouseau's boost is on Space there (Enter works too): a character without a roll gets the boost from the roll key
-(`Character._on_roll_pressed`).
+Space is the roll for both there; Clouseau's boost is on Enter.
 
 ## Architecture
 
@@ -201,8 +202,9 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
   effects; fog and `Vision.can_see`), `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
   `add_speed_modifier(id, mult, duration)`, `play_action_anim(anim, duration)`, `get_visual()`,
   `Character.find(tree, role)`.
-- Roll: `request_roll()`, `get_roll_cooldown_left()`, exports `roll_enabled` (false for Clouseau),
-  `roll_start_speed`, `roll_end_speed`, `roll_duration`, `roll_cooldown`, `roll_slide_chance`. It is a forced move,
+- Roll: `request_roll()`, `get_roll_cooldown_left()`, `is_recovering_from_roll()`, exports `roll_enabled` (true for
+  both), `roll_start_speed`, `roll_end_speed`, `roll_duration`, `roll_cooldown`, `roll_slide_chance`,
+  `roll_recovery_multiplier`, `roll_recovery_duration` (a local speed modifier `&"roll_recovery"` after the roll). It is a forced move,
   so `rooted` blocks it and `silenced` does not. It syncs over the network through `position`, `anim` and `anim_phase`.
 - Boost: `request_boost()`, `get_boost_cooldown_left()`, `is_boosting()`, exports `boost_enabled` (true for Clouseau),
   `boost_multiplier` (1.15), `boost_duration` (2 s), `boost_cooldown` (3 s from the start). It is a local
@@ -298,9 +300,9 @@ Never rename or remove a signal, function or field in a frozen file, and never c
 - Sight is a 360 degree circle (8 tiles), not a cone. Fog leaves the map faintly readable.
 - Both players see "DIAMOND STOLEN" when it is taken; only the active exit is secret (Random mode).
 - Panther 380 px/s, Clouseau 360 px/s, carrying 0.85x. Match 240 s, countdown 3 s.
-- The Panther's roll is a base action, not an ability: 840 -> 320 px/s over 0.32 s, 1 s cooldown.
-  Carrying the diamond and `speed_mult` effects do not slow a roll. Clouseau has no roll: he has a boost (+15%, 2 s,
-  3 s cooldown) on Enter instead (decided 2026-12-05).
+- The roll is a base action, not an ability, **the same for both characters** (decided 2026-12-05): 840 -> 320 px/s
+  over 0.4 s, then 0.35 s at 0.55x speed, 1 s cooldown. Carrying the diamond and `speed_mult` effects do not slow a
+  roll. Clouseau also keeps his boost (+15%, 2 s, 3 s cooldown) on Enter.
 - Movement is owner-authoritative; match state is host-authoritative.
 - The fog mask reaches 8000 px (`fog_reach`), so the long map stays dark while the camera pans after Tab.
 - "Pink Heist MP" is a placeholder name.

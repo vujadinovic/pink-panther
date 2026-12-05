@@ -274,13 +274,14 @@ func _test_abilities() -> void:
 
 func _test_roll() -> void:
 	var match_node: Match = await _start_match()
-	await _check_roll(match_node.get_character(Roles.PANTHER))
-	# Clouseau does not roll: he has the boost.
+	var panther: Character = match_node.get_character(Roles.PANTHER)
 	var clouseau: Character = match_node.get_character(Roles.CLOUSEAU)
-	_scripted(clouseau).press_roll()
-	_check(not clouseau.request_roll() and clouseau.anim == &"", "Clouseau rolled (he has no roll)")
-	# His roll key (Space over the network) gives the boost instead.
-	_check(clouseau.is_boosting(), "Clouseau's roll key did not start his boost")
+	# Both roll the same way (Clouseau without slides); his roll key does not start the boost.
+	for setting: String in ["roll_start_speed", "roll_end_speed", "roll_duration", "roll_cooldown", "roll_recovery_multiplier", "roll_recovery_duration"]:
+		_check(panther.get(setting) == clouseau.get(setting), "the two rolls differ in %s" % setting)
+	await _check_roll(panther)
+	await _check_roll(clouseau)
+	_check(not clouseau.is_boosting(), "Clouseau's roll key started his boost")
 	await _end_match(match_node)
 
 
@@ -299,9 +300,17 @@ func _check_roll(character: Character) -> void:
 	_check(not character.request_roll(), "%s: rolled during a roll" % who)
 	await _frames(25)
 	var covered: float = character.position.x - start.x
-	_check(covered > 150.0 and covered < 260.0, "%s: roll covered %.0f px" % [who, covered])
+	_check(covered > 200.0 and covered < 260.0, "%s: roll covered %.0f px (want about 3.6 tiles)" % [who, covered])
 	_check(not character.request_roll(), "%s: roll ignores its cooldown" % who)
-	await _frames(65)
+	# Right after the roll he is slow for a moment.
+	_check(character.is_recovering_from_roll(), "%s: no slowdown after the roll" % who)
+	input.move = Vector2.RIGHT
+	await _frames(10)
+	_check(character.move_speed < character.max_speed * 0.6, "%s: speed %.0f right after a roll (want slowed)" % [who, character.move_speed])
+	await _frames(20)
+	_check(not character.is_recovering_from_roll() and character.move_speed > character.max_speed * 0.95, "%s: the slowdown after a roll did not end" % who)
+	input.move = Vector2.ZERO
+	await _frames(35)
 	MatchState.request_effect(character.role, &"root", 0.5, {"rooted": true})
 	_check(not character.request_roll(), "%s: rolled while rooted" % who)
 	await _frames(40)

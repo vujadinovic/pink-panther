@@ -21,18 +21,22 @@ const FACING_MIN_SPEED: float = 24.0
 ## Deceleration with no input (px/s²).
 @export var friction: float = 6400.0
 @export_group("Roll")
-## False for a character without a roll (Clouseau has the boost instead): request_roll() then does nothing.
+## Both characters roll the same way (decided 2026-12-05). False: request_roll() does nothing.
 @export var roll_enabled: bool = true
 ## Speed at the start of a roll (px/s). 840 = 13 tiles/s.
 @export var roll_start_speed: float = 840.0
 ## Speed at the end of a roll (px/s). 320 = 5 tiles/s.
 @export var roll_end_speed: float = 320.0
-## Seconds a roll takes. With the speeds above it covers about 3 tiles.
-@export var roll_duration: float = 0.32
+## Seconds a roll takes. With the speeds above it covers about 3.6 tiles.
+@export var roll_duration: float = 0.4
 ## Seconds after a roll before the next one. Without it, spamming the key would beat running.
 @export var roll_cooldown: float = 1.0
 ## Chance that a roll shows the slide animation instead (only for art that has one).
 @export_range(0.0, 1.0) var roll_slide_chance: float = 0.0
+## Speed multiplier right after a roll (0.55 = 45% slower): the roll costs a moment, so it does not pay to spam it.
+@export var roll_recovery_multiplier: float = 0.55
+## Seconds the slowdown after a roll lasts.
+@export var roll_recovery_duration: float = 0.35
 @export_group("Boost")
 ## True for a character with a speed boost (Clouseau, key `]`). A base action like the roll, not an ability slot.
 @export var boost_enabled: bool = false
@@ -72,6 +76,8 @@ var _action_time: float = 0.0
 var _action_duration: float = 0.0
 ## Seconds until the next roll (the running roll included).
 var _roll_wait: float = 0.0
+## True while the running forced move is a roll (it ends with the recovery slowdown).
+var _roll_active: bool = false
 ## Seconds until the next boost.
 var _boost_wait: float = 0.0
 var _facing_lock: Vector2 = Vector2.ZERO
@@ -181,12 +187,18 @@ func request_roll() -> bool:
 	var anim_name: StringName = &"slide" if randf() < roll_slide_chance else &"roll"
 	_roll_wait = roll_duration + roll_cooldown
 	start_forced_move(dir * roll_start_speed, dir * roll_end_speed, roll_duration, anim_name)
+	_roll_active = true
 	return true
 
 
 ## Seconds until request_roll() can work again (0 = ready).
 func get_roll_cooldown_left() -> float:
 	return _roll_wait
+
+
+## True during the slowdown right after a roll (`roll_recovery_multiplier`).
+func is_recovering_from_roll() -> bool:
+	return _speed_modifiers.has(&"roll_recovery")
 
 
 ## Speed boost (Clouseau): `boost_multiplier` for `boost_duration` seconds, then `boost_cooldown` from its start.
@@ -257,6 +269,7 @@ func start_forced_move(from_velocity: Vector2, to_velocity: Vector2, duration: f
 	if duration <= 0.0:
 		return
 	_action_duration = 0.0
+	_roll_active = false
 	_forced = true
 	_forced_from = from_velocity
 	_forced_to = to_velocity
@@ -346,8 +359,8 @@ func _on_ability_pressed(slot: int) -> void:
 	request_ability(slot)
 
 
-## The roll key of a character without a roll (Clouseau) gives the boost, so over the network
-## Clouseau uses Space like the Panther.
+## The roll key of a character without a roll but with a boost gives the boost. Both characters
+## roll now (Clouseau's boost is on its own key), so this fallback is only for such a character.
 func _on_roll_pressed() -> void:
 	if not roll_enabled and boost_enabled:
 		request_boost()
@@ -365,6 +378,9 @@ func _end_forced_move() -> void:
 	_forced = false
 	anim = &""
 	anim_phase = -1.0
+	if _roll_active:
+		_roll_active = false
+		add_speed_modifier(&"roll_recovery", roll_recovery_multiplier, roll_recovery_duration)
 
 
 func _tick_action_anim(delta: float) -> void:
