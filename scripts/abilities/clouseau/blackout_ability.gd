@@ -1,8 +1,8 @@
 class_name BlackoutAbility
 extends Ability
 ## Clouseau's ultimate (P): he turns all the lights off. For `duration` seconds the Panther sees only
-## `panther_vision_tiles` around him and Clouseau a little more (`clouseau_vision_tiles`); the fog is
-## almost black for both. Two MatchState effects (`vision_tiles` param) carry it to every peer.
+## `panther_vision_tiles` around him (the fog is almost black for him) while Clouseau sees farther
+## than normal (`clouseau_vision_tiles`). Two MatchState effects (`vision_tiles` param) carry it to every peer.
 ## Every peer shows the lights flickering out (a full-screen overlay) when the effect starts.
 
 const EFFECT_ID: StringName = &"blackout"
@@ -20,8 +20,8 @@ const FLICKER_BACK: Array[Vector2] = [
 @export var duration: float = 7.0
 ## The Panther's sight while the lights are off (tiles; normal is 8).
 @export var panther_vision_tiles: float = 2.0
-## Clouseau's sight while the lights are off (tiles; normal is 8).
-@export var clouseau_vision_tiles: float = 3.5
+## Clouseau's sight while the lights are off (tiles; normal is 8, so this is more).
+@export var clouseau_vision_tiles: float = 12.0
 
 var _overlay: CanvasLayer = null
 var _shade: ColorRect = null
@@ -33,7 +33,7 @@ var _time: float = -1.0
 func _init() -> void:
 	ability_id = &"blackout"
 	display_name = "Blackout"
-	description = "Turn all the lights off for 7 s. The Panther sees only 2 tiles around him, Clouseau 3.5."
+	description = "Turn all the lights off for 7 s. The Panther sees only 2 tiles around him, Clouseau 12 (more than normal)."
 	cooldown = 22.5
 	hud_color = Color("3b3f6b")
 

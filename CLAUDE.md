@@ -83,8 +83,8 @@ computer.
     hauls (`lasso_pose` = rooted). The pull stops 1.5 tiles from Clouseau, so the lasso alone never catches. A miss
     is hauled back.
   - **P Blackout** (22.5 s): all the lights go out for 7 s. Effect `blackout` on both players with the param
-    `vision_tiles`: the **Panther sees 2 tiles, Clouseau 3.5** (normal 8). The fog is almost black meanwhile
-    (`FogOfWar.dark_fog_color`). Every peer shows the lights flickering out ("LIGHTS OUT!") and flickering back.
+    `vision_tiles`: the **Panther sees 2 tiles, Clouseau 12, more than normal** (normal 8). The Panther's fog is
+    almost black meanwhile (`FogOfWar.dark_fog_color`); Clouseau's fog stays normal. Every peer shows the lights flickering out ("LIGHTS OUT!") and flickering back.
     Ability ranges (Paint Spill) use the base sight and do not shrink.
   All numbers are exports on the ability scripts (`scripts/abilities/clouseau/*_ability.gd`). Tests:
   `godot --headless --fixed-fps 60 res://tests/abil_c/abil_c_test.tscn` (must print `ABIL-C TEST: PASS`).
@@ -173,7 +173,7 @@ Network hooks: `get_snapshot(for_role)` (hides the random exit from Clouseau), `
 
 **Effects** are how one player affects the other. Params understood by the foundation
 (`MatchTypes.PARAM_*`): `speed_mult` (float), `rooted`, `silenced`, `revealed`, `invisible`, `uncatchable` (bool),
-`vision_tiles` (float, sight radius in tiles; the smallest wins).
+`vision_tiles` (float, sight radius in tiles, replaces the normal 8 tiles, also upward; the smallest wins).
 Any `effect_id` is fine; re-requesting the same id refreshes its time.
 
 ### `LocalView` (`scripts/autoload/local_view.gd`, FROZEN)
@@ -199,7 +199,7 @@ Any `effect_id` is fine; re-requesting the same id refreshes its time.
 - `is_locally_controlled()`, `set_input(input)`, `get_move_input()`, **`request_ability(slot)` (the only way
   to use an ability)**, `execute_ability(slot)`, `ability_router` (Callable), `get_abilities()`,
   `get_vision_radius()` (base sight; ability ranges), `get_sight_radius()` / `is_sight_limited()` (with `vision_tiles`
-  effects; fog and `Vision.can_see`), `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
+  effects, which can also make sight larger; fog and `Vision.can_see`), `start_forced_move(from, to, duration, anim)`, `is_forced_moving()`,
   `add_speed_modifier(id, mult, duration)`, `play_action_anim(anim, duration)`, `get_visual()`,
   `Character.find(tree, role)`.
 - Roll: `request_roll()`, `get_roll_cooldown_left()`, `is_recovering_from_roll()`, exports `roll_enabled` (true for
