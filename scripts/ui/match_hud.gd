@@ -35,8 +35,9 @@ var _bar_character: Character
 
 func _ready() -> void:
 	MatchState.phase_changed.connect(_on_phase_changed)
-	# The end screen: winner color and character (scripts/ui/end_banner.gd).
-	var banner := EndBanner.new()
+	# The end screen in menu design 2's look (scripts/ui/menu/design2/d2_end_banner.gd);
+	# the old one is scripts/ui/end_banner.gd (EndBanner).
+	var banner := D2EndBanner.new()
 	banner.name = "EndBanner"
 	$Root.add_child(banner)
 	_exit_pointer.draw.connect(_draw_exit_pointer)

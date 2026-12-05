@@ -36,8 +36,8 @@ func _ready() -> void:
 	_end_box.set_anchors_preset(Control.PRESET_CENTER)
 	_end_box.offset_left = -220.0
 	_end_box.offset_right = 220.0
-	_end_box.offset_top = 150.0
-	_end_box.offset_bottom = 360.0
+	_end_box.offset_top = 170.0
+	_end_box.offset_bottom = 380.0
 	_end_box.add_theme_constant_override("separation", 16)
 	_end_box.visible = false
 	root.add_child(_end_box)
@@ -46,6 +46,9 @@ func _ready() -> void:
 	_wait_label = Label.new()
 	_wait_label.text = "Waiting for the host..."
 	_wait_label.add_theme_font_size_override("font_size", FONT_SIZE)
+	# Menu design 2's look (case file).
+	_wait_label.add_theme_font_override("font", D2Style.spaced(D2Style.MONO_BOLD, 2))
+	_wait_label.add_theme_color_override("font_color", D2Style.CREAM)
 	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end_box.add_child(_wait_label)
 	_make_button("Main menu", Net.go_to_menu)
@@ -71,7 +74,8 @@ func _make_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(440.0, 72.0)
-	button.add_theme_font_size_override("font_size", FONT_SIZE)
+	D2Style.style_small_button(button, D2Style.INK, D2Style.CREAM, D2Style.PINK, 28)
+	button.text = text.to_upper()
 	button.pressed.connect(action)
 	_end_box.add_child(button)
 	return button
