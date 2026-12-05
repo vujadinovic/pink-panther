@@ -79,6 +79,16 @@ func _run() -> void:
 		lasso.stage = LassoProjectile.Stage.CUT
 		await _frames(3)
 		_check(_count(&"scissors_cut_rope") == 1, "a cut Lasso sounded %d times" % _count(&"scissors_cut_rope"))
+	# The "caught" sound is one of the variants and never the same twice in a row.
+	_sfx.play_log.clear()
+	for i in 30:
+		_sfx.play_caught()
+	var seen: Dictionary = {}
+	for i in _sfx.play_log.size():
+		_check(SfxPlayer.CAUGHT_VARIANTS.has(_sfx.play_log[i]), "unknown caught sound %s" % _sfx.play_log[i])
+		seen[_sfx.play_log[i]] = true
+		_check(i == 0 or _sfx.play_log[i] != _sfx.play_log[i - 1], "the caught sound repeated")
+	_check(seen.size() == SfxPlayer.CAUGHT_VARIANTS.size(), "not every caught sound was played: %s" % [seen.keys()])
 	_finish()
 
 

@@ -18,4 +18,6 @@ lights_off.wav            Light switch sound (2579)            Blackout starts (
 lights_on.wav             Electronics power up (2602)          Blackout ends
 roll.wav                  Quick swoosh (alternative A)         a roll or slide (Space)
 diamond.wav               Crystal chime (3108)                 the Panther takes the diamond
-caught.wav                Short sad trombone (alternative A)   the Panther is caught (match_ended, reason caught)
+caught.wav                Short sad trombone (alternative A)   the Panther is caught: one of three, at random
+caught_horn.wav           Cartoon sad party horn (527)         the same (variant)
+caught_boing_horn.wav     Boing hit (2894) + sad party horn (527)  the same (variant)

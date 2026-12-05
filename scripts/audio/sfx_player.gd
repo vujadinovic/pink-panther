@@ -10,7 +10,7 @@ extends Node
 ##    paint puddle, Lasso throw, painted door (painting / stepping through);
 ##  - a cut Lasso (the projectile enters its CUT stage), Speed Up (the owner's `ability_activated`),
 ##    a roll / slide (the character's synced `anim`), the diamond being taken.
-## The Panther being caught (`match_ended` with reason `caught`) plays a sad trombone.
+## The Panther being caught (`match_ended` with reason `caught`) plays a random sad sound (CAUGHT_VARIANTS).
 ## The sound files are in `assets/audio/sfx/` (free Mixkit sound effects, see `assets/audio/sfx/README.txt`).
 
 const NODE_NAME: String = "Sfx"
@@ -31,7 +31,11 @@ const SOUNDS: Dictionary = {
 	&"roll": {"file": "roll.wav", "db": -13.0},
 	&"diamond": {"file": "diamond.wav", "db": -6.0},
 	&"caught": {"file": "caught.wav", "db": -6.0},
+	&"caught_horn": {"file": "caught_horn.wav", "db": -6.0},
+	&"caught_boing_horn": {"file": "caught_boing_horn.wav", "db": -6.0},
 }
+## The Panther being caught plays one of these at random (never the same one twice in a row).
+const CAUGHT_VARIANTS: Array[StringName] = [&"caught", &"caught_horn", &"caught_boing_horn"]
 ## Quieter roll when it is the other player's (dB less).
 const OTHER_PLAYER_ROLL_DB: float = -6.0
 ## At most this many sounds at once.
@@ -41,6 +45,7 @@ const MAX_AT_ONCE: int = 12
 var play_log: Array[StringName] = []
 
 var _streams: Dictionary = {}
+var _last_caught: StringName = &""
 var _bound_match: Node = null
 var _objects_root: Node = null
 var _anims: Dictionary = {}
@@ -138,7 +143,7 @@ func _on_effect_ended(role: StringName, effect_id: StringName) -> void:
 
 func _on_match_ended(_winner_role: StringName, reason: StringName) -> void:
 	if reason == &"caught":
-		play(&"caught")
+		play_caught()
 
 
 func _on_diamond_holder_changed(holder_role: StringName) -> void:
@@ -198,3 +203,10 @@ func _poll_characters() -> void:
 func _on_ability_activated(_slot: int, ability_id: StringName) -> void:
 	if ability_id == &"speed_up":
 		play(&"speed_up")
+
+
+## A random "caught" sound, never the one that played last.
+func play_caught() -> void:
+	var options: Array = CAUGHT_VARIANTS.filter(func(id: StringName) -> bool: return id != _last_caught)
+	_last_caught = options[randi() % options.size()] as StringName
+	play(_last_caught)
