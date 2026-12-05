@@ -58,6 +58,10 @@ computer.
 - **Exits:** `exit_mode` on the Match node. **Random** (default): 4 exit candidates; when the diamond is taken
   one becomes active at random and only the Panther sees which one (Clouseau sees 4 identical hatches).
   **Fixed:** the only exit is exit 0 in the Panther's spawn room, visible to both.
+- **Paw prints:** the Panther leaves one pink paw print every 2 s of walking (standing and rolling do not count);
+  each stays 10 s and fades out (`FootprintTrail`, `scripts/world/footprint_trail.gd`, under `Map/FloorDecals`). A
+  floor decal under the fog: Clouseau sees prints only where he can see the floor. Every peer makes them from the synced
+  position, so nothing extra is sent.
 - **Fog of war:** each player sees only what is in line of sight around their own character (8 tiles, less in
   Clouseau's blackout; walls and closed doors block it). The opponent is drawn only when the viewing player can see him.
 - **Roll, the same for both** (Space; local Clouseau: Right Shift / Numpad Enter): about 4.6 tiles in 0.4 s, then

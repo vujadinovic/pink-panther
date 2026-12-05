@@ -103,4 +103,14 @@ func _on_character_entered(node: Node) -> void:
 	if character == null:
 		return
 	characters[character.role] = character
+	if character.role == Roles.PANTHER:
+		_add_footprint_trail(character)
 	character_spawned.emit(character)
+
+
+## The Panther's paw print trail, on the floor under the fog (seen by whoever can see that floor).
+func _add_footprint_trail(panther: Character) -> void:
+	var trail := FootprintTrail.new()
+	trail.name = "FootprintTrail"
+	get_map().get_node("FloorDecals").add_child(trail)
+	trail.setup(panther)

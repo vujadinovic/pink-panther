@@ -268,6 +268,7 @@ func _test_time_up() -> void:
 
 func _test_abilities() -> void:
 	await _test_roll()
+	await _test_footprints()
 	await _test_boost()
 	await _test_reveal_and_effects()
 
@@ -282,6 +283,32 @@ func _test_roll() -> void:
 	await _check_roll(panther)
 	await _check_roll(clouseau)
 	_check(not clouseau.is_boosting(), "Clouseau's roll key started his boost")
+	await _end_match(match_node)
+
+
+## The Panther leaves one paw print every 2 s of walking; each print stays 10 s.
+func _test_footprints() -> void:
+	var match_node: Match = await _start_match()
+	var panther: Character = match_node.get_character(Roles.PANTHER)
+	var trail := match_node.get_map().get_node("FloorDecals/FootprintTrail") as FootprintTrail
+	_check(trail != null, "the Panther has no footprint trail")
+	if trail == null:
+		await _end_match(match_node)
+		return
+	_check(is_equal_approx(trail.interval, 2.0) and is_equal_approx(trail.lifetime, 10.0), "prints are not one per 2 s for 10 s")
+	var input: ScriptedInput = _scripted(panther)
+	input.move = Vector2.RIGHT
+	await _frames(60)
+	input.move = Vector2.LEFT
+	await _frames(70)
+	_check(trail._prints.size() == 1, "%d prints after ~2.2 s of walking (want 1)" % trail._prints.size())
+	input.move = Vector2.ZERO
+	await _frames(120)
+	_check(trail._prints.size() == 1, "standing still left a print")
+	await _frames(300)
+	_check(trail._prints.size() == 1, "a print was gone before 10 s")
+	await _frames(200)
+	_check(trail._prints.is_empty(), "a print stayed longer than 10 s")
 	await _end_match(match_node)
 
 
