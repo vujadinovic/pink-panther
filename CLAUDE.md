@@ -205,6 +205,12 @@ only the host picks maps and the client never checks the lock, so **it is enough
   the slots, built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (round intro = only the round number, the score and the player's role; result strip),
   `NetOverlay` (ping, REMATCH / NEXT ROUND / NEW SERIES + MAIN MENU buttons) and the end banner. Fonts in
   `assets/ui/fonts/`.
+- **Esc menu** (`PauseMenu`, `scripts/ui/pause_menu.gd`, layer 30, added by `Match`, in the A/B arm's style): **on one
+  computer** the tree is paused: RESUME, RESTART GAME (the series again from round 1; a `-- local` single match
+  restarts), MAIN MENU, EXIT GAME. **Over the network** nothing pauses and there is no restart: RESUME, MAIN MENU,
+  EXIT GAME; the player's own keyboard is off while it is open and no button has the focus until Up / Down (so a roll
+  key cannot press MAIN MENU). Leaving counts like any leave (see Network). Anything that must run during a local pause
+  needs `PROCESS_MODE_ALWAYS`. Test: `tests/pause_menu_test.tscn`.
 
 **Ability icons:** 32x32 pixel art (shown at 3.5x = 112 px in the slots, the roll icon at 2.25x), one per ability in
 `assets/abilities/{panther,clouseau}/*.png`, `assets/ui/roll_icon.png`, set as `icon`
@@ -287,8 +293,9 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/maps_abilit
 `res://tests/net1/menu_design{1,2}_test.tscn` (menus), `res://tests/ab/ab_test.tscn` (A/B engine),
 `res://tests/net1/net_test.tscn` (host + a second client process on 127.0.0.1; wait a few seconds between two runs: the port must be free),
 `res://tests/net1/net_edge_test.tscn` (`NET EDGE TEST: PASS`; 18 network edge cases, each a host + client process pair on
-UDP 7790-7807, lossy relay on 7905; about 6-7 minutes; `-- list`, `-- only=<scenario>`; logs in `user://net_edge_*.log`),
-`res://tests/player_profile_test.tscn` (names), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
+UDP 7790-7807, lossy relay on 7905; about 6-7 minutes; `-- list`, `-- only=<scenario>`; logs in `user://net_edge_*.log`;
+do not run it together with `net_test` or `pause_menu_test`, the ports overlap),
+`res://tests/player_profile_test.tscn` (names), `res://tests/pause_menu_test.tscn` (Esc menu; uses port 7791), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
 donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
 (needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
 `--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song). `sh tests/soak/run_soak.sh seeds=2` (bot-vs-bot soak test on all maps, also greps the log for ERROR; arguments `seeds= seed0= maps= duration= verbose trace`; `SOAK TEST: PASS`).
@@ -309,6 +316,7 @@ Other tools: `tools/build_map.gd`, `tools/analyze_map.gd`, `tools/setup_project.
 | Move | WASD | Arrow keys |
 | Roll | Space | Right Shift or Numpad Enter |
 | Abilities 1 / 2 / 3 | I / O / P | `,` `.` `/` (or Numpad 1 2 3) |
+| Menu (resume / restart / main menu / exit) | Esc | Esc |
 
 On one computer the players **keep their keys when the roles swap** (`SeriesDirector`). Tab switches whose view
 (camera, fog, HUD) is shown; both stay controllable. In a single match (`-- local`, tests) R restarts it; in a series R

@@ -57,6 +57,21 @@ func go_next() -> void:
 		Net.request_rematch()  # Net asks MatchSeries for the next round's roles and map
 		return
 	MatchSeries.prepare_next_round()
+	_open_local_round()
+
+
+## Local mode: the whole game again from round 1, with the same first role and map (the Esc menu).
+func restart_series() -> void:
+	if _going or Net.is_networked():
+		return
+	_going = true
+	next_round_left = -1.0
+	MatchSeries.restart()
+	_open_local_round()
+
+
+## Local mode: replace the match scene with one for the series' current round.
+func _open_local_round() -> void:
 	MatchState.reset()
 	var match_node := (load(Net.MATCH_SCENE) as PackedScene).instantiate() as Match
 	match_node.start_view_role = String(MatchSeries.role_of_player(MatchSeries.view_player))

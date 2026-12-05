@@ -46,6 +46,12 @@ static func banner_ready() -> bool:
 	return float(Time.get_ticks_msec() - _start_msec) / 1000.0 >= _wait
 
 
+## The game stood still for `msec` (the Esc menu on one computer): the animation did too, so wait longer.
+static func postpone(msec: int) -> void:
+	if _start_msec >= 0:
+		_start_msec += msec
+
+
 static func _start(wait_seconds: float) -> void:
 	_start_msec = Time.get_ticks_msec()
 	_wait = wait_seconds

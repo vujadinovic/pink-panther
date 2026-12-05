@@ -51,6 +51,7 @@ func _ready() -> void:
 	if MatchSeries.active:
 		# A series of rounds (roles swap, a new map every round): scripts/match/match_series.gd.
 		add_child(SeriesDirector.new())
+	add_child(PauseMenu.new())  # Esc: resume, restart (one computer), main menu, exit
 	if auto_start_local and not Net.is_networked():
 		spawn_character(Roles.PANTHER)
 		spawn_character(Roles.CLOUSEAU)
