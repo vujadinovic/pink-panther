@@ -92,7 +92,7 @@ computer.
 - **3 ability slots** per character (keys I/O/P; in local mode Clouseau uses `,` `.` `/`). The Panther's slots
   are empty (ABIL-P). **Clouseau's abilities** (all aimed along the way he looks = his last move direction, all
   made of the arm drawn by `ClouseauArmRig` and a world object that plays on every peer):
-  - **I Speed Up** (10 s cooldown, `SpeedUpAbility`): +40% speed for 3 s (a local speed modifier `speed_up`;
+  - **I Speed Up** (10 s cooldown, `SpeedUpAbility`): +40% speed for 2.1 s (a local speed modifier `speed_up`;
     it multiplies with the Enter boost and with slows). Every peer draws speed streaks behind him.
   - **Net (not in the loadout since 2026-12-05, replaced by Speed Up; the code stays and `tests/abil_c/` still
     tests it by putting it back into slot I)** (7.5 s cooldown): a net thrown 6 tiles; Clouseau keeps walking at full speed while he throws. It opens in flight. When its center is within 0.5 tile of

@@ -9,7 +9,7 @@ const MODIFIER_ID: StringName = &"speed_up"
 ## Speed multiplier while it lasts (1.4 = +40%).
 @export var speed_multiplier: float = 1.4
 ## Seconds it lasts.
-@export var duration: float = 3.0
+@export var duration: float = 2.1
 @export var streak_color: Color = Color(1.0, 0.93, 0.6, 0.75)
 
 ## Seconds of streaks left (every peer).
@@ -20,7 +20,7 @@ var _phase: float = 0.0
 func _init() -> void:
 	ability_id = &"speed_up"
 	display_name = "Speed Up"
-	description = "Run 40% faster for 3 s. Stacks with the Enter boost."
+	description = "Run 40% faster for 2.1 s. Stacks with the Enter boost."
 	cooldown = 10.0
 	hud_color = Color("e8b93a")
 
