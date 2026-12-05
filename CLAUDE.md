@@ -48,6 +48,14 @@ computer.
   `tools/generate_museum.gd` (300 seeds, keeps the fairest; `-- seed=N` fixes one); regenerate, then run
   `build_map.gd` with the layout and out above. **Exits:** 0 = Panther's corner, 1 = Clouseau's corner, 2 and 3 = top
   and bottom middle. Spawn to diamond about 22 s (Panther) / 23.5 s (Clouseau). Test: `godot --headless res://tests/museum_test.tscn`.
+- **Winding maps** (`serpent_gallery`, `sculpture_garden`, `grand_atrium`, 100x47, preview in
+  `docs/winding_maps_preview.png`): curvy corridors and big open halls (loops, no chokepoint door), the same mirror
+  setup as the museum (Panther top-left, Clouseau bottom-left, the diamond in a vault on the right, exits 0-3 the
+  same), spawn to diamond about 16.5 s. **Serpent Gallery**: an S-shaped gallery with halls at the bends and short
+  cuts through its walls. **Sculpture Garden**: round courtyards with sculptures, linked by meandering paths.
+  **Grand Atrium**: one huge pillared atrium in the middle, switch-back corridors around it. They come from
+  `python3 tools/generate_winding_maps.py` (writes the three layouts + the preview), then `build_map.gd` per map.
+  Test: `godot --headless res://tests/winding_maps_test.tscn` (must print `WINDING MAPS TEST: PASS`).
 - **Museum hazards (affect only the Panther, never kill; layout symbols `h v n s e w`):** 6 **laser barriers**
   (`LaserBarrier`) and 8 **security cameras** (`SecurityCamera`, sweeping cone). A laser hit or being seen **reveals
   the Panther to Clouseau through the fog for 3 s** (a laser also slows him for 1 s). **Lasers are always on**
