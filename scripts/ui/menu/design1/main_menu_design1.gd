@@ -73,7 +73,7 @@ func _build() -> void:
 	_build_name_corner()
 
 	# Title and subtitle.
-	var title := D1Style.label("PINK HEIST", &"title", 128, D1Style.PINK, 0)
+	var title := D1Style.label("PINK HEIST", &"logo", 128, D1Style.PINK, 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_shadow_color", D1Style.INK)
 	title.add_theme_constant_override("shadow_offset_x", 9)
@@ -104,7 +104,7 @@ func _build() -> void:
 	vs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vs_box.add_theme_stylebox_override("panel", D1Style.box(D1Style.WHITE, D1Style.INK, 5.0))
 	_place(vs_box, Vector2(960.0 - 74.0, 418.0), Vector2(148.0, CARD_Y + D1RoleCard.CARD_SIZE.y - 418.0))
-	var vs := D1Style.label("VS", &"title", 44, D1Style.PINK, 0)
+	var vs := D1Style.label("VS", &"logo", 44, D1Style.PINK, 0)
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

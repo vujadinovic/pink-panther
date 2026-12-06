@@ -92,7 +92,7 @@ func _ready() -> void:
 	_title_label.position = Vector2(TEXT_X, 92.0)
 	_title_label.size = Vector2(TEXT_W, 0.0)
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_label.add_theme_constant_override("line_spacing", -14)
+	_title_label.add_theme_constant_override("line_spacing", -6)
 	# A dark outline keeps the pink / brown letters sharp on the white card.
 	_title_label.add_theme_color_override("font_outline_color", D1Style.INK)
 	_title_label.add_theme_constant_override("outline_size", 8)
@@ -105,8 +105,7 @@ func _ready() -> void:
 	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel.add_child(_subtitle_label)
 	# The reason sits under the title, which takes one or two lines.
-	_title_label.resized.connect(func() -> void:
-		_subtitle_label.position = Vector2(TEXT_X, _title_label.position.y + _title_label.size.y + 14.0))
+	_title_label.resized.connect(_place_subtitle)
 	_hint_label = D1Style.label("", &"title", 28, D1Style.INK, 1)
 	_hint_label.position = Vector2(TEXT_X, BANNER_SIZE.y - 40.0 - 26.0)
 	_panel.add_child(_hint_label)
@@ -190,6 +189,14 @@ func _show(winner: StringName, reason: StringName) -> void:
 		chip.content_margin_bottom = 10.0
 		_you_label.add_theme_stylebox_override("normal", chip)
 	_hint_label.text = "" if Net.is_networked() else "PRESS R TO PLAY AGAIN"
+	_place_subtitle()
+	_place_subtitle.call_deferred()
+
+
+## Under the title, which takes one or two lines (the title's size can lag one frame behind its text).
+func _place_subtitle() -> void:
+	var title_height: float = maxf(_title_label.size.y, _title_label.get_minimum_size().y)
+	_subtitle_label.position = Vector2(TEXT_X, _title_label.position.y + title_height + 14.0)
 
 
 func _pop_in() -> void:

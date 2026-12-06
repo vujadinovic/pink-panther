@@ -1,7 +1,8 @@
 class_name D1Style
 extends RefCounted
 ## Menu design 1 ("museum exhibit", dizajn/dizajn1.png): colors, fonts and the hard-shadow box.
-## Light pink room, dark plum outlines, hot pink accents, pixel fonts (Silkscreen, Pixelify Sans).
+## Light pink room, dark plum outlines, hot pink accents. Text in Nunito (a clean rounded font, since
+## 2026-12-06: the pixel fonts were hard to read); only the big logo and VS stay pixel (Silkscreen).
 
 const BG := Color("fff0f5")
 const INK := Color("2a1530")
@@ -24,31 +25,40 @@ const SHADOW := Vector2(9.0, 9.0)
 const SILKSCREEN: FontFile = preload("res://assets/ui/fonts/silkscreen_regular.ttf")
 const SILKSCREEN_BOLD: FontFile = preload("res://assets/ui/fonts/silkscreen_bold.ttf")
 const PIXELIFY: FontFile = preload("res://assets/ui/fonts/pixelify_sans.ttf")
+## Nunito (OFL, assets/ui/fonts/OFL_nunito.txt), a variable font: weight 200-1000. Has č ć š ž đ.
+const NUNITO: FontFile = preload("res://assets/ui/fonts/nunito.ttf")
 
 static var _fonts: Dictionary = {}
 
 
-## Pixel font. kind: &"title" (Silkscreen Bold), &"caps" (Silkscreen), &"body" (Pixelify 400),
-## &"bold" (Pixelify 700). spacing: extra px between letters.
+## kind: &"logo" (pixel Silkscreen Bold: the big PINK HEIST and VS only), &"title" (Nunito Black),
+## &"caps" (Nunito ExtraBold, for small labels in capitals), &"bold" (Nunito ExtraBold), &"body"
+## (Nunito Bold). spacing: extra px between letters.
 static func font(kind: StringName, spacing: int = 0) -> Font:
 	var key: String = "%s:%d" % [kind, spacing]
 	if _fonts.has(key):
 		return _fonts[key] as Font
 	var variation := FontVariation.new()
 	match kind:
-		&"title":
+		&"logo":
 			variation.base_font = SILKSCREEN_BOLD
-		&"caps":
-			variation.base_font = SILKSCREEN
-		&"bold":
-			variation.base_font = PIXELIFY
-			variation.variation_opentype = {"wght": 700}
+		&"title":
+			variation.base_font = NUNITO
+			variation.variation_opentype = _weight(900)
+		&"caps", &"bold":
+			variation.base_font = NUNITO
+			variation.variation_opentype = _weight(800)
 		_:
-			variation.base_font = PIXELIFY
-			variation.variation_opentype = {"wght": 400}
+			variation.base_font = NUNITO
+			variation.variation_opentype = _weight(700)
 	variation.spacing_glyph = spacing
 	_fonts[key] = variation
 	return variation
+
+
+## A variable font's weight axis (the key must be the OpenType tag as a number, not the string "wght").
+static func _weight(value: int) -> Dictionary:
+	return {TextServerManager.get_primary_interface().name_to_tag("wght"): value}
 
 
 static func label(text: String, kind: StringName, size: int, color: Color, spacing: int = 0) -> Label:
