@@ -1,0 +1,52 @@
+# Perf report: lead/perf (2026-12-06)
+
+Machine: Intel UHD 620, quiet (load average about 1). Benchmark `tests/perf/bench_match.tscn`, real window, vsync off,
+12 s per map. Single runs; treat +-5% as noise.
+
+## Results (main 822136a -> lead/perf)
+
+| map | fps | frame avg ms | draw calls | nodes |
+|---|---|---|---|---|
+| standard | 187 -> 309 | 5.35 -> 3.23 | 824 -> 104 | 493 -> 224 |
+| museum | 224 -> 340 | 4.46 -> 2.94 | 444 -> 87 | 554 -> 198 |
+| grand_atrium | 198 -> 325 | 5.05 -> 3.07 | 686 -> 95 | 530 -> 212 |
+
+With vsync on (the normal game) the frame rate stays at the monitor's; the gain is a shorter frame (more headroom on
+weak laptops, no drops on the big maps).
+
+## Where the time went
+- Rendering: switching `Map/World/Decor` off took the standard map from 824 to 81 draw calls and from 187 to 323 FPS.
+  Every circle, polygon and polyline of a `DecorItem` was its own draw call (rects are batched by the renderer,
+  polygons are not).
+- CPU: all `_process` / `_physics_process` callbacks of a running match measured one by one: the fog polygon is about
+  1 ms per physics step while the viewer moves (160 rays 0.3 ms, the rest is the walk through the hit wall); everything
+  else together is about 0.25 ms.
+- Network: the character `MultiplayerSynchronizer` had interval 0, so it sent every rendered frame, while the synced
+  fields change only in the physics step.
+
+## Changes
+1. `DecorItem` records its shapes once (same order, same geometry as `draw_*`: circles 64 segments, Godot's polyline
+   strip, `Geometry2D.triangulate_polygon`) into one colored triangle list and draws it with
+   `RenderingServer.canvas_item_add_triangle_array`: one draw call per item.
+2. `MuseumDecor` puts every piece with the same base y into one `DecorItem` (`add_part(kind, width, variant, offset)`).
+   y-sort sees one node per row; inside a row the pieces keep the order they were placed in, which is the order the
+   y-sort tie-break used before, so overlaps draw the same.
+3. `NetSync`: `replication_interval` = 0.75 physics step. Host send rate: 60 FPS 65 -> 65 packets/s (unchanged),
+   144 FPS 148 -> 77, uncapped 301 -> 76 packets/s (21.6 -> 5.9 KB/s).
+
+## Same look
+`tests/perf/decor_batch_test.tscn` renders the items (every kind and variant, at scale 1 and 0.75) and every map at
+4 camera spots, the old way and the new way, and compares the pixels. Differences: 0.005-0.03% of a screen, all
+single pixels on the edges of polylines (the sconce arms), where the triangle edges round the other way.
+
+## Tried and dropped
+- Fog rays through a wall grid (DDA) in GDScript, with the physics deciding at doors, tile corners and grid lines:
+  correct (only rare 8 px differences inside walls, from the physics' own rounding), but not faster: 0.94 vs 0.99 ms
+  per polygon, slower on the arena. GDScript loops cost as much as the native ray casts.
+
+## Tests (all on this branch)
+main run (no errors), SMOKE, ANIM PREVIEW, ABIL-C, SERIES, MUSEUM, SMALL MAPS, WINDING MAPS, END ANIM, DIAMOND GUARD,
+FOG EQUIV, SCISSORS, PAINT SPILL, PAINTED DOOR, NET, PAUSE MENU, both menu designs, DECOR BATCH: PASS.
+NET EDGE: 17 of 18 in the first full run; `lossy_link` failed once ("the host's Panther never moved here") and passed
+3 of 3 on its own. The scenario has a race: the client stores the Panther's start position when its round starts,
+while the host is already walking (about 0.3 s) over a link with 20-80 ms delay.

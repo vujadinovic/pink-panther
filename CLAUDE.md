@@ -19,7 +19,10 @@ are out of date); this file is current.
   pressed early or twice, 5 rounds in a row, the secret exit, lag spikes and a lossy link are covered by
   `tests/net1/net_edge_test.tscn` (2026-12-05).
 - **Walls and the map art are a "Louvre look"** (ivory marble, paintings, sconces, tables, lamps, busts: `MuseumDecor`,
-  decoration only, no collision). Characters are sprites; the rest is `_draw()` art.
+  decoration only, no collision). Characters are sprites; the rest is `_draw()` art. For speed every `DecorItem`
+  records its shapes once into one colored triangle list (one draw call), and `MuseumDecor` puts all pieces with the
+  same base y into one `DecorItem` (`add_part`), so a row is one node; new decor art must go through the `_d_*`
+  helpers in `decor_item.gd`, not `draw_*` (2026-12-06).
 - **Old clone:** after `git pull`, run `rm -rf .godot` and `godot --headless --import`. A branch made from the old
   `main` edits files that moved to `archive/`: do not merge it blindly, redo the work on a new branch.
 - **Who built what (git history):** the LEAD (`vuja`) the foundation, characters, Panther abilities, series, menu
@@ -235,7 +238,8 @@ per round. More in `MREZA_VODIC.txt` (Serbian: how to play on two computers, fir
   both computers, the host calls `start_match()` (countdown). A rematch / next round first tells the client to stop
   syncing (`_rpc_stop_sync`) so no data arrives for a freed node.
 - **Sync** (`NetSync`): every character gets a `NetInterpolator` and a `MultiplayerSynchronizer` (`position`, `facing`,
-  `move_speed`, `anim`, `anim_phase`). The host sends a **snapshot** of `MatchState` (`get_snapshot(for_role)`, the secret
+  `move_speed`, `anim`, `anim_phase`), sent at most once per physics step (`SYNC_INTERVAL_TICKS`, not every rendered
+  frame: a 144 Hz monitor sent each update twice). The host sends a **snapshot** of `MatchState` (`get_snapshot(for_role)`, the secret
   exit hidden from Clouseau) when something changes and every 0.5 s. An ability use sends `_rpc_play_remote(role, slot)`
   (the other side plays the visuals, `_on_remote_activated`); a world object sends `_rpc_spawn_world_object`; only
   scenes under `res://scenes/abilities/` may be spawned that way, and only by the peer that owns that role.
@@ -305,7 +309,9 @@ Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and t
 Debug: `godot -- nofog` turns the fog off (and draws both characters). `godot -- local` opens one match without the menu.
 Quick looks: `godot res://scenes/characters/character_test.tscn` (movement room),
 `godot res://scenes/characters/anim_preview.tscn` (all animations).
-Benchmark (real window, FPS and draw calls to a file): `godot --display-driver x11 --disable-vsync res://tests/perf/bench_match.tscn -- ab_off map=museum seconds=20 out=bench.txt`; fog grid vs physics check: `res://tests/perf/fog_equiv_test.tscn`.
+Benchmark (real window, FPS and draw calls to a file): `godot --display-driver x11 --disable-vsync res://tests/perf/bench_match.tscn -- ab_off map=museum seconds=20 out=bench.txt`; fog grid vs physics check: `res://tests/perf/fog_equiv_test.tscn`; batched decor vs the old drawing, pixel by
+pixel on every map (needs a window): `godot --display-driver x11 --disable-vsync res://tests/perf/decor_batch_test.tscn`
+(`DECOR BATCH TEST: PASS`).
 Other tools: `tools/build_map.gd`, `tools/analyze_map.gd`, `tools/setup_project.gd` (autoloads, layers, input map),
 `tools/build_tileset.gd`, `tools/generate_*` (maps and art).
 
@@ -545,8 +551,10 @@ Never rename or remove a signal, function or field in a frozen file, and never c
   leaves mid-match the client's A/B log has no match end.
 - Dead-code candidates, not removed (`docs/agent_reports/strict-cleanup.md`): `dash_ability.gd` + `dash.tscn`,
   `ABTest.get_session_id` / `get_install_id`, `Diamond.get_pickup_area`.
-- Performance (`docs/agent_reports/perf-draw.md`): on the museum `MuseumDecor` is most of the draw calls (about 411 of
-  539); batching it is the next big FPS win but may change the look, so it was not done.
+- Performance (`docs/agent_reports/perf-draw.md`, `docs/agent_reports/perf-lead.md`): the decor batching (2026-12-06)
+  took draw calls from 824 to about 100 (FPS +50-65%). The biggest CPU cost left is the fog polygon (about 1 ms per
+  physics step while the viewer moves); a wall-grid ray walk in GDScript was tried and was not faster than the
+  physics rays, so it was dropped.
 - `scripts/ui/end_banner.gd` (`EndBanner`) and `scripts/net/session/main_menu.gd` are only fallbacks now.
 - `# TODO(LEAD)` in `painted_door_ability.gd`: a `Character.teleport_to()` would be cleaner than setting the position.
   `# TODO(NET-2)` in `fog_of_war.gd`: check fog and opponent visibility with remote characters.
