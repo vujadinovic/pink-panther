@@ -3,7 +3,7 @@ extends Node
 ##
 ## - Characters: every computer moves only its own character. A MultiplayerSynchronizer sends its
 ##   position (through NetInterpolator, for smooth movement), facing, speed and animation to the
-##   other computer about 60 times a second.
+##   other computer once per physics step (60 times a second), not once per rendered frame.
 ## - Match state: only the host decides (MatchState.is_authority). The host sends a snapshot of the
 ##   state to the client when something changes, and every 0.5 s for the timer.
 ## - Requests: when the client wants to change the match (an ability effect on the opponent), MatchState
@@ -13,6 +13,11 @@ extends Node
 
 ## Seconds between snapshots while nothing changes (keeps the client's timer in step).
 const SNAPSHOT_INTERVAL: float = 0.5
+## Least time between two character updates, as a share of one physics tick. The synced fields
+## change only in the physics step (60 per second), so sending every rendered frame (144 Hz
+## monitor, no vsync) only repeats them. Under 1 so a 60 Hz frame that comes a little early
+## still sends.
+const SYNC_INTERVAL_TICKS: float = 0.75
 ## Name of the synchronizer added to every character.
 const SYNC_NAME: String = "NetSync"
 ## Only ability scenes may be spawned through the network.
@@ -74,6 +79,7 @@ func prepare_character(character: Character) -> void:
 	synchronizer.name = SYNC_NAME
 	synchronizer.root_path = NodePath("..")
 	synchronizer.replication_config = config
+	synchronizer.replication_interval = SYNC_INTERVAL_TICKS / float(Engine.physics_ticks_per_second)
 	character.add_child(synchronizer)
 
 	var slots: AbilitySlots = character.get_abilities()
