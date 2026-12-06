@@ -4,7 +4,7 @@ extends Control
 ## checker floor along the bottom. The beams flicker a little.
 
 ## Top of the floor (px from the top of the 1080 px screen).
-const FLOOR_TOP: float = 958.0
+const FLOOR_TOP: float = 974.0
 ## Checker square (px).
 const CHECKER: float = 42.0
 ## Beams as from, to pairs on the 1920 x 1080 screen (they run behind the cards and buttons).

@@ -9,7 +9,7 @@ extends Control
 const BUTTON_SIZE := Vector2(340.0, 84.0)
 const SMALL_BUTTON_SIZE := Vector2(196.0, 62.0)
 const CARD_Y: float = 308.0
-const UNLOCK_BUTTON_SIZE := Vector2(327.0, 46.0)
+const UNLOCK_BUTTON_SIZE := Vector2(360.0, 56.0)
 
 enum Page { HOME, HOST, JOIN }
 
@@ -143,10 +143,10 @@ func _build() -> void:
 	# Shown under the picker only for a locked paid map.
 	var unlock_line := _row(0)
 	unlock_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_unlock_button = D1Style.button("DONATE TO UNLOCK", UNLOCK_BUTTON_SIZE, 22)
+	_unlock_button = D1Style.button("DONATE TO UNLOCK", UNLOCK_BUTTON_SIZE, 24)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	unlock_line.add_child(_unlock_button)
-	_place(unlock_line, Vector2(0.0, 674.0), Vector2(size_full().x, 0.0))
+	_place(unlock_line, Vector2(0.0, 678.0), Vector2(size_full().x, 0.0))
 
 	# The three main buttons.
 	var buttons := _row(36)
@@ -155,12 +155,12 @@ func _build() -> void:
 	_join_button = _button("JOIN", _on_join_pressed, true)
 	for b: Button in [_local_button, _host_button, _join_button]:
 		buttons.add_child(b)
-	_place(buttons, Vector2(0.0, 732.0), Vector2(size_full().x, 0.0))
+	_place(buttons, Vector2(0.0, 756.0), Vector2(size_full().x, 0.0))
 
 	# Under the buttons: the hint (HOME), the host row, the join row, and the status line.
 	var panel_area := VBoxContainer.new()
 	panel_area.add_theme_constant_override("separation", 4)
-	_place(panel_area, Vector2(0.0, 830.0), Vector2(size_full().x, 0.0))
+	_place(panel_area, Vector2(0.0, 852.0), Vector2(size_full().x, 0.0))
 	_home_box = D1Style.label("Pick your character. In a network game the other player gets the other one.",
 		&"bold", 26, D1Style.INK)
 	(_home_box as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
