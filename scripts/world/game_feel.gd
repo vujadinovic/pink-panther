@@ -294,7 +294,10 @@ func _poll_characters() -> void:
 
 
 func _on_roll(character: Character) -> void:
-	DustPuff.spawn(character, -character.facing)
+	# The fog lets ~10% through: a puff the viewer cannot see would give the roller's spot away.
+	var viewer: Character = LocalView.get_view_character()
+	if viewer == character or (viewer != null and Vision.can_see(viewer, character)):
+		DustPuff.spawn(character, -character.facing)
 	if _is_view(character.role) and character == LocalView.get_view_character():
 		_kick(character.facing * roll_kick_px)
 		_trauma(0.04)
