@@ -4,6 +4,13 @@
 `docs/MULTIPLAYER_PLAN.md` is the history of the foundation (its numbers and its "do not implement networking" rules
 are out of date); this file is current.
 
+## DEMO BRANCH `demo-game` (2026-12-06): for recording a demo only, never merge into `main`
+
+`MapCatalog` lists only `arena` and `crossroads` (`DEMO_MAPS`, the two smallest maps, the most action) and starts on
+`arena` (`DEFAULT_ID`; the standard map is `STANDARD_ID`). The menu picker and the series rotation show only those two.
+Expected test failures here: `small_maps_test` and `paywall_test` (gallery is hidden); the ability tests that use the
+standard map's cells. Main run, smoke, series and both menu tests pass.
+
 ## Current status (2026-12-05, read from the code of `main`)
 
 - **The game is complete end to end.** Menu (A/B test, two designs) -> Local game, or Host / Join over LAN -> a

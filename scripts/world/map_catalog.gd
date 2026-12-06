@@ -19,9 +19,15 @@ extends RefCounted
 ## them. Loading is not blocked: a network client plays the map the host sends, so only the host
 ## needs to own it (and tests load it directly).
 
-const DEFAULT_ID: String = "standard"
-const DEFAULT_PATH: String = "res://scenes/world/map.tscn"
+## DEMO BRANCH (demo-game): the game starts on "arena" and only DEMO_MAPS are listed (menu picker
+## and series rotation), the two smallest maps, so a recorded demo has more action.
+const DEFAULT_ID: String = "arena"
+const DEFAULT_PATH: String = "res://scenes/world/maps/arena.tscn"
+const STANDARD_ID: String = "standard"
+const STANDARD_PATH: String = "res://scenes/world/map.tscn"
 const MAPS_DIR: String = "res://scenes/world/maps/"
+## Only these maps are listed (empty = every map).
+const DEMO_MAPS: Array[String] = ["arena", "crossroads"]
 
 ## Maps for sale: map id -> product id on the payment server.
 const PAID_MAPS: Dictionary = {"gallery": "map_gallery"}
@@ -33,17 +39,23 @@ static var selected_id: String = DEFAULT_ID
 ## Every map: [{ "id": String, "name": String, "path": String }], the standard one first,
 ## then the folder's maps sorted by id.
 static func list_maps() -> Array[Dictionary]:
-	var maps: Array[Dictionary] = [{"id": DEFAULT_ID, "name": "Standard", "path": DEFAULT_PATH}]
+	var maps: Array[Dictionary] = [{"id": STANDARD_ID, "name": "Standard", "path": STANDARD_PATH}]
 	var ids: Array[String] = []
 	for file: String in ResourceLoader.list_directory(MAPS_DIR):
 		# Exported games may list "x.tscn.remap"; the resource is still loaded as "x.tscn".
 		var clean: String = file.trim_suffix(".remap")
-		if clean.ends_with(".tscn") and clean.get_basename() != DEFAULT_ID:
+		if clean.ends_with(".tscn") and clean.get_basename() != STANDARD_ID:
 			ids.append(clean.get_basename())
 	ids.sort()
 	for id: String in ids:
 		maps.append({"id": id, "name": id.capitalize(), "path": MAPS_DIR + id + ".tscn"})
-	return maps
+	if DEMO_MAPS.is_empty():
+		return maps
+	var demo: Array[Dictionary] = []
+	for entry: Dictionary in maps:
+		if DEMO_MAPS.has(String(entry["id"])):
+			demo.append(entry)
+	return demo
 
 
 ## True for a paid map this computer has not unlocked.
@@ -84,7 +96,7 @@ static func get_map_name(id: String) -> String:
 	for entry: Dictionary in list_maps():
 		if entry["id"] == id:
 			return entry["name"]
-	return "Standard"
+	return get_map_name(DEFAULT_ID) if has_map(DEFAULT_ID) else "Arena"
 
 
 ## Called by Match right after its scene is instanced (not in the tree yet): replace the "Map"
