@@ -89,7 +89,43 @@ func _run() -> void:
 		seen[_sfx.play_log[i]] = true
 		_check(i == 0 or _sfx.play_log[i] != _sfx.play_log[i - 1], "the caught sound repeated")
 	_check(seen.size() == SfxPlayer.CAUGHT_VARIANTS.size(), "not every caught sound was played: %s" % [seen.keys()])
+
+	# The end of the round (a single match, no series): the winner's round jingle, once, and the music ducks.
+	_sfx.play_log.clear()
+	MatchState.request_end(Roles.CLOUSEAU, MatchTypes.REASON_TIME_UP)
+	await _frames(5)
+	_check(_count(&"clouseau_round_win") == 1, "time up: %s (expected clouseau_round_win once)" % [_sfx.play_log])
+	var music: MusicPlayer = get_tree().root.get_node_or_null(MusicPlayer.NODE_NAME) as MusicPlayer
+	if music != null:
+		await _frames(30)
+		_check(music.volume_db < MusicPlayer.VOLUME_DB - 6.0, "the music was not ducked (%.1f dB)" % music.volume_db)
+	_check_series_jingles()
 	_finish()
+
+
+## Which jingle a round's end plays in a series (MatchSeries driven by hand, as SeriesDirector does).
+func _check_series_jingles() -> void:
+	MatchSeries.start(Roles.PANTHER, MapCatalog.DEFAULT_ID)
+	# Round 1: player 0 (Panther) wins. Round 2: player 1 (now Panther) wins: one in a row each, no series win.
+	_round(1, Roles.PANTHER, MatchTypes.REASON_ESCAPED, &"panther_round_win")
+	_round(2, Roles.PANTHER, MatchTypes.REASON_ESCAPED, &"panther_round_win")
+	# Round 3: player 1 is Clouseau and wins on time: two in a row, he wins the series.
+	_round(3, Roles.CLOUSEAU, MatchTypes.REASON_TIME_UP, &"clouseau_series_win")
+	MatchSeries.restart()
+	_round(1, Roles.CLOUSEAU, MatchTypes.REASON_CAUGHT, &"clouseau_round_win")
+	_round(2, Roles.PANTHER, MatchTypes.REASON_ESCAPED, &"panther_series_win")
+	MatchSeries.restart()
+	_round(1, Roles.PANTHER, MatchTypes.REASON_DISCONNECT, &"")
+	MatchSeries.stop()
+	MapCatalog.selected_id = MapCatalog.DEFAULT_ID
+
+
+func _round(round_index: int, winner_role: StringName, reason: StringName, expected: StringName) -> void:
+	MatchSeries.round_index = round_index
+	MatchSeries.round_done = false
+	MatchSeries.record_round(winner_role, reason)
+	var got: StringName = SfxPlayer.win_jingle_for(winner_role, reason)
+	_check(got == expected, "round %d won by %s (%s): jingle '%s', expected '%s'" % [round_index, winner_role, reason, got, expected])
 
 
 ## Run `action`, then the sound `sound_id` must have been asked for exactly once.

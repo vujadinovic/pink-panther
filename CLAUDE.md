@@ -290,6 +290,13 @@ Development runs that must not count: `godot -- ab_off`. The repo is public, so 
   second 6 and its end flows into the song's opening bass line, with no audible end or restart. One player lives on the
   tree root (node `Music`), `Match` calls `MusicPlayer.ensure()`, it keeps playing across rounds and fades out by itself
   when no match exists for 2.5 s (back in the menu). Test: `--fixed-fps 60 res://tests/music_test.tscn`.
+- **Sound effects and victory jingles** (`SfxPlayer`, `scripts/audio/sfx_player.gd`, node `Sfx` on the tree root, files and
+  sources in `assets/audio/sfx/README.txt`): it only listens and plays ability / roll / diamond / catch sounds on every
+  peer. **When a round ends the winner's jingle plays**: `panther_round_win` / `clouseau_round_win` for a round (time up
+  counts as Clouseau's; a single match too), `panther_series_win` / `clouseau_series_win` instead for the round that wins
+  the series (`SfxPlayer.win_jingle_for`); none when a player left. It waits for `EndCutscene.banner_ready()` (starts with
+  the end banner, after the catch sound) and ducks the theme song meanwhile (`MusicPlayer.duck`, -24 dB). Test:
+  `--fixed-fps 60 res://tests/sfx_test.tscn`.
 - Art: Panther and Clouseau are sprites (`assets/player_64/`, `assets/inspector_64/`, 64x64 frames, 8 directions, walk,
   idle breath, roll / slide; shown at `sprite_scale` 1.4; generators in `tools/*.py`, sources in `art_source/`). Tiles in
   `assets/world/`. Everything else is `_draw()` art in flat colors with an outline. Walls: two shades, dark top and

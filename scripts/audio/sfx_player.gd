@@ -11,6 +11,9 @@ extends Node
 ##  - a cut Lasso (the projectile enters its CUT stage), Speed Up (the owner's `ability_activated`),
 ##    a roll / slide (the character's synced `anim`), the diamond being taken.
 ## The Panther being caught (`match_ended` with reason `caught`) plays a random sad sound (CAUGHT_VARIANTS).
+## The end of a round plays the winner's victory jingle (`win_jingle_for`): a short one for a round, a long one for the
+## round that wins the whole series. It waits for the end animation (`EndCutscene.banner_ready()`), so it starts with
+## the end banner and does not cover the catch sound; the theme song is ducked while it plays (`MusicPlayer.duck`).
 ## The sound files are in `assets/audio/sfx/` (free Mixkit sound effects, see `assets/audio/sfx/README.txt`).
 
 const NODE_NAME: String = "Sfx"
@@ -33,6 +36,10 @@ const SOUNDS: Dictionary = {
 	&"caught": {"file": "caught.wav", "db": -6.0},
 	&"caught_horn": {"file": "caught_horn.wav", "db": -6.0},
 	&"caught_boing_horn": {"file": "caught_boing_horn.wav", "db": -6.0},
+	&"panther_round_win": {"file": "panther_round_win.ogg", "db": -5.0},
+	&"clouseau_round_win": {"file": "clouseau_round_win.ogg", "db": -5.0},
+	&"panther_series_win": {"file": "panther_series_win.ogg", "db": -5.0},
+	&"clouseau_series_win": {"file": "clouseau_series_win.ogg", "db": -5.0},
 }
 ## The Panther being caught plays one of these at random (never the same one twice in a row).
 const CAUGHT_VARIANTS: Array[StringName] = [&"caught", &"caught_horn", &"caught_boing_horn"]
@@ -50,6 +57,8 @@ var _bound_match: Node = null
 var _objects_root: Node = null
 var _anims: Dictionary = {}
 var _cut_lassos: Dictionary = {}
+## The victory jingle waiting for the end banner (&"" = none).
+var _pending_jingle: StringName = &""
 
 
 ## Make the player if there is none (safe to call for every match).
@@ -105,6 +114,13 @@ func _process(_delta: float) -> void:
 		_bind_match(current)
 	_poll_characters()
 	_poll_lassos()
+	if _pending_jingle != &"" and EndCutscene.banner_ready():
+		var jingle: StringName = _pending_jingle
+		_pending_jingle = &""
+		play(jingle)
+		var stream: AudioStream = get_stream(jingle)
+		if stream != null:
+			MusicPlayer.duck(get_tree(), stream.get_length())
 
 
 func _bind_match(match_node: Node) -> void:
@@ -115,6 +131,7 @@ func _bind_match(match_node: Node) -> void:
 	_objects_root = null
 	_anims.clear()
 	_cut_lassos.clear()
+	_pending_jingle = &""  # a new round opened before the last one's jingle could play
 	var typed := match_node as Match
 	if typed == null or typed.get_map() == null:
 		return
@@ -141,9 +158,29 @@ func _on_effect_ended(role: StringName, effect_id: StringName) -> void:
 		play(&"lights_on")
 
 
-func _on_match_ended(_winner_role: StringName, reason: StringName) -> void:
+func _on_match_ended(winner_role: StringName, reason: StringName) -> void:
 	if reason == &"caught":
 		play_caught()
+	# Deferred: SeriesDirector records the round in its own match_ended handler, which runs after this one.
+	_queue_win_jingle.call_deferred(winner_role, reason)
+
+
+func _queue_win_jingle(winner_role: StringName, reason: StringName) -> void:
+	if MatchState.phase == MatchTypes.Phase.ENDED:
+		_pending_jingle = win_jingle_for(winner_role, reason)
+
+
+## The victory jingle for the end of a round (&"" = none): the winner's series jingle when this round won the series
+## (two round wins in a row), else the winner's round jingle (also for a single match without a series). Time up is a
+## round won by Clouseau. A player leaving has no jingle. Call it after `MatchSeries.record_round()`.
+static func win_jingle_for(winner_role: StringName, reason: StringName) -> StringName:
+	if reason == MatchTypes.REASON_DISCONNECT:
+		return &""
+	if winner_role != Roles.PANTHER and winner_role != Roles.CLOUSEAU:
+		return &""
+	var series_won: bool = MatchSeries.active and not MatchSeries.aborted and MatchSeries.series_winner >= 0 \
+			and MatchSeries.role_of_player(MatchSeries.series_winner) == winner_role
+	return StringName("%s_%s_win" % [winner_role, "series" if series_won else "round"])
 
 
 func _on_diamond_holder_changed(holder_role: StringName) -> void:

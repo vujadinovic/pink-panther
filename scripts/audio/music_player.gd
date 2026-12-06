@@ -16,9 +16,13 @@ const SILENT_DB: float = -60.0
 ## Seconds without a match before the music fades out, and the length of the fade-in / fade-out.
 const GRACE_TIME: float = 2.5
 const FADE_TIME: float = 1.5
+## Level (dB) while a victory jingle plays over it (`duck`), and how fast it goes down and back up (seconds).
+const DUCK_DB: float = -24.0
+const DUCK_FADE_TIME: float = 0.25
 
 var _no_match_time: float = 0.0
 var _fading_out: bool = false
+var _duck_left: float = 0.0
 
 
 ## Start the music if it is not playing yet (safe to call for every match).
@@ -43,6 +47,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## Make the music quieter for `seconds` (a victory jingle plays over it), then bring it back.
+static func duck(tree: SceneTree, seconds: float) -> void:
+	var existing: MusicPlayer = tree.root.get_node_or_null(NODE_NAME) as MusicPlayer
+	if existing != null:
+		existing._duck_left = maxf(existing._duck_left, seconds)
+
+
 ## Play (from the start when stopped) and fade in.
 func resume() -> void:
 	_no_match_time = 0.0
@@ -62,7 +73,12 @@ func _process(delta: float) -> void:
 		_fading_out = false
 	if _no_match_time > GRACE_TIME:
 		_fading_out = true
-	var target: float = SILENT_DB if _fading_out else VOLUME_DB
-	volume_db = move_toward(volume_db, target, delta * (VOLUME_DB - SILENT_DB) / FADE_TIME)
+	_duck_left = maxf(_duck_left - delta, 0.0)
+	var ducked: bool = _duck_left > 0.0
+	var target: float = SILENT_DB if _fading_out else (DUCK_DB if ducked else VOLUME_DB)
+	var rate: float = (VOLUME_DB - SILENT_DB) / FADE_TIME
+	if not _fading_out and volume_db >= DUCK_DB - 0.5:
+		rate = (VOLUME_DB - DUCK_DB) / DUCK_FADE_TIME  # ducking and coming back are quick
+	volume_db = move_toward(volume_db, target, delta * rate)
 	if _fading_out and volume_db <= SILENT_DB + 0.1:
 		stop()

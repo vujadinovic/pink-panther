@@ -21,3 +21,13 @@ diamond.wav               Crystal chime (3108)                 the Panther takes
 caught.wav                Short sad trombone (alternative A)   the Panther is caught: one of three, at random
 caught_horn.wav           Cartoon sad party horn (527)         the same (variant)
 caught_boing_horn.wav     Boing hit (2894) + sad party horn (527)  the same (variant)
+
+Victory jingles (played by SfxPlayer when a round ends, with the end banner; the theme song is ducked meanwhile).
+Source: the team's own files ("sredjen zvuk" folder, 2026-12-06), loudness leveled (loudnorm -16 LUFS, peak -1.5 dB)
+and converted to OGG Vorbis with FFmpeg.
+
+File                      Source file                          Played when
+panther_round_win.ogg     pink panter mala pobeda.mp3          the Panther wins a round (or a single match)
+clouseau_round_win.ogg    kluzo mala pobeda.mp3                Clouseau wins a round (catch or time up)
+panther_series_win.ogg    pink panter velika pobeda.mp3        the round that wins the whole series, Panther won it
+clouseau_series_win.ogg   kluzo velika pobeda.mp3              the round that wins the whole series, Clouseau won it
