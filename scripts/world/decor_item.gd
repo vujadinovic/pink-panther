@@ -8,7 +8,9 @@ extends Node2D
 ## draw call for every polygon (about 10-20 per item, most of a frame's draw calls on a big
 ## map). So the shapes are recorded once into one colored triangle list, in the same order and
 ## with the same geometry as the draw_* calls (circles 64 segments, Godot's polyline strips),
-## and drawn as ONE command: one draw call per item, the same picture.
+## and drawn as ONE command: one draw call per item, the same picture. MuseumDecor also puts all
+## pieces with the same base line (y) into one DecorItem (add_part): y-sorting sees one node per
+## row instead of one per piece, and the pieces keep their order.
 
 enum Kind { PAINTING, SCONCE, TABLE, FLOOR_LAMP, PEDESTAL }
 ## What sits on a console table.
@@ -47,6 +49,11 @@ var width: float = 64.0
 ## Picks the painting's palette and subject, and the table's ornament.
 var variant: int = 0
 
+# Every piece of this item: [kind, width, variant, offset from the item's origin]. The first is
+# the one setup() made.
+var _parts: Array[Array] = []
+# Offset of the piece being recorded.
+var _offset := Vector2.ZERO
 # The recorded triangle list (empty = not recorded yet).
 var _points := PackedVector2Array()
 var _colors := PackedColorArray()
@@ -58,6 +65,27 @@ func setup(item_kind: Kind, item_width: float, item_variant: int) -> void:
 	kind = item_kind
 	width = item_width
 	variant = item_variant
+	_parts = [[item_kind, item_width, item_variant, Vector2.ZERO]]
+	_clear_recording()
+
+
+## One more piece drawn by this item, after the others, `offset` px from its origin. The item
+## is y-sorted by its own origin, so give it only pieces whose base has the same y.
+func add_part(item_kind: Kind, item_width: float, item_variant: int, offset: Vector2) -> void:
+	if _parts.is_empty():
+		setup(item_kind, item_width, item_variant)
+		_parts[0][3] = offset
+		return
+	_parts.append([item_kind, item_width, item_variant, offset])
+	_clear_recording()
+
+
+## Number of pieces this item draws.
+func get_part_count() -> int:
+	return _parts.size()
+
+
+func _clear_recording() -> void:
 	_points = PackedVector2Array()
 	_colors = PackedColorArray()
 	_indices = PackedInt32Array()
@@ -66,14 +94,27 @@ func setup(item_kind: Kind, item_width: float, item_variant: int) -> void:
 
 func _draw() -> void:
 	if not batch_draw:
-		_draw_shapes()
+		for part: Array in _parts:
+			draw_set_transform(part[3])
+			_draw_part(part)
+		draw_set_transform(Vector2.ZERO)
 		return
 	if _indices.is_empty():
 		_recording = true
-		_draw_shapes()
+		for part: Array in _parts:
+			_offset = part[3]
+			_draw_part(part)
+		_offset = Vector2.ZERO
 		_recording = false
 	if not _indices.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _indices, _points, _colors)
+
+
+func _draw_part(part: Array) -> void:
+	kind = part[0]
+	width = part[1]
+	variant = part[2]
+	_draw_shapes()
 
 
 func _draw_shapes() -> void:
@@ -258,6 +299,9 @@ func _draw_pedestal() -> void:
 ## Appends vertices of one color and the triangles `tris` (indices into `verts`).
 func _emit(verts: PackedVector2Array, color: Color, tris: PackedInt32Array) -> void:
 	var base: int = _points.size()
+	if _offset != Vector2.ZERO:
+		for i in verts.size():
+			verts[i] += _offset
 	_points.append_array(verts)
 	for i in verts.size():
 		_colors.append(color)

@@ -5,6 +5,8 @@ extends Node2D
 ## along the side walls of big rooms. Decoration has no collision and no gameplay effect.
 ## Placement depends only on the map's cells, so every peer builds the same decoration.
 ## Lives at Map/World/Decor (y-sorted), added by tools/build_map.gd.
+## Pieces whose base has the same y share one DecorItem (one node and one draw call per row,
+## the pieces in the order they were placed; see DecorItem).
 
 ## Tile size in px (1 tile = 64 px).
 const TILE: int = 64
@@ -23,12 +25,17 @@ const TILE: int = 64
 ## About one side-wall spot in this many gets a bust on a pedestal.
 @export var pedestal_rarity: int = 9
 
+## False gives every piece its own DecorItem (the old way; tests compare both).
+static var merge_rows: bool = true
+
 var _walls: TileMapLayer
 var _floor: TileMapLayer
 var _keep_out_rects: Array[Rect2] = []
 var _keep_out_points: Array[Vector2] = []
 var _hazard_segments: Array[PackedVector2Array] = []
 var _furniture_spots: Array[Vector2] = []
+# Base y (px) -> the DecorItem that draws that row.
+var _rows: Dictionary = {}
 
 
 func _ready() -> void:
@@ -41,6 +48,7 @@ func _ready() -> void:
 func build() -> void:
 	for child: Node in get_children():
 		child.free()
+	_rows.clear()
 	_walls = get_parent().get_node_or_null("Walls") as TileMapLayer
 	if _walls == null:
 		return
@@ -236,7 +244,13 @@ func _decorate_side_walls() -> void:
 
 
 func _add(kind: DecorItem.Kind, at: Vector2, item_width: float, variant: int) -> void:
+	var spot: Vector2 = at.round()
+	if merge_rows and _rows.has(spot.y):
+		var row: DecorItem = _rows[spot.y]
+		row.add_part(kind, item_width, variant, spot - row.position)
+		return
 	var item := DecorItem.new()
-	item.position = at.round()
+	item.position = spot
 	item.setup(kind, item_width, variant)
 	add_child(item)
+	_rows[spot.y] = item
