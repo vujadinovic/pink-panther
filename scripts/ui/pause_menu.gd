@@ -177,7 +177,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	var panel_box: StyleBox
 	if _design2:
-		panel_box = D2Style.box(D2Style.NIGHT, 14, D2Style.PINK, 3)
+		panel_box = D2Style.box(D2Style.PAPER, 24, D2Style.PINK_INK, 5)
 	else:
 		panel_box = D1Style.box(D1Style.BG, D1Style.INK, 4.0, D1Style.INK)
 	panel_box.content_margin_left = 56.0
@@ -207,10 +207,10 @@ func _build() -> void:
 func _add_label(column: VBoxContainer, text: String, font_size: int, title: bool) -> void:
 	var label: Label
 	if _design2:
-		label = D2Style.label(text, D2Style.BLACK if title else D2Style.MONO_BOLD, font_size,
-				D2Style.PINK if title else D2Style.CREAM, 2)
+		label = D2Style.label(text, D2Style.BLACK if title else D2Style.BOLD, font_size,
+				D2Style.PINK_INK if title else D2Style.PLUM, 1)
 	else:
-		label = D1Style.label(text, &"title" if title else &"body", font_size, D1Style.INK)
+		label = D1Style.label(text, &"title" if title else &"bold", font_size, D1Style.INK)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(label)
 

@@ -1,23 +1,24 @@
 class_name D2MapBlueprint
 extends Control
-## Menu design 2: the map picker as a blueprint. ‹ [map drawing] NAME / size, exits, hazards / dots ›.
-## The drawing is built once per map from the map scene (walls, exits, spawns, diamond), like
-## scripts/ui/menu/map_preview.gd but in blueprint colors, plus a few facts for the text.
+## Menu design 2: the map picker. ‹ [map drawing] NAME / size, exits, hazards / dots ›, on a light
+## pink panel (it was a blue blueprint until 2026-12-06; the class name stayed). The drawing is
+## built once per map from the map scene (walls, exits, spawns, diamond), like
+## scripts/ui/menu/map_preview.gd, plus a few facts for the text.
 
 signal step_requested(step: int)
 
 const BOX_SIZE := Vector2(948.0, 180.0)
 const IMAGE_BOX := Rect2(108.0, 15.0, 420.0, 150.0)
-const INFO_X: float = 556.0
-const INFO_WIDTH: float = 290.0
+const INFO_X: float = 552.0
+const INFO_WIDTH: float = 300.0
 const NAME_SIZE: int = 40
 
-const WALL := Color(0.59, 0.80, 1.0, 0.92)
-const FLOOR := Color(1.0, 1.0, 1.0, 0.07)
-const EXIT := Color("6effaa")
-const PANTHER := Color("ff4fa8")
-const CLOUSEAU := Color("d8b26e")
-const DIAMOND := Color.WHITE
+const WALL := Color("d6267f")
+const FLOOR := Color(1.0, 1.0, 1.0, 1.0)
+const EXIT := Color("1fae5b")
+const PANTHER := Color("3a0b2a")
+const CLOUSEAU := Color("b5793a")
+const DIAMOND := Color("2f9fe0")
 
 ## map path -> {"texture": Texture2D, "tiles": Vector2i, "exits": int, "lasers": int, "cameras": int}
 static var _cache: Dictionary = {}
@@ -40,12 +41,12 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prev_button = _arrow("‹", -1, 18.0)
 	next_button = _arrow("›", 1, BOX_SIZE.x - 18.0 - 64.0)
-	_name = D2Style.label("", D2Style.BLACK, NAME_SIZE, Color("e6f2ff"), 2)
+	_name = D2Style.label("", D2Style.BLACK, NAME_SIZE, D2Style.PLUM)
 	D2Style.place(_name, Vector2(INFO_X, 24.0))
 	add_child(_name)
-	_meta = D2Style.label("", D2Style.MONO, 19, D2Style.BLUE)
-	_meta.add_theme_constant_override("line_spacing", 4)
-	D2Style.place(_meta, Vector2(INFO_X + 2.0, 80.0))
+	_meta = D2Style.label("", D2Style.BOLD, 22, D2Style.PLUM_SOFT)
+	_meta.add_theme_constant_override("line_spacing", 2)
+	D2Style.place(_meta, Vector2(INFO_X + 2.0, 74.0))
 	add_child(_meta)
 
 
@@ -64,10 +65,10 @@ func show_map(path: String, display_name: String, index: int, count: int) -> voi
 ## Join: the host picks the map, so the blueprint is shown faded with a note.
 func set_join_mode(on: bool) -> void:
 	_join_mode = on
-	modulate = Color(1, 1, 1, 0.55) if on else Color.WHITE
+	# The drawing fades (_draw); the text stays readable.
 	if on:
 		_set_name("HOST PICKS IT")
-		_meta.text = "the host chooses\nthe scene of the crime"
+		_meta.text = "The host chooses\nthe map."
 	queue_redraw()
 
 
@@ -87,7 +88,7 @@ func _facts() -> String:
 		hazards.append("lasers")
 	if int(_info["cameras"]) > 0:
 		hazards.append("cameras")
-	lines.append(" · ".join(hazards) if not hazards.is_empty() else "no hazards")
+	lines.append(" · ".join(hazards).capitalize() if not hazards.is_empty() else "No hazards")
 	return "\n".join(lines)
 
 
@@ -104,29 +105,22 @@ func _set_name(text: String) -> void:
 
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, BOX_SIZE)
-	draw_rect(area, D2Style.BLUEPRINT)
-	var x: float = 20.0
-	while x < BOX_SIZE.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, BOX_SIZE.y), Color(1, 1, 1, 0.08), 1.0)
-		x += 20.0
-	var y: float = 20.0
-	while y < BOX_SIZE.y:
-		draw_line(Vector2(0.0, y), Vector2(BOX_SIZE.x, y), Color(1, 1, 1, 0.08), 1.0)
-		y += 20.0
-	draw_rect(area, Color("123a66"), false, 3.0)
+	draw_style_box(D2Style.box(D2Style.BLUSH, 18, D2Style.PINK_SOFT, 3), area)
+	draw_style_box(D2Style.box(Color.WHITE, 8, D2Style.PINK_SOFT, 2), IMAGE_BOX.grow(6.0))
 	var texture: Texture2D = _info.get("texture") as Texture2D
 	if texture != null:
 		var tex_size: Vector2 = texture.get_size()
 		var fit: float = minf(IMAGE_BOX.size.x / tex_size.x, IMAGE_BOX.size.y / tex_size.y)
 		var draw_size: Vector2 = tex_size * fit
-		draw_texture_rect(texture, Rect2(IMAGE_BOX.position + (IMAGE_BOX.size - draw_size) * 0.5, draw_size), false)
+		draw_texture_rect(texture, Rect2(IMAGE_BOX.position + (IMAGE_BOX.size - draw_size) * 0.5, draw_size), false,
+				Color(1, 1, 1, 0.35) if _join_mode else Color.WHITE)
 	if _locked:
-		draw_rect(IMAGE_BOX, Color(D2Style.NIGHT, 0.65))
+		draw_rect(IMAGE_BOX, Color(D2Style.NIGHT, 0.55))
 		_draw_padlock(IMAGE_BOX.get_center(), 1.8)
 	if not _join_mode and _count > 1:
 		for i in _count:
 			var center := Vector2(INFO_X + 8.0 + i * 20.0, 152.0)
-			draw_circle(center, 6.0, Color.WHITE if i == _index else Color(D2Style.BLUE, 0.35))
+			draw_circle(center, 7.0, D2Style.PINK_INK if i == _index else D2Style.PINK_SOFT)
 
 
 ## center = the middle of the padlock; unit 1.0 = about 48 px tall.
@@ -146,11 +140,11 @@ func _arrow(text: String, step: int, x: float) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_ALL
 	D2Style.place(button, Vector2(x, 30.0), Vector2(64.0, 120.0))
-	var normal := D2Style.box(Color.TRANSPARENT, 8, Color(D2Style.BLUE, 0.7), 3)
-	var hover := D2Style.box(Color(D2Style.BLUE, 0.15), 8, D2Style.BLUE, 3)
-	var focus := D2Style.box(Color.TRANSPARENT, 10, Color.WHITE, 3)
+	var normal := D2Style.box(Color.WHITE, 12, D2Style.PINK_INK, 3)
+	var hover := D2Style.box(D2Style.PINK_SOFT, 12, D2Style.PINK_INK, 3)
+	var focus := D2Style.box(Color.TRANSPARENT, 14, D2Style.PLUM, 4)
 	focus.set_expand_margin_all(4.0)
-	var off := D2Style.box(Color.TRANSPARENT, 8, Color(D2Style.BLUE, 0.2), 3)
+	var off := D2Style.box(Color(1, 1, 1, 0.5), 12, D2Style.PINK_SOFT, 3)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)
@@ -159,8 +153,8 @@ func _arrow(text: String, step: int, x: float) -> Button:
 	button.add_theme_font_override("font", D2Style.BLACK)
 	button.add_theme_font_size_override("font_size", 48)
 	for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, D2Style.BLUE)
-	button.add_theme_color_override("font_disabled_color", Color(D2Style.BLUE, 0.25))
+		button.add_theme_color_override(key, D2Style.PINK_INK)
+	button.add_theme_color_override("font_disabled_color", D2Style.PINK_SOFT)
 	button.pressed.connect(func() -> void: step_requested.emit(step))
 	add_child(button)
 	return button

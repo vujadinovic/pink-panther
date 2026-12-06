@@ -21,8 +21,8 @@ BUCKETS = 10_000
 # Must match scripts/ab/ab_config.gd. The analysis recomputes every assignment with it.
 EXPERIMENTS = {
     "menu_design": {
-        "version": 2,
-        "salt": "menu_design_v2_5e91",
+        "version": 3,
+        "salt": "menu_design_v3_b7d2",
         "unit": "session",
         "control": "design1",
         "weights": {"design1": 50.0, "design2": 50.0},

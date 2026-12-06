@@ -4,8 +4,8 @@ extends Button
 ## frame on the left; tag, name and goal on the right. A toggle button (mouse, arrows, Enter).
 ## Selected: dark border and a pink hard shadow. Not selected: grey border, faded.
 
-const CARD_SIZE := Vector2(474.0, 222.0)
-const FRAME_RECT := Rect2(24.0, 30.0, 150.0, 162.0)
+const CARD_SIZE := Vector2(540.0, 236.0)
+const FRAME_RECT := Rect2(24.0, 30.0, 150.0, 176.0)
 const TEXT_X: float = 196.0
 
 var role: StringName = &""
@@ -23,8 +23,8 @@ func setup(card_role: StringName, tag: String, title: String, goal: String) -> v
 	focus_mode = Control.FOCUS_ALL
 	custom_minimum_size = CARD_SIZE
 	_styles = {
-		"off": D1Style.box(D1Style.WHITE, D1Style.GREY_LINE, 4.0),
-		"off_hover": D1Style.box(D1Style.WHITE, D1Style.GREY_TEXT, 4.0),
+		"off": D1Style.box(D1Style.WHITE, D1Style.GREY_TEXT, 4.0),
+		"off_hover": D1Style.box(D1Style.WHITE, D1Style.INK, 4.0),
 		"on": D1Style.box(D1Style.WHITE, D1Style.INK, 5.0, D1Style.PINK),
 	}
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -49,17 +49,17 @@ func setup(card_role: StringName, tag: String, title: String, goal: String) -> v
 	_visual.position = Vector2(FRAME_RECT.size.x * 0.5, FRAME_RECT.size.y - 12.0)
 	_frame.add_child(_visual)
 
-	var tag_label := D1Style.label(tag, &"caps", 18, D1Style.PINK, 1)
-	tag_label.position = Vector2(TEXT_X, 26.0)
+	var tag_label := D1Style.label(tag, &"caps", 22, D1Style.PINK_DEEP, 1)
+	tag_label.position = Vector2(TEXT_X, 24.0)
 	_content.add_child(tag_label)
-	var title_label := D1Style.label(title, &"bold", 40, D1Style.INK)
+	var title_label := D1Style.label(title, &"bold", 42, D1Style.INK)
 	title_label.add_theme_constant_override("line_spacing", -14)
-	title_label.position = Vector2(TEXT_X, 50.0)
+	title_label.position = Vector2(TEXT_X, 52.0)
 	title_label.size = Vector2(CARD_SIZE.x - TEXT_X - 18.0, 0.0)
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(title_label)
-	var goal_label := D1Style.label(goal, &"body", 20, D1Style.INK)
-	goal_label.add_theme_constant_override("line_spacing", -4)
+	var goal_label := D1Style.label(goal, &"bold", 26, D1Style.INK)
+	goal_label.add_theme_constant_override("line_spacing", -2)
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	goal_label.size = Vector2(CARD_SIZE.x - TEXT_X - 22.0, 0.0)
 	# The goal sits under the name, which takes one or two lines.
@@ -87,8 +87,9 @@ func refresh_look() -> void:
 	add_theme_stylebox_override("hover_pressed", _styles["on"])
 	# A disabled card (Join page, client) still shows which side it is.
 	add_theme_stylebox_override("disabled", _styles["on"] if button_pressed else _styles["off"])
-	_content.modulate = Color.WHITE if button_pressed else Color(1.0, 1.0, 1.0, 0.62)
-	_visual.modulate = Color.WHITE if button_pressed else Color(0.8, 0.75, 0.8)
+	# The other card stays readable: only its border and sprite are quieter.
+	_content.modulate = Color.WHITE
+	_visual.modulate = Color.WHITE if button_pressed else Color(0.85, 0.8, 0.85)
 	_frame.queue_redraw()
 
 

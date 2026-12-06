@@ -17,8 +17,10 @@ extends RefCounted
 ##
 ## History: version 1 (salt menu_design_v1_a7c3) was an A/A test (both arms opened the old menu)
 ## to check the pipeline. Version 2 is the real A/B test: design1 = museum exhibit (docs/dizajn1.png),
-## design2 = case file (docs/dizajn2.png). The arm also picks the end banner (match_hud.gd) and the
-## end buttons (net_overlay.gd), so a player sees one design for the whole launch.
+## design2 = case file (docs/dizajn2.png). Version 3 (2026-12-06): both arms restyled to be easier to
+## read (bigger, darker text); design2 became the simple bright "Pink Board" (no longer the dark case
+## file). The arm also picks the end banner (match_hud.gd) and the end buttons (net_overlay.gd), so a
+## player sees one design for the whole launch.
 ## Keep tools/ab/abstats.py EXPERIMENTS in step with this (version, salt, control, weights).
 
 const MENU_EXPERIMENT: StringName = &"menu_design"
@@ -26,8 +28,8 @@ const MENU_EXPERIMENT: StringName = &"menu_design"
 const EXPERIMENTS: Dictionary = {
 	&"menu_design": {
 		"enabled": true,
-		"version": 2,
-		"salt": "menu_design_v2_5e91",
+		"version": 3,
+		"salt": "menu_design_v3_b7d2",
 		"unit": &"session",
 		"control": &"design1",
 		"variants": {

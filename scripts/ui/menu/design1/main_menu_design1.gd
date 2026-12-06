@@ -6,8 +6,8 @@ extends Control
 ## and state functions below are copied unchanged from main_menu.gd.
 ## Built in code so the scene file stays tiny. Pieces: scripts/ui/menu/design1/.
 
-const BUTTON_SIZE := Vector2(327.0, 77.0)
-const SMALL_BUTTON_SIZE := Vector2(180.0, 60.0)
+const BUTTON_SIZE := Vector2(340.0, 84.0)
+const SMALL_BUTTON_SIZE := Vector2(196.0, 62.0)
 const CARD_Y: float = 308.0
 const UNLOCK_BUTTON_SIZE := Vector2(327.0, 46.0)
 
@@ -66,8 +66,8 @@ func _build() -> void:
 	add_child(D1Backdrop.new())
 
 	# Top corners: the museum sign and Advanced (port).
-	var museum_sign := D1Style.label("MUSEUM OF FINE GEMS · NIGHT WING", &"caps", 20, D1Style.MAROON, 1)
-	museum_sign.position = Vector2(78.0, 44.0)
+	var museum_sign := D1Style.label("MUSEUM OF FINE GEMS · NIGHT WING", &"caps", 26, D1Style.INK, 1)
+	museum_sign.position = Vector2(60.0, 34.0)
 	add_child(museum_sign)
 	_build_advanced()
 	_build_name_corner()
@@ -80,20 +80,20 @@ func _build() -> void:
 	title.add_theme_constant_override("shadow_offset_y", 9)
 	_place(title, Vector2(0.0, 40.0), Vector2(size_full().x, 0.0))
 	var subtitle := _row(10)
-	subtitle.add_child(D1Style.label("THE PINK PANTHER", &"bold", 30, D1Style.INK, 2))
-	subtitle.add_child(D1Style.label("×", &"bold", 30, D1Style.PINK))
-	subtitle.add_child(D1Style.label("THE INSPECTOR", &"bold", 30, D1Style.INK, 2))
+	subtitle.add_child(D1Style.label("THE PINK PANTHER", &"bold", 34, D1Style.INK, 2))
+	subtitle.add_child(D1Style.label("×", &"bold", 34, D1Style.PINK_DEEP))
+	subtitle.add_child(D1Style.label("THE INSPECTOR", &"bold", 34, D1Style.INK, 2))
 	_place(subtitle, Vector2(0.0, 214.0), Vector2(size_full().x, 0.0))
 
 	# Cards, with the diamond on its pedestal and the VS box between them.
 	_panther_card = D1RoleCard.new()
 	_panther_card.setup(Roles.PANTHER, "EXHIBIT A · P1", "Pink Panther", "Steal the diamond and escape.")
 	_panther_card.pressed.connect(_select_role.bind(Roles.PANTHER))
-	_place(_panther_card, Vector2(300.0, CARD_Y), D1RoleCard.CARD_SIZE)
+	_place(_panther_card, Vector2(866.0 - D1RoleCard.CARD_SIZE.x, CARD_Y), D1RoleCard.CARD_SIZE)
 	_clouseau_card = D1RoleCard.new()
 	_clouseau_card.setup(Roles.CLOUSEAU, "EXHIBIT B · P2", "The Inspector", "Catch the thief before time runs out.")
 	_clouseau_card.pressed.connect(_select_role.bind(Roles.CLOUSEAU))
-	_place(_clouseau_card, Vector2(1146.0, CARD_Y), D1RoleCard.CARD_SIZE)
+	_place(_clouseau_card, Vector2(1054.0, CARD_Y), D1RoleCard.CARD_SIZE)
 	var diamond := D1Diamond.new()
 	_place(diamond, Vector2(960.0 - 70.0, 286.0), Vector2(140.0, 110.0))
 	var bar := ColorRect.new()
@@ -118,7 +118,7 @@ func _build() -> void:
 	panel_box.content_margin_top = 14.0
 	panel_box.content_margin_bottom = 14.0
 	map_panel.add_theme_stylebox_override("panel", panel_box)
-	map_panel.custom_minimum_size = Vector2(708.0, 0.0)
+	map_panel.custom_minimum_size = Vector2(780.0, 0.0)
 	var map_row := HBoxContainer.new()
 	map_row.add_theme_constant_override("separation", 20)
 	map_panel.add_child(map_row)
@@ -131,8 +131,8 @@ func _build() -> void:
 	map_text.alignment = BoxContainer.ALIGNMENT_CENTER
 	map_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_text.add_theme_constant_override("separation", 2)
-	map_text.add_child(D1Style.label("MAP", &"caps", 20, D1Style.INK, 1))
-	_map_name = D1Style.label("", &"caps", 24, D1Style.PINK, 1)
+	map_text.add_child(D1Style.label("MAP", &"caps", 24, D1Style.INK, 1))
+	_map_name = D1Style.label("", &"title", 30, D1Style.PINK_DEEP, 1)
 	map_text.add_child(_map_name)
 	map_row.add_child(map_text)
 	_map_next = _arrow_button(1)
@@ -146,7 +146,7 @@ func _build() -> void:
 	_unlock_button = D1Style.button("DONATE TO UNLOCK", UNLOCK_BUTTON_SIZE, 22)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	unlock_line.add_child(_unlock_button)
-	_place(unlock_line, Vector2(0.0, 678.0), Vector2(size_full().x, 0.0))
+	_place(unlock_line, Vector2(0.0, 674.0), Vector2(size_full().x, 0.0))
 
 	# The three main buttons.
 	var buttons := _row(36)
@@ -155,14 +155,14 @@ func _build() -> void:
 	_join_button = _button("JOIN", _on_join_pressed, true)
 	for b: Button in [_local_button, _host_button, _join_button]:
 		buttons.add_child(b)
-	_place(buttons, Vector2(0.0, 742.0), Vector2(size_full().x, 0.0))
+	_place(buttons, Vector2(0.0, 732.0), Vector2(size_full().x, 0.0))
 
 	# Under the buttons: the hint (HOME), the host row, the join row, and the status line.
 	var panel_area := VBoxContainer.new()
 	panel_area.add_theme_constant_override("separation", 4)
-	_place(panel_area, Vector2(0.0, 840.0), Vector2(size_full().x, 0.0))
+	_place(panel_area, Vector2(0.0, 830.0), Vector2(size_full().x, 0.0))
 	_home_box = D1Style.label("Pick your character. In a network game the other player gets the other one.",
-		&"body", 20, D1Style.INK)
+		&"bold", 26, D1Style.INK)
 	(_home_box as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_area.add_child(_home_box)
 
@@ -184,7 +184,7 @@ func _build() -> void:
 	_join_box = join_row
 	panel_area.add_child(join_row)
 
-	_status_label = D1Style.label("", &"body", 20, D1Style.MAROON)
+	_status_label = D1Style.label("", &"bold", 26, D1Style.MAROON)
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel_area.add_child(_status_label)
@@ -204,7 +204,7 @@ func _build_name_corner() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	_name_panel.add_child(column)
-	column.add_child(D1Style.label("YOUR NAME", &"caps", 20, D1Style.INK, 1))
+	column.add_child(D1Style.label("YOUR NAME", &"caps", 24, D1Style.INK, 1))
 	_name_edit = _line_edit(PlayerProfile.get_player_name(), 300.0)
 	_name_edit.custom_minimum_size.y = 48.0
 	_name_edit.max_length = PlayerProfile.MAX_LENGTH
@@ -242,8 +242,8 @@ func _build_advanced() -> void:
 	corner.add_theme_constant_override("separation", 8)
 	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	corner.offset_right = -78.0
-	corner.offset_top = 38.0
+	corner.offset_right = -60.0
+	corner.offset_top = 28.0
 	add_child(corner)
 	var toggle := Button.new()
 	toggle.text = "ADVANCED"
@@ -251,9 +251,9 @@ func _build_advanced() -> void:
 	toggle.focus_mode = Control.FOCUS_ALL
 	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
 	toggle.add_theme_font_override("font", D1Style.font(&"caps", 1))
-	toggle.add_theme_font_size_override("font_size", 20)
+	toggle.add_theme_font_size_override("font_size", 26)
 	for state: String in ["font_color", "font_focus_color"]:
-		toggle.add_theme_color_override(state, D1Style.MAROON)
+		toggle.add_theme_color_override(state, D1Style.INK)
 	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		toggle.add_theme_color_override(state, D1Style.PINK)
 	toggle.add_theme_stylebox_override("focus", D1Style.box(Color(0, 0, 0, 0), D1Style.PINK_SOFT, 2.0))
@@ -262,7 +262,7 @@ func _build_advanced() -> void:
 	_advanced_row = HBoxContainer.new()
 	_advanced_row.add_theme_constant_override("separation", 10)
 	_advanced_row.alignment = BoxContainer.ALIGNMENT_END
-	_advanced_row.add_child(D1Style.label("PORT:", &"caps", 20, D1Style.MAROON, 1))
+	_advanced_row.add_child(D1Style.label("PORT:", &"caps", 24, D1Style.INK, 1))
 	_port_edit = _line_edit(str(Net.DEFAULT_PORT), 140.0)
 	_advanced_row.add_child(_port_edit)
 	_advanced_row.visible = false
@@ -464,7 +464,7 @@ func _line_edit(text: String, width: float) -> LineEdit:
 	var edit := LineEdit.new()
 	edit.text = text
 	edit.custom_minimum_size = Vector2(width, 56.0)
-	edit.add_theme_font_override("font", D1Style.font(&"body"))
+	edit.add_theme_font_override("font", D1Style.font(&"bold"))
 	edit.add_theme_font_size_override("font_size", 28)
 	edit.add_theme_color_override("font_color", D1Style.INK)
 	edit.add_theme_color_override("font_uneditable_color", D1Style.GREY_TEXT)
@@ -478,7 +478,7 @@ func _line_edit(text: String, width: float) -> LineEdit:
 
 ## main = a big button (Local Game, Host, Join); otherwise a smaller one (Cancel, Connect).
 func _button(text: String, action: Callable, main: bool) -> Button:
-	var button: Button = D1Style.button(text, BUTTON_SIZE if main else SMALL_BUTTON_SIZE, 30 if main else 24)
+	var button: Button = D1Style.button(text, BUTTON_SIZE if main else SMALL_BUTTON_SIZE, 34 if main else 26)
 	button.pressed.connect(action)
 	return button
 

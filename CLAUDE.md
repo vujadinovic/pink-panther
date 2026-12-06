@@ -201,8 +201,12 @@ only the host picks maps and the client never checks the lock, so **it is enough
   or the match with `godot -- local`.
 - **Menu:** `scenes/net/menu_router.tscn` opens this launch's arm of the **A/B test** (`ABConfig`, experiment
   `menu_design`, version 2): `design1` "museum exhibit" (`scenes/net/main_menu_design1.tscn`, `scripts/ui/menu/design1/`,
-  mockup `docs/dizajn1.png`) or `design2` "Case File" (`main_menu_design2.tscn`, `scripts/ui/menu/design2/`,
-  `docs/dizajn2.png`). Both have the same functions: pick a character on a card, **Local Game**, **Host**, **Join**
+  mockup `docs/dizajn1.png`) or `design2` "Pink Board" (`main_menu_design2.tscn`, `scripts/ui/menu/design2/`: a
+  bright pink room with one white board, Montserrat only, deep plum text; until 2026-12-06 it was the dark "Case File"
+  of `docs/dizajn2.png`). **Readability rules for both (2026-12-06):** no text smaller than about 22 px on the 1920x1080
+  canvas (the default window shows it at 75%), no faded text, letter spacing 2 px or less, small text at least 4.5:1
+  against its background (design 1: `D1Style.PINK_DEEP` for small pink text, never `PINK`). Experiment version 3.
+  Both have the same functions: pick a character on a card, **Local Game**, **Host**, **Join**
   (host IP, status, Cancel, port under Advanced), a **Map** picker with a preview. The old `main_menu.tscn`
   (`scripts/net/session/main_menu.gd`) is only the router's fallback. The arm also decides the end banner
   (`D1EndBanner` / `D2EndBanner`, chosen in `match_hud.gd`; the old `EndBanner` is unused) and the end buttons in

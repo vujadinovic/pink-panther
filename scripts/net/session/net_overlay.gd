@@ -51,10 +51,10 @@ func _ready() -> void:
 		_wait_label = Label.new()
 		_wait_label.text = "Waiting for the host..."
 		_wait_label.add_theme_font_size_override("font_size", FONT_SIZE)
-		_wait_label.add_theme_font_override("font", D2Style.spaced(D2Style.MONO_BOLD, 2))
-		_wait_label.add_theme_color_override("font_color", D2Style.CREAM)
+		_wait_label.add_theme_font_override("font", D2Style.BOLD)
+		_wait_label.add_theme_color_override("font_color", Color.WHITE)
 	else:
-		_wait_label = D1Style.label("Waiting for the host...", &"body", 30, D1Style.INK)
+		_wait_label = D1Style.label("Waiting for the host...", &"bold", 30, D1Style.INK)
 	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end_box.add_child(_wait_label)
 	_make_button("MAIN MENU", Net.go_to_menu)

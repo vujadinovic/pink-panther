@@ -1,11 +1,14 @@
 class_name D2ActionButton
 extends Button
 ## Menu design 2: one of the three big play buttons (Single Player, Host PvP, Join PvP). A title,
-## a small typewriter line under it and a line icon on the left. primary = pink, else ink.
+## a smaller line under it and a line icon on the left. primary = deep pink, else plum.
 
 enum Icon { MONITOR, WIFI, ENTER }
 
 const ICON_SIZE: float = 48.0
+const TITLE_SIZE: int = 30
+const SUB_SIZE: int = 20
+const TEXT_X: float = 82.0
 
 var _icon: Icon = Icon.MONITOR
 var _icon_color := Color.WHITE
@@ -18,14 +21,14 @@ func setup(title: String, sub: String, icon_kind: Icon, primary: bool, icon_colo
 	_icon = icon_kind
 	_icon_color = icon_color
 	focus_mode = Control.FOCUS_ALL
-	var bg: Color = D2Style.PINK if primary else D2Style.INK
-	var lip: Color = Color("a3125c") if primary else Color("0a060b")
-	var normal := _box(bg, lip, Color(D2Style.PINK_INK, 0.5) if primary else Color(0, 0, 0, 0.3))
+	var bg: Color = D2Style.PINK_INK if primary else D2Style.INK
+	var lip: Color = Color("9c1159") if primary else Color("2a0820")
+	var normal := _box(bg, lip, Color(D2Style.PLUM, 0.25))
 	var hover := _box(bg.lightened(0.1), lip, normal.shadow_color)
 	var pressed_box := _box(bg.darkened(0.12), lip, normal.shadow_color)
 	pressed_box.border_width_bottom = 2
-	var disabled_box := _box(Color("3a3046"), Color("2a2236"), Color(0, 0, 0, 0.2))
-	var focus := D2Style.box(Color.TRANSPARENT, 14, Color("fff8f0"), 4)
+	var disabled_box := _box(Color("c9a3b9"), Color("b08aa0"), Color(0, 0, 0, 0.0))
+	var focus := D2Style.box(Color.TRANSPARENT, 16, D2Style.PLUM, 4)
 	focus.set_expand_margin_all(6.0)
 	add_theme_stylebox_override("normal", normal)
 	add_theme_stylebox_override("hover", hover)
@@ -34,10 +37,9 @@ func setup(title: String, sub: String, icon_kind: Icon, primary: bool, icon_colo
 	add_theme_stylebox_override("disabled", disabled_box)
 	add_theme_stylebox_override("focus", focus)
 
-	var fg: Color = Color.WHITE if primary else D2Style.CREAM
-	_title = D2Style.label(title, D2Style.BLACK, 26, fg, 1)
+	_title = D2Style.label(title, D2Style.BLACK, TITLE_SIZE, Color.WHITE)
 	add_child(_title)
-	_sub = D2Style.label(sub, D2Style.MONO, 17, Color(fg, 0.9 if primary else 0.7))
+	_sub = D2Style.label(sub, D2Style.BOLD, SUB_SIZE, Color("ffe3f0"))
 	add_child(_sub)
 	mouse_entered.connect(_bump.bind(1.04))
 	mouse_exited.connect(_bump.bind(1.0))
@@ -57,15 +59,28 @@ func _notification(what: int) -> void:
 
 func _layout() -> void:
 	pivot_offset = size * 0.5
-	var top: float = (size.y - 60.0) * 0.5 - 2.0
-	_title.position = Vector2(82.0, top)
-	_sub.position = Vector2(83.0, top + 38.0)
+	var top: float = (size.y - 66.0) * 0.5 - 2.0
+	_title.position = Vector2(TEXT_X, top)
+	_sub.position = Vector2(TEXT_X + 1.0, top + 40.0)
+	# Big, but never wider than the button: shrink a label only if it would not fit.
+	var room: float = size.x - TEXT_X - 14.0
+	if room > 0.0:
+		_fit(_title, TITLE_SIZE, room)
+		_fit(_sub, SUB_SIZE, room)
+
+
+func _fit(label: Label, largest: int, room: float) -> void:
+	var font: Font = label.get_theme_font("font")
+	var font_size: int = largest
+	while font_size > 14 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+		font_size -= 1
+	label.add_theme_font_size_override("font_size", font_size)
 
 
 func _process(_delta: float) -> void:
 	if _title == null:
 		return
-	var alpha: float = 0.4 if disabled else 1.0
+	var alpha: float = 0.7 if disabled else 1.0
 	if _title.modulate.a != alpha:
 		_title.modulate.a = alpha
 		_sub.modulate.a = alpha
@@ -73,7 +88,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var color: Color = _icon_color if not disabled else Color(D2Style.CREAM, 0.3)
+	var color: Color = _icon_color if not disabled else Color(1, 1, 1, 0.6)
 	var origin := Vector2(20.0, (size.y - ICON_SIZE) * 0.5 - 2.0)
 	var k: float = ICON_SIZE / 24.0
 	var w: float = 2.2 * k

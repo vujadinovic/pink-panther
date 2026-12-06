@@ -80,7 +80,7 @@ func _ready() -> void:
 	_frame.draw.connect(_draw_frame)
 	_panel.add_child(_frame)
 
-	_tag_label = D1Style.label("", &"title", 24, D1Style.PINK, 2)
+	_tag_label = D1Style.label("", &"title", 28, D1Style.PINK, 1)
 	_tag_label.position = Vector2(TEXT_X, 48.0)
 	_panel.add_child(_tag_label)
 	_you_label = D1Style.label("", &"title", 26, D1Style.WHITE, 1)
@@ -107,7 +107,7 @@ func _ready() -> void:
 	# The reason sits under the title, which takes one or two lines.
 	_title_label.resized.connect(func() -> void:
 		_subtitle_label.position = Vector2(TEXT_X, _title_label.position.y + _title_label.size.y + 14.0))
-	_hint_label = D1Style.label("", &"title", 24, D1Style.INK, 2)
+	_hint_label = D1Style.label("", &"title", 28, D1Style.INK, 1)
 	_hint_label.position = Vector2(TEXT_X, BANNER_SIZE.y - 40.0 - 26.0)
 	_panel.add_child(_hint_label)
 

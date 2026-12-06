@@ -10,7 +10,9 @@ const PINK := Color("ff3d96")
 const PINK_SOFT := Color("f7a8c9")
 const WHITE := Color("ffffff")
 const GREY_LINE := Color("d6c3cd")
-const GREY_TEXT := Color("8f7a86")
+const GREY_TEXT := Color("6e5a66")
+## Darker pink for small pink text on white (4.9:1; PINK is only 3.3:1).
+const PINK_DEEP := Color("d81b72")
 ## The Inspector's trench coat: his color on the end screen.
 const TRENCH := Color("b5793a")
 const DIAMOND_LIGHT := Color("e8f9ff")
