@@ -49,6 +49,9 @@ single pixels on the edges of polylines (the sconce arms), where the triangle ed
 ## Tests (all on this branch)
 main run (no errors), SMOKE, ANIM PREVIEW, ABIL-C, SERIES, MUSEUM, SMALL MAPS, WINDING MAPS, END ANIM, DIAMOND GUARD,
 FOG EQUIV, SCISSORS, PAINT SPILL, PAINTED DOOR, NET, PAUSE MENU, both menu designs, DECOR BATCH: PASS.
-NET EDGE: 17 of 18 in the first full run; `lossy_link` failed once ("the host's Panther never moved here") and passed
-3 of 3 on its own. The scenario has a race: the client stores the Panther's start position when its round starts,
-while the host is already walking (about 0.3 s) over a link with 20-80 ms delay.
+NET EDGE (18 scenarios): `lossy_link` failed in 2 of 3 full runs on this branch (once "the host's Panther never moved
+here", once the client fell behind and missed round 2), both while the sync interval was being changed; the third full
+run, with the final code, passed all 18. Run alone it passed 8 of 8 on the branch; main (822136a) passed 5 of 5 alone
+and 1 of 1 full run. Not proven to be this branch or not: the scenario has timing races (the client stores the
+Panther's start position only when its own round starts, while the host is already walking over a 20-80 ms link), so
+watch it when this branch is merged.
