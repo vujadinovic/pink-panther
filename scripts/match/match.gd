@@ -48,6 +48,7 @@ func _ready() -> void:
 	_add_diamond_guard()
 	MusicPlayer.ensure(get_tree())  # the quiet theme song (scripts/audio/music_player.gd)
 	SfxPlayer.ensure(get_tree())  # ability and action sounds (scripts/audio/sfx_player.gd)
+	add_child(GameFeel.new())  # camera and screen "juice" (scripts/world/game_feel.gd), visual only
 	if MatchSeries.active:
 		# A series of rounds (roles swap, a new map every round): scripts/match/match_series.gd.
 		add_child(SeriesDirector.new())

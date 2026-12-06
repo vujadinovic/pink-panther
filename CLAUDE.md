@@ -80,6 +80,20 @@ or `godot -- local` for a single match without the menu).
   (same sprites), restored in `_exit_tree`. **The end banners (`D1EndBanner`, `D2EndBanner`, `EndBanner`) and the
   `NetOverlay` end buttons wait for `EndCutscene.banner_ready()`** (real time; the full-screen banner would hide the
   animation). Test: `tests/end_anim_test.tscn`.
+- **Game feel ("juice", 2026-12-06, `GameFeel` in `scripts/world/game_feel.gd`, ideas and sources in `docs/juice.md`):**
+  visual only, local, nothing is sent. `Match` adds a `GameFeel` node that only listens (like `SfxPlayer`) and drives
+  the `GameCamera` (trauma shake `add_trauma`, `punch_zoom`, held zoom `set_zoom_hold`, `kick`, tilt `sway`,
+  `snap_to_target`) and `ScreenFx` (`scripts/world/screen_fx.gd`, CanvasLayer 6, one shader
+  `assets/shaders/screen_fx.gdshader`: blur, wobble, aberration, speed lines, tint, vignette, flash; hidden when idle).
+  **Each reaction is for one screen** (`LocalView.view_role`; Tab clears them): Speed Up = punch in, then a wider view
+  (0.88) with speed lines on Clouseau's screen; Painted Door = pink melting blur while painting, then a hard camera cut
+  with a pink blur flash and a zoom punch on the Panther's screen; Paint slip = Clouseau's view rocks, goes pink and
+  blurry; Lasso hit = shake, color split and red edges for the Panther, a punch for Clouseau; diamond taken, Lasso cut,
+  blackout, laser, security camera, GO and the catch get shakes / punches / flashes; a dark red beating vignette on the
+  Panther's screen while Clouseau is in sight within 4.5 tiles; a red heartbeat at the edges in the last 30 s; a dust
+  puff (`DustPuff`, floor decal) and a camera lead at every roll. HUD ability slots squish when used and pop with a
+  white flash when ready. `godot -- nojuice` turns it off, `-- juice=0.5` halves it. No `Engine.time_scale`
+  hit-stop (it would slow the owner's movement and the host's timer). Test: `tests/juice_test.tscn`.
 - **Paw prints:** the Panther leaves one pink paw print every 2 s of walking (standing and rolling do not count);
   each stays 10 s and fades (`FootprintTrail`, under `Map/FloorDecals`). A floor decal under the fog: Clouseau sees
   prints only where he can see the floor. Every peer makes them from the synced position.
@@ -200,7 +214,7 @@ only the host picks maps and the client never checks the lock, so **it is enough
 - **In the match:** `MatchHud` (**`TopBarView`**: the small pixel-style top bar (20 % bigger than its first version: 46 px plates, 36 px timer), three outlined plates in Silkscreen:
   the viewed player's name (`MatchSeries.display_name_of_player`) + the character + series round / score + TAB + effect chips on the left, the timer in the middle (red and throbbing in the
   last 30 s), the diamond ("IN THE VAULT" / blinking "STOLEN!") on the right; the old big labels stay in the scene but
-  are hidden; countdown / GO; ability bar of 3 `AbilitySlotView`s of 112 px (the roll view 72 px) with cooldown and key label;
+  are hidden; countdown / GO; ability bar of 3 `AbilitySlotView`s of 112 px (the roll view 72 px) with cooldown and key label (they squish when used and pop when ready);
   **`RollCooldownView`**: a small roll icon with a cooldown sweep, seconds and key (SPACE / R-SHIFT) to the left of
   the slots, built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (round intro = only the round number, the score and the player's role; result strip),
   `NetOverlay` (ping, REMATCH / NEXT ROUND / NEW SERIES + MAIN MENU buttons) and the end banner. Fonts in
@@ -298,11 +312,11 @@ do not run it together with `net_test` or `pause_menu_test`, the ports overlap),
 `res://tests/player_profile_test.tscn` (names), `res://tests/pause_menu_test.tscn` (Esc menu; uses port 7791), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
 donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
 (needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
-`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/music_test.tscn` (theme song). `sh tests/soak/run_soak.sh seeds=2` (bot-vs-bot soak test on all maps, also greps the log for ERROR; arguments `seeds= seed0= maps= duration= verbose trace`; `SOAK TEST: PASS`).
+`--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/juice_test.tscn` (game feel: zoom, blur, tilt, vignette on the right screen only), `--fixed-fps 60 res://tests/music_test.tscn` (theme song). `sh tests/soak/run_soak.sh seeds=2` (bot-vs-bot soak test on all maps, also greps the log for ERROR; arguments `seeds= seed0= maps= duration= verbose trace`; `SOAK TEST: PASS`).
 
 Strict mode: `cp tools/strict_warnings.cfg override.cfg`, run the main run and the smoke test, delete
 `override.cfg` (git-ignored). `godot --check-only` reports false "Identifier not found" errors for autoloads.
-Debug: `godot -- nofog` turns the fog off (and draws both characters). `godot -- local` opens one match without the menu.
+Debug: `godot -- nofog` turns the fog off (and draws both characters). `godot -- nojuice` turns the game feel off. `godot -- local` opens one match without the menu.
 Quick looks: `godot res://scenes/characters/character_test.tscn` (movement room),
 `godot res://scenes/characters/anim_preview.tscn` (all animations).
 Benchmark (real window, FPS and draw calls to a file): `godot --display-driver x11 --disable-vsync res://tests/perf/bench_match.tscn -- ab_off map=museum seconds=20 out=bench.txt`; fog grid vs physics check: `res://tests/perf/fog_equiv_test.tscn`.
@@ -329,7 +343,7 @@ after a round goes to the next round. **Over the network each player uses the "a
 - `Match` (`scripts/match/match.gd`): swaps its `Map` for the selected one (`MapCatalog.apply_selected`, before
   anything enters the tree), sets up `MatchState`, adds the `SeriesDirector` if a series runs, in local mode spawns both
   characters (`Panther`, `Clouseau`, under `Map/World/Characters`) and starts the countdown. In a network session `Net`
-  spawns them. It adds the Panther's `FootprintTrail`.
+  spawns them. It adds the Panther's `FootprintTrail` and the `GameFeel` node (juice).
 - **Rule of authority:** match state changes only in `MatchState` on the authority (the host; locally this
   computer). **Overlaps (diamond, exit, catch, lasers, cameras, paint, nets) are judged only by the authority**: everyone
   calls `MatchState.report_*()` / runs the check, non-authority peers ignore it. **Deliberate actions** (abilities that
