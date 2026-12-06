@@ -31,8 +31,10 @@ weak laptops, no drops on the big maps).
 2. `MuseumDecor` puts every piece with the same base y into one `DecorItem` (`add_part(kind, width, variant, offset)`).
    y-sort sees one node per row; inside a row the pieces keep the order they were placed in, which is the order the
    y-sort tie-break used before, so overlaps draw the same.
-3. `NetSync`: `replication_interval` = 0.75 physics step. Host send rate: 60 FPS 65 -> 65 packets/s (unchanged),
-   144 FPS 148 -> 77, uncapped 301 -> 76 packets/s (21.6 -> 5.9 KB/s).
+3. `NetSync`: `replication_interval` = half a physics step (8.3 ms). Host packets/s, new (main): 60 FPS 66 (65),
+   90 FPS 93, 100 FPS 104 (same as main: every frame), 144 FPS 77 (148), 165 FPS 86, uncapped 100 (301; bytes 21.6 ->
+   about 7 KB/s). A first try with 0.75 of a step would have sent only about 50 / 55 updates on 100 / 165 Hz monitors,
+   under the 60 physics steps, so it was changed before merging.
 
 ## Same look
 `tests/perf/decor_batch_test.tscn` renders the items (every kind and variant, at scale 1 and 0.75) and every map at

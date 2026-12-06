@@ -15,9 +15,9 @@ extends Node
 const SNAPSHOT_INTERVAL: float = 0.5
 ## Least time between two character updates, as a share of one physics tick. The synced fields
 ## change only in the physics step (60 per second), so sending every rendered frame (144 Hz
-## monitor, no vsync) only repeats them. Under 1 so a 60 Hz frame that comes a little early
-## still sends.
-const SYNC_INTERVAL_TICKS: float = 0.75
+## monitor, no vsync) only repeats them. Half a step: at any frame rate of 60 or more at least
+## one frame per physics step sends (0.75 gave 100 / 165 Hz monitors only about 50 / 55 updates).
+const SYNC_INTERVAL_TICKS: float = 0.5
 ## Name of the synchronizer added to every character.
 const SYNC_NAME: String = "NetSync"
 ## Only ability scenes may be spawned through the network.

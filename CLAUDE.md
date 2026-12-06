@@ -238,8 +238,8 @@ per round. More in `MREZA_VODIC.txt` (Serbian: how to play on two computers, fir
   both computers, the host calls `start_match()` (countdown). A rematch / next round first tells the client to stop
   syncing (`_rpc_stop_sync`) so no data arrives for a freed node.
 - **Sync** (`NetSync`): every character gets a `NetInterpolator` and a `MultiplayerSynchronizer` (`position`, `facing`,
-  `move_speed`, `anim`, `anim_phase`), sent at most once per physics step (`SYNC_INTERVAL_TICKS`, not every rendered
-  frame: a 144 Hz monitor sent each update twice). The host sends a **snapshot** of `MatchState` (`get_snapshot(for_role)`, the secret
+  `move_speed`, `anim`, `anim_phase`), sent at least 8.3 ms apart (`SYNC_INTERVAL_TICKS` = half a physics step: about
+  once or twice per step, not every rendered frame; a 144 Hz monitor sent each update twice). The host sends a **snapshot** of `MatchState` (`get_snapshot(for_role)`, the secret
   exit hidden from Clouseau) when something changes and every 0.5 s. An ability use sends `_rpc_play_remote(role, slot)`
   (the other side plays the visuals, `_on_remote_activated`); a world object sends `_rpc_spawn_world_object`; only
   scenes under `res://scenes/abilities/` may be spawned that way, and only by the peer that owns that role.
