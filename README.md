@@ -2,13 +2,13 @@
 
 # Panther vs Inspector
 
-Igru je napravio tim **RAFinerija** za 45-satni game jam sa temom *remake / rework starog klasika*.
-Inspiracija su **Spy vs Spy**, **Pink Panther** (film i crtani) i **Hunted Heist**, a od toga je nastala
-1v1 igra preko LAN-a: Pink Panther krade dijamant iz muzeja, inspektor Clouseau ga juri.
-Panther pobeđuje ako pobegne kroz izlaz, Clouseau ako ga uhvati pre isteka 4:00.
+Game was made as an entry to 48 hour game jam with a theme *remake / rework old classic*.
+Inspirations were **Spy vs Spy**, **Pink Panther** (cartoon and games) i **Hunted House**, and from it became
+1v1 LAN game: Pink Panther steals the diamond from the museum and tries to escape, inspector Clouseau tries to catch him.
+We intend to add real online PvP, improve on map layouts and add new game mods.
 
 ## Demo
 
-[![Demo igre](docs/readme/demo_thumb.jpg)](docs/readme/demo.mp4)
+[![Demo of the game](docs/readme/demo_thumb.jpg)](docs/readme/demo.mp4)
 
-Klikni sliku za video (2 min).
+Click the iamge for video (2 min).
