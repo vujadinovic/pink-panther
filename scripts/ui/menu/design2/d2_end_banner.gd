@@ -13,11 +13,11 @@ extends Control
 ## gets "PLAYER 1 WINS THE GAME!".
 
 const SHEET_SIZE := Vector2(1100.0, 440.0)
-## Top of the sheet (px, on the 1080 px screen).
-const SHEET_TOP: float = 180.0
-## The board in a series: taller, and a bit higher so it still ends above the end buttons (y 710).
+## The sheet is centered on the screen; in a network game the sheet and the network overlay's end buttons
+## under it are centered together. Room for the buttons (gap + two 72 px buttons):
+const NET_BUTTONS_SPACE: float = 190.0
+## The board in a series: taller.
 const SERIES_SHEET_SIZE := Vector2(1100.0, 540.0)
-const SERIES_SHEET_TOP: float = 160.0
 const CARD := Rect2(40.0, 38.0, 330.0, 364.0)
 const PHOTO := Rect2(54.0, 52.0, 302.0, 250.0)
 const TEXT_X: float = 420.0
@@ -56,7 +56,7 @@ var _panther_won: bool = true
 var _header_label: Label
 var _series: bool = false
 var _sheet_size: Vector2 = SHEET_SIZE
-var _sheet_top: float = SHEET_TOP
+var _sheet_top: float = 0.0
 var _card: Rect2 = CARD
 var _series_box: VBoxContainer
 var _score_names: Array[Label] = []
@@ -68,6 +68,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	add_to_group("end_banner")
 
 	_dim = ColorRect.new()
 	_dim.color = Color(D2Style.NIGHT, 0.72)
@@ -134,6 +135,7 @@ func _process(delta: float) -> void:
 	if MatchState.winner != _shown_winner or MatchState.end_reason != _shown_reason:
 		_show(MatchState.winner, MatchState.end_reason)
 	_clock += delta
+	_sheet_top = _centered_top()
 	_sheet.position = Vector2((size.x - _sheet_size.x) * 0.5, _sheet_top)
 	if _series:
 		_hint_label.text = SeriesHud.banner_hint(get_tree())
@@ -148,7 +150,7 @@ func _show(winner: StringName, reason: StringName) -> void:
 	_panther_won = winner == Roles.PANTHER
 	_series = SeriesHud.banner_has_series()
 	_sheet_size = SERIES_SHEET_SIZE if _series else SHEET_SIZE
-	_sheet_top = SERIES_SHEET_TOP if _series else SHEET_TOP
+	_sheet_top = _centered_top()
 	_sheet.size = _sheet_size
 	_sheet.pivot_offset = _sheet_size * 0.5
 	_card = Rect2(CARD.position, Vector2(CARD.size.x, _sheet_size.y - CARD.position.y * 2.0))
@@ -219,6 +221,17 @@ func _show(winner: StringName, reason: StringName) -> void:
 	_stamp.rotation_degrees = -7.0
 	_slam_stamp()
 	_sheet.queue_redraw()
+
+
+## The sheet's top: the sheet (and the buttons under it over the network) centered on the screen.
+func _centered_top() -> float:
+	var below: float = NET_BUTTONS_SPACE if Net.is_networked() else 0.0
+	return roundf((size.y - _sheet_size.y - below) * 0.5)
+
+
+## Where the network overlay puts its end buttons (y of the sheet's bottom edge).
+func get_card_bottom() -> float:
+	return _centered_top() + _sheet_size.y
 
 
 ## The title gets smaller until its longest line fits.

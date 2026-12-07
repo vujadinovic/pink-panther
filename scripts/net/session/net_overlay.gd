@@ -73,11 +73,23 @@ func _process(_delta: float) -> void:
 	var show_end: bool = ended and EndCutscene.banner_ready()
 	_end_box.visible = show_end
 	if show_end:
+		_place_end_box()
 		var can_rematch: bool = Net.is_host() and Net.get_other_peer_id() != 0
 		_rematch_button.visible = can_rematch
 		if MatchSeries.active:
 			_rematch_button.text = MatchSeries.continue_label()
 		_wait_label.visible = not Net.is_host()
+
+
+## Right under the end banner's card (it centers itself with the buttons; D1EndBanner / D2EndBanner).
+func _place_end_box() -> void:
+	var banner: Node = get_tree().get_first_node_in_group("end_banner")
+	if banner == null or not banner.has_method("get_card_bottom"):
+		return
+	var root := _end_box.get_parent() as Control
+	var top: float = float(banner.call("get_card_bottom")) + 24.0 - root.size.y * 0.5
+	_end_box.offset_top = top
+	_end_box.offset_bottom = top + 210.0
 
 
 func _make_button(text: String, action: Callable) -> Button:

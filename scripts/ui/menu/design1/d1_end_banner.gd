@@ -16,8 +16,11 @@ const BANNER_SIZE := Vector2(1180.0, 420.0)
 ## The card in a series (room for the score, the note and the next round). It ends above the network
 ## overlay's end buttons (y 690).
 const SERIES_BANNER_SIZE := Vector2(1180.0, 530.0)
-## Top of the card (px, on the 1080 px screen).
-const BANNER_TOP: float = 150.0
+## The card (with the diamond on top of it) is centered on the screen; in a network game the card and the
+## network overlay's end buttons under it are centered together. Height of the diamond above the card:
+const DIAMOND_ABOVE: float = 98.0
+## Room for the network overlay's end buttons under the card (gap + two 72 px buttons).
+const NET_BUTTONS_SPACE: float = 190.0
 const FRAME_RECT := Rect2(40.0, 40.0, 300.0, 340.0)
 const TEXT_X: float = 384.0
 const TEXT_W: float = 756.0
@@ -70,6 +73,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	add_to_group("end_banner")
 
 	_backdrop = D1Backdrop.new()
 	_backdrop.modulate = Color(1.0, 1.0, 1.0, 1.0 - SEE_THROUGH)
@@ -153,7 +157,7 @@ func _process(delta: float) -> void:
 	if MatchState.winner != _shown_winner or MatchState.end_reason != _shown_reason:
 		_show(MatchState.winner, MatchState.end_reason)
 	_clock += delta
-	_panel.position = Vector2((size.x - _banner_size.x) * 0.5, BANNER_TOP)
+	_panel.position = Vector2((size.x - _banner_size.x) * 0.5, _card_top())
 	if _series:
 		_hint_label.text = SeriesHud.banner_hint(get_tree())
 	if _visual != null:
@@ -220,6 +224,17 @@ func _show(winner: StringName, reason: StringName) -> void:
 		_fill_series_part()
 	_place_subtitle()
 	_place_subtitle.call_deferred()
+
+
+## The card's top: the card (and the buttons under it over the network) centered on the screen.
+func _card_top() -> float:
+	var below: float = NET_BUTTONS_SPACE if Net.is_networked() else 0.0
+	return roundf((size.y - DIAMOND_ABOVE - _banner_size.y - below) * 0.5 + DIAMOND_ABOVE)
+
+
+## Where the network overlay puts its end buttons (y of the card's bottom edge).
+func get_card_bottom() -> float:
+	return _card_top() + _banner_size.y
 
 
 ## Under the title, which takes one or two lines (the title's size can lag one frame behind its text).
