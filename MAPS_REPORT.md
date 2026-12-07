@@ -83,3 +83,246 @@ Baseline: the validator on the 8 existing maps (before this work):
   committed scenes.
 - Selection hook: none needed. `MapCatalog` lists every scene in `scenes/world/maps/`, so the menus' Map picker
   (with its preview), the series rotation and the network map id all work for a new map with no code change.
+
+## Phase 3: validator and preview
+
+`tools/maps/validate.py` (Python 3 + numpy; scipy and Pillow are used when present) checks every map file, prints a
+report, writes `maps/previews/<id>.png` and exits 1 if any map fails.
+
+- **Hard checks (errors):** grid shape and symbols, size 40-140 x 20-60, one `P` / `C` / `$`, exits 0..N-1 as
+  rectangles, closed border, no 1-tall walls, doors set in walls with floor on both sides (no door into a wall),
+  no sealed pockets (BFS from the Panther's spawn), every key point reachable, room around spawns and the diamond, the
+  diamond's keep-out ring does not cut the map, exact symmetry when the header says `mirror: yes`.
+- **Metrics:** walking distances (8 directions, no corner cutting, like `tools/analyze_map.gd`) converted to seconds
+  with the real speeds: Panther -> diamond, Clouseau -> diamond and their ratio, carry time to every exit and the
+  spread, the fastest heist, spawn gap and line of sight. **Distinct routes** for spawn -> diamond, diamond -> every
+  exit and Clouseau -> diamond (a route counts if it stays 2+ tiles away from the earlier ones and is at most 2x
+  longer). **Choke points:** cells on the shortest path where a 2.5-tile disk (a camping Clouseau) cuts the path.
+  **Hiding spots:** groups of 4+ cells seen from at most 12 % of the nearby route cells (vectorised 8-tile line of
+  sight, doors block it), with their spread over the three thirds. Openness mix, corner density (squareness), hall
+  count and size spread, lasso alleys, Painted Door wall faces per third, narrow share of the routes.
+- **Score:** pacing 20 + fairness 15 + routes 25 + hiding 10 + variety 20 + abilities 10 = 100. **Pass** = no error,
+  score >= 60, 2+ routes to the diamond and 2+ routes to at least 3 exits.
+- **Preview:** walls (with their 3/4 faces), floor, doors, exits, spawns, diamond, lasers and cameras; overlays for the
+  routes (pink = Panther, green = to the exits, blue = Clouseau), choke points (red boxes) and hiding spots (teal),
+  and the metrics under the map.
+- **Optional balance hook:** `--soak N` plays N bot-vs-bot matches on the built map with the repo's soak test
+  (`tests/soak/soak_test.tscn`) and adds Panther wins, mean end time and violations to the report. The validator works
+  without it.
+
+## Phase 4: generator
+
+`tools/maps/generate.py` (seeded: the same archetype and seed always give the same grid). One candidate:
+
+1. **Archetype parameters:** size, room count and sizes, a weighted mix of room shapes, corridor widths and styles,
+   loop share, doors, niches, hazards, mirror probability. Archetypes: `maze`, `halls`, `linear`, `loops`, `gardens`.
+2. **Rooms:** the Panther's start room (top-left), Clouseau's (bottom-left), a vault on the right (a walled chamber
+   with 2-4 openings, a ring, or an open dais with 4 pillars), then rooms scattered at random with a rock gap.
+   Shapes: rectangle, octagon, ellipse, L, cross, ring around a solid core, pillared hall, blob, sheared diagonal
+   gallery. Big rooms get cover (statue, hedges, display cases).
+3. **Links:** the Gabriel graph of the room centres, its minimum spanning tree, plus extra edges for loops (longer
+   loops preferred); spawn rooms get 2 links and the vault 3. Corridors 2-5 wide as an L, a Z, a stair-stepped
+   diagonal or a curve.
+4. **Fix-ups:** straight narrow corridors of 14+ tiles get a pillar bulge; bent hiding niches are carved off rooms;
+   the tile rules are enforced (1-tall walls opened, notches thickened toward the middle row, 1-wide slits filled,
+   crumbs removed, pockets sealed); mirror maps copy the top half to the bottom.
+5. **Markers:** spawn cells chosen for a fair race (Clouseau/Panther time about 1.12), exit 0 near the Panther, 1 near
+   Clouseau, 2 and 3 chosen for a fair carry-time spread and spacing. **Route repair:** while a key pair has only one
+   route, a curved bypass leaves the shortest path at 1/4 and rejoins it at 3/4, bowing 8-15 tiles out; it is kept
+   only if it adds a route. Then doors at room entrances, lasers across corridors, cameras looking into halls.
+6. Candidates that still break a tile rule or are not exact mirrors are dropped.
+
+Run used here: `python3 tools/maps/generate.py --batch 10 --out-dir maps/candidates --keep 10 --per-archetype 2`:
+**50 seeds -> 43 candidates -> 32 pass**. The kept top 10 (the best 2 per archetype, so all five characters are
+represented) are in `maps/candidates/top/` with their previews; `maps/candidates/summary.json` lists all 43.
+
+| Kept candidate | Score | Kept candidate | Score |
+|---|---|---|---|
+| halls_9 | 87.7 | loops_9 | 85.6 |
+| linear_9 | 87.6 | gardens_7 | 84.3 |
+| maze_7 | 86.0 | maze_8 | 84.3 |
+| halls_10 | 85.9 | loops_6 | 82.9 |
+| linear_5 | 85.7 | gardens_10 | 80.2 |
+
+Note: these 10 came from commit `6c58e8f`. The curation found that the mirror candidates were not exact mirrors (the
+notch fix-up always thickened downward); the generator was fixed in `07d11ed` (mirror-safe fix-up, and a candidate
+that is not an exact mirror is dropped). With the fix the same seeds give slightly different grids, so to
+reproduce the kept candidates exactly, check out `6c58e8f`.
+
+## Phase 5: curation
+
+I looked at every top-10 preview. Picks, one per character:
+- `maze_7`: a real maze.
+- `halls_9`: open pillared halls, mirrored.
+- `linear_9`: the clearest two-lane run of the two linear candidates.
+- `loops_9`: big solid cores with corridors round them.
+- `gardens_10`: round and organic, but jagged.
+- `maze_8`: a mirrored door maze, a sixth map as a spare.
+
+Passed over: `halls_10`, `linear_5`, `gardens_7` and `loops_6` repeat a picked character with less clarity.
+
+Six polishing subagents (Sonnet, one map each, with `maps/MAP_RULES.md`, the validator and the acceptance rule "PASS
+and no more than 1 point lower") worked in parallel. I re-validated every result and looked at every preview.
+
+## Phase 6: verification
+
+- `godot --headless --import`: OK. The only errors are the 2 pre-existing `.tex` files in `docs/ab_test/`.
+- The importer reproduces all 8 existing map scenes byte for byte, and `maps/standard.map` gives
+  `scenes/world/map.tscn` unchanged (the rebuild left it untouched in git).
+- All 6 new maps PASS the validator (`standard` still fails it, as before this work: it is the original map, kept
+  unchanged).
+- New test `tests/generated_maps_test.tscn`: **GENERATED MAPS TEST: PASS** (7 maps: every cell of each scene
+  against its `.map` file, spawns, diamond, exits, doors, hazards, the map list, and a match per map: walk off the
+  spawn, take the diamond, escape). At exit Godot warns about audio streams still playing (the music and the victory
+  jingle): engine teardown, not a map problem.
+- The repo's tests, all **PASS**: 10 s main run (0 errors), smoke, series, museum, small maps, winding maps, both
+  menu designs, paywall, player profile, anim preview, ABIL-C, the three ABIL-P tests, diamond guard and end animation.
+- **Soak** (bot vs bot, 3 matches on each new map): **SOAK TEST: PASS**, 0 engine errors and 0 invariant violations.
+  10 Panther and 8 Clouseau wins; heists end after 30-55 s. One early catch (`rose_garden`, 8 s): in that bot mode
+  Clouseau walks straight to the diamond and on a mirror map his path meets the Panther's. The bots do not avoid each
+  other, so it is a bot artefact, not a balance result.
+
+## The final maps
+
+All six pass the validator, are built into `scenes/world/maps/<id>.tscn` and show up in the menus' Map picker and the
+series rotation. Times are walking times at the real speeds.
+
+| Map | Score | Character | Size | P -> $ | C/P | Carry mean / spread | Hiding (L/M/R) | Doors / lasers / cams |
+|---|---|---|---|---|---|---|---|---|
+| `pillar_halls` | 90.2 | open halls: a few big pillared halls joined by short wide passages (mirror) | 106x49 | 18.0 s | 1.06 | 17.0 s / 1.58 | 6/4/4 | 4 / 4 / 6 |
+| `long_gallery` | 88.6 | long linear heist: two lanes of rooms run the length of a 130-wide map to a far vault | 130x31 | 21.9 s | 1.06 | 22.0 s / 1.51 | 3/3/4 | 9 / 5 / 4 |
+| `rose_garden` | 86.8 | sculpture gardens: round lawns and blob courtyards linked by winding paths (mirror) | 102x47 | 17.2 s | 1.05 | 16.2 s / 1.60 | 5/4/4 | 6 / 4 / 2 |
+| `ring_wing` | 86.7 | loop-heavy: corridors wrap around big solid cores, so every chase can circle | 101x47 | 16.3 s | 1.12 | 15.7 s / 1.79 | 2/3/4 | 9 / 3 / 2 |
+| `velvet_labyrinth` | 86.0 | tight maze: small rooms of many shapes, narrow corridors, doors and niches | 97x47 | 14.9 s | 1.27 | 16.1 s / 1.65 | 3/3/2 | 23 / 4 / 2 |
+| `mirror_maze` | 85.8 | mirrored labyrinth: a symmetric warren of small rooms behind many doors (mirror) | 95x45 | 15.6 s | 1.06 | 14.4 s / 1.64 | 7/8/2 | 24 / 2 / 2 |
+
+Every map has 2+ distinct routes from the Panther's spawn to the diamond and from the diamond to every exit, no
+choke points, no lasso alleys, and a corner density of 0.32-0.39 (old maps: 0.19-0.31; the standard map 0.21).
+
+Previews (in the worktree): `maps/previews/pillar_halls.png`, `maps/previews/long_gallery.png`,
+`maps/previews/rose_garden.png`, `maps/previews/ring_wing.png`, `maps/previews/velvet_labyrinth.png`,
+`maps/previews/mirror_maze.png` (and `maps/previews/standard.png` for comparison).
+
+![pillar_halls](maps/previews/pillar_halls.png)
+![long_gallery](maps/previews/long_gallery.png)
+![rose_garden](maps/previews/rose_garden.png)
+![ring_wing](maps/previews/ring_wing.png)
+![velvet_labyrinth](maps/previews/velvet_labyrinth.png)
+![mirror_maze](maps/previews/mirror_maze.png)
+
+Polish per map (the `polish:` line in each file's header has the details):
+- `pillar_halls`: made an exact mirror, a wall bulge and a pillar give 4 hiding nooks by the vault, spikes removed.
+- `long_gallery`: 5 bent hiding niches (left, middle, right).
+- `rose_garden`: 22 jagged cells smoothed (corner density 0.47 -> 0.39), 2 hiding niches by the vault, exact mirror.
+- `ring_wing`: a tunnel and an octagon hall through the big core (a dead end became a loop), a hook niche and two
+  pillars by the vault, jags removed.
+- `velvet_labyrinth`: two short loops in a dead-end corner, the east lane opened into a loop round the vault door,
+  a niche, a laser on the east approach to the vault.
+- `mirror_maze`: made an exact mirror, a hidden closet by the vault, a pillar in the west hall, chamfered blocks and
+  vault corners.
+
+## How to use it
+
+All commands from the repo root (the worktree here). Python 3 with numpy (scipy and Pillow optional but used).
+
+```bash
+# 1. Generate candidates (seeded; all archetypes, best 2 per archetype into maps/candidates/top/)
+python3 tools/maps/generate.py --batch 10 --out-dir maps/candidates --keep 10 --per-archetype 2
+#    one map:  python3 tools/maps/generate.py --archetype loops --seed 9 --out maps/candidates/loops_9.map
+
+# 2. Pick one, give it an id (the id becomes the menu name: rose_garden -> "Rose Garden"), polish it by hand
+cp maps/candidates/top/loops_9.map maps/my_map.map
+
+# 3. Validate (PASS needed; preview in maps/previews/my_map.png; add --soak 3 for bot matches after step 4)
+python3 tools/maps/validate.py maps/my_map.map
+
+# 4. Import into the game (-> scenes/world/maps/my_map.tscn, then godot --import)
+sh tools/maps/build_maps.sh maps/my_map.map
+#    or directly: godot --headless --script res://tools/maps/import_map.gd -- map=res://maps/my_map.map
+
+# 5. Test
+godot --headless res://tests/generated_maps_test.tscn                    # GENERATED MAPS TEST: PASS
+godot --headless --fixed-fps 60 res://tests/maps_abilities/maps_abilities_test.tscn -- maps=my_map
+```
+
+**Selecting a map in the game:** start the game (`godot`), and in the main menu use the **Map** picker (the arrows
+next to the map preview) to choose e.g. "Rose Garden", then LOCAL GAME or HOST. In a series the later rounds pick
+random maps, the new ones included. Over the network the host's choice is sent to the client (both need this
+build). A test or script can set `MapCatalog.selected_id = "rose_garden"` before loading `scenes/match/match.tscn`.
+To remove a map from the game, delete its `scenes/world/maps/<id>.tscn` (and `.map`).
+
+## Assumptions
+
+- The task text describes the game in a few ways that do not match the code. I followed the code:
+  - Ability keys are I / O / P, not 1/2/3.
+  - Clouseau's abilities are all finished: Speed Up, Lasso, Blackout (the Net is in the code but not in the loadout).
+  - The Panther's paint is a triangle, not a semicircle.
+  - The Painted Door puts the Panther behind Clouseau, not at "the other end of the map".
+  - There are 4 random exits, not one exit.
+- **Hiding spots** do not exist as objects in the game; I treated them as geometry (out of sight of the routes under
+  the fog of war) and added an optional `H` marker that imports as floor.
+- "The current map" = the standard map (`tools/map_layout.txt`). I converted it to `maps/standard.map` and left the
+  other 7 old layouts in `tools/maps/*.txt` (the validator and importer read them as they are).
+- The importer is a headless build script, not a runtime loader: the game already loads maps as scenes through
+  `MapCatalog`, so a generated `.tscn` needs no code hook and works over the network unchanged.
+- The new maps keep the big-map conventions (Panther top-left, Clouseau bottom-left, diamond on the right, exits
+  0 = Panther side, 1 = Clouseau side, 2/3 = upper/lower middle).
+- A second route may be up to 2x longer than the shortest (1.75x first; 2x still makes a usable chase loop).
+- I added the new maps to the game (they join the series rotation). I did not remove or change any old map.
+- I updated `CLAUDE.md` (map table, pipeline paragraph, test list) and `scenes/world/maps/README.md`, because the
+  project's own rules say a structural change updates them in the same change.
+
+## Unfinished, known issues, ideas
+
+- **`tests/maps_abilities/maps_abilities_test.tscn` fails on the new maps** (seed 4242: 1 bad Paint Spill sample in
+  `pillar_halls` and 1 in `rose_garden`; seed 1: 3 on new maps; seed 2: 1). The Paint Spill triangle
+  (`PaintSpillAbility._build_triangle`, 32 clip rays) can cut across a wall corner when the Panther faces along a
+  stair-stepped diagonal wall, so the paint overlaps the wall corner by 8-15 px (the test allows 6). It is **not
+  caused by the maps' rules**: the old `serpent_gallery` fails the same way with seed 1 (old maps pass with seeds 4242
+  and 2). The new maps have more diagonal walls (that was the "less squarey" request), so they hit it more often.
+  It is only visual (paint over a wall corner where nobody can stand). Fixing it means changing ABIL-P code, which
+  this task ruled out. Two possible fixes, for the ABIL-P owner:
+  - more clip rays (64), or clip the polygon against the wall cells;
+  - or relax the test to tolerate a corner overlap of about 16 px.
+  Everything else in that test passes on the new maps: the keep-out ring, hazards, Painted Door spots and jumps,
+  the Lasso, spawns and exits.
+- `standard.map` fails the validator (2 exits with one route): it is the original map, kept unchanged on purpose.
+  Easy fix if wanted: one bypass corridor in the bottom row of rooms.
+- The bot soak only checks crashes and invariants; real balance needs playtests. A cheap next step: run
+  `validate.py --soak 10` on each map and log Panther win rates per map in the A/B telemetry.
+- Generator ideas:
+  - an archetype mixer (one half maze, the other halls);
+  - "set pieces" (a gallery with display cases, a security office overlooking a hall through a window, which
+    needs a see-through wall the engine does not have yet);
+  - place lasers and cameras on the diamond -> exit routes from the route analysis instead of at random;
+  - a 180-degree rotation symmetry mode as a third fairness option.
+- The validator does not model doors closing (it treats doors as always open for walking, always closed for sight)
+  or the Blackout. Hiding is measured against the shortest routes only.
+- Old layouts in `tools/maps/*.txt` are not converted to `.map` (not needed: both formats work everywhere).
+
+## Files added or changed
+
+- `maps/`:
+  - `MAP_RULES.md`;
+  - 7 `.map` files (`standard` + the 6 new ones);
+  - `previews/` (PNG, `.gdignore`);
+  - `candidates/top/` (the kept top 10 + PNG) and `candidates/summary.json`.
+- `tools/maps/`:
+  - `maplib.py` (format, distances, line of sight);
+  - `validate.py`;
+  - `generate.py`;
+  - `import_map.gd`;
+  - `build_maps.sh`.
+- `scenes/world/maps/{velvet_labyrinth,pillar_halls,long_gallery,ring_wing,rose_garden,mirror_maze}.tscn`
+  (generated).
+- `tests/generated_maps_test.{gd,tscn}`.
+- Docs: `MAPS_REPORT.md`, `CLAUDE.md` (map table, pipeline, test list), `scenes/world/maps/README.md`.
+- **No gameplay, network, ability or character code changed**. Checked with
+  `git diff --name-only 3838fa4`: besides the paths above, nothing is touched. `scenes/world/map.tscn` is
+  byte-identical. The main working directory is still on `main` at `3838fa4` with the same `git status` as at the
+  start. The only change outside the worktree is the line `.worktrees/` in `.git/info/exclude`. Nothing was pushed.
+
+## Commits on `feature/map-generation`
+
+`b5da6fc` pipeline (rules, format, importer, validator), `6c58e8f` generator + candidates, `07d11ed` curated maps
++ mirror fix + test, `1be41ae` built scenes + docs, then this report.
