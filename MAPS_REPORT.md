@@ -190,31 +190,31 @@ series rotation. Times are walking times at the real speeds.
 | Map | Score | Character | Size | P -> $ | C/P | Carry mean / spread | Hiding (L/M/R) | Doors / lasers / cams |
 |---|---|---|---|---|---|---|---|---|
 | `pillar_halls` | 90.2 | open halls: a few big pillared halls joined by short wide passages (mirror) | 106x49 | 18.0 s | 1.06 | 17.0 s / 1.58 | 6/4/4 | 4 / 4 / 6 |
-| `long_gallery` | 88.6 | long linear heist: two lanes of rooms run the length of a 130-wide map to a far vault | 130x31 | 21.9 s | 1.06 | 22.0 s / 1.51 | 3/3/4 | 9 / 5 / 4 |
+| `ocean_liner` | 88.6 | long linear heist: two lanes of rooms run the length of a 130-wide map to a far vault | 130x31 | 21.9 s | 1.06 | 22.0 s / 1.51 | 3/3/4 | 9 / 5 / 4 |
 | `rose_garden` | 86.8 | sculpture gardens: round lawns and blob courtyards linked by winding paths (mirror) | 102x47 | 17.2 s | 1.05 | 16.2 s / 1.60 | 5/4/4 | 6 / 4 / 2 |
-| `ring_wing` | 86.7 | loop-heavy: corridors wrap around big solid cores, so every chase can circle | 101x47 | 16.3 s | 1.12 | 15.7 s / 1.79 | 2/3/4 | 9 / 3 / 2 |
+| `grand_casino` | 86.7 | loop-heavy: corridors wrap around big solid cores, so every chase can circle | 101x47 | 16.3 s | 1.12 | 15.7 s / 1.79 | 2/3/4 | 9 / 3 / 2 |
 | `velvet_labyrinth` | 86.0 | tight maze: small rooms of many shapes, narrow corridors, doors and niches | 97x47 | 14.9 s | 1.27 | 16.1 s / 1.65 | 3/3/2 | 23 / 4 / 2 |
 | `mirror_maze` | 85.8 | mirrored labyrinth: a symmetric warren of small rooms behind many doors (mirror) | 95x45 | 15.6 s | 1.06 | 14.4 s / 1.64 | 7/8/2 | 24 / 2 / 2 |
 
 Every map has 2+ distinct routes from the Panther's spawn to the diamond and from the diamond to every exit, no
 choke points, no lasso alleys, and a corner density of 0.32-0.39 (old maps: 0.19-0.31; the standard map 0.21).
 
-Previews (in the worktree): `maps/previews/pillar_halls.png`, `maps/previews/long_gallery.png`,
-`maps/previews/rose_garden.png`, `maps/previews/ring_wing.png`, `maps/previews/velvet_labyrinth.png`,
+Previews (in the worktree): `maps/previews/pillar_halls.png`, `maps/previews/ocean_liner.png`,
+`maps/previews/rose_garden.png`, `maps/previews/grand_casino.png`, `maps/previews/velvet_labyrinth.png`,
 `maps/previews/mirror_maze.png` (and `maps/previews/standard.png` for comparison).
 
 ![pillar_halls](maps/previews/pillar_halls.png)
-![long_gallery](maps/previews/long_gallery.png)
+![ocean_liner](maps/previews/ocean_liner.png)
 ![rose_garden](maps/previews/rose_garden.png)
-![ring_wing](maps/previews/ring_wing.png)
+![grand_casino](maps/previews/grand_casino.png)
 ![velvet_labyrinth](maps/previews/velvet_labyrinth.png)
 ![mirror_maze](maps/previews/mirror_maze.png)
 
 Polish per map (the `polish:` line in each file's header has the details):
 - `pillar_halls`: made an exact mirror, a wall bulge and a pillar give 4 hiding nooks by the vault, spikes removed.
-- `long_gallery`: 5 bent hiding niches (left, middle, right).
+- `ocean_liner`: 5 bent hiding niches (left, middle, right).
 - `rose_garden`: 22 jagged cells smoothed (corner density 0.47 -> 0.39), 2 hiding niches by the vault, exact mirror.
-- `ring_wing`: a tunnel and an octagon hall through the big core (a dead end became a loop), a hook niche and two
+- `grand_casino`: a tunnel and an octagon hall through the big core (a dead end became a loop), a hook niche and two
   pillars by the vault, jags removed.
 - `velvet_labyrinth`: two short loops in a dead-end corner, the east lane opened into a loop round the vault door,
   a niche, a laser on the east approach to the vault.
@@ -313,7 +313,7 @@ To remove a map from the game, delete its `scenes/world/maps/<id>.tscn` (and `.m
   - `generate.py`;
   - `import_map.gd`;
   - `build_maps.sh`.
-- `scenes/world/maps/{velvet_labyrinth,pillar_halls,long_gallery,ring_wing,rose_garden,mirror_maze}.tscn`
+- `scenes/world/maps/{velvet_labyrinth,pillar_halls,ocean_liner,grand_casino,rose_garden,mirror_maze}.tscn`
   (generated).
 - `tests/generated_maps_test.{gd,tscn}`.
 - Docs: `MAPS_REPORT.md`, `CLAUDE.md` (map table, pipeline, test list), `scenes/world/maps/README.md`.
@@ -326,3 +326,88 @@ To remove a map from the game, delete its `scenes/world/maps/<id>.tscn` (and `.m
 
 `b5da6fc` pipeline (rules, format, importer, validator), `6c58e8f` generator + candidates, `07d11ed` curated maps
 + mirror fix + test, `1be41ae` built scenes + docs, then this report.
+
+## Round 2 (2026-12-07): a theme per map, and five spacious maps
+
+Request: give every new map its own wall skin and props, not the gallery / hotel look everywhere (the rose
+garden should have roses), then generate 5 more maps with much more spacious parts for outplay potential, each
+with its own theme.
+
+### Theme system (no change for maps without a theme)
+
+- **Tiles:** `tools/maps/themes/theme_tiles.py` (numpy + Pillow) draws a seamless 4x2 atlas per theme
+  (`assets/world/themes/<theme>_tiles.png`; floor A/B, wall top, wall face, floor shadows; the same layout as the
+  museum atlas, so `WallsLayer` works unchanged). `tools/maps/themes/build_theme_tilesets.gd` makes
+  `<theme>_tileset.tres` with the same tiles and collision as `world_tileset.tres`.
+- **Props:** `scripts/world/theme_art.gd` (`ThemeArt`) draws 5 props per theme in the 5 places
+  `MuseumDecor` already uses: the big wall piece, the small wall piece, the piece against the wall, and side
+  pieces A and B. It also draws **flat floor decals** (rugs, snow drifts, oil stains, petals, confetti ...) on
+  open floor: a new `DecorItem.Kind.FLOOR_DECAL`, all of a map in one `DecorItem` (`ThemeFloorDecor`) under
+  `Map/FloorDecals`, so that costs one draw call. Everything goes through the `DecorItem` `_d_*` recorder
+  (one draw call per row of props, as before). Decoration only: no collision, no gameplay change.
+- **Hook:** a `theme: <name>` header line. `tools/maps/import_map.gd` swaps the Floor and Walls tile sets,
+  sets `MuseumDecor.theme` (and a denser side-prop rate for garden, greenhouse, warehouse, funhouse and pagoda)
+  and gives the doors the theme's colour. `DecorItem.theme` / `MuseumDecor.theme` default to empty: the 8 old
+  maps and `scenes/world/map.tscn` are byte-for-byte unchanged.
+
+| Theme | Floor | Walls | Props (big wall / small wall / against the wall / side A / side B) + floor decals |
+|---|---|---|---|
+| temple | sandstone slabs | sandstone blocks, carved cornice | hieroglyph reliefs / torches / altar with a gold bowl or jar / black cat statue / brazier; sand drifts, cracks |
+| liner | teak deck planks | cream steel with rivets, brass rail, mahogany | portholes / brass lamps / deck bench / life ring / luggage; rope coils, deck hatches |
+| garden | lawn with daisies | hedges with roses | rose trellis / basket of roses / stone bench / rose bush in a pot / iron lamp post; stepping stones, flowers |
+| casino | red patterned carpet | green felt with gold damask, wood | marquee sign with bulbs / red lamp / card table with chips / slot machine / palm in a brass urn; cards and chips |
+| theater | herringbone parquet | red velvet curtain, gold valance | show posters with masks / twin red lamps / velvet bench / dress form with a gown / brass post and rope; red carpet, petals |
+| funhouse | black and cream checker | red and white stripes, bulb bar | wobbly mirror / balloons / popcorn cart / balloon bunch / high striker; confetti |
+| greenhouse | terracotta tiles | glass panes over plants, white frames, brick base | ivy with flowers / hanging fern / potting bench / monstera / cactus; puddles, leaves |
+| ice | frosted ice with cracks | ice blocks, snow cap, icicles | snowflake reliefs / blue crystal lamp / ice counter with a swan / snowman / ice crystals; snow drifts |
+| warehouse | concrete | corrugated metal, rust, hazard stripes | factory window / cage lamp / pallet of crates / oil drums / crate tower; oil stains, floor markings |
+| library | green carpet | bookshelves | antique map / green banker's lamp / reading desk / globe / book piles; rugs, loose pages |
+| pagoda | tatami | shoji screens | hanging scrolls / red paper lantern / tea table / bonsai / stone lantern; stepping stones, cherry petals |
+
+Themes of the first six maps; two were renamed to fit (`long_gallery` -> **`ocean_liner`**, `ring_wing` ->
+**`grand_casino`**): `pillar_halls` temple, `ocean_liner` liner, `rose_garden` garden, `grand_casino` casino,
+`velvet_labyrinth` theater, `mirror_maze` funhouse.
+
+### New archetype `arenas` and five new maps
+
+`generate.py --archetype arenas`: 4-6 very big rooms (22-32 x 14-20 tiles), mostly the new **`arena`** shape (a
+rect, octagon or ellipse with 5-9 islands of cover 2-4 tiles across, 4+ tiles apart, square or round, so a chase
+can circle an island and break line of sight), wide links (3-5 tiles), few doors, an open vault dais.
+40 seeds -> 32 candidates, top 12 kept in `maps/candidates/top_arenas/` (with previews). Picked 5 of
+different shapes:
+
+| Map | Score | Theme | Character | Size | Biggest hall (cells) | P -> $ | C/P | Carry mean / spread |
+|---|---|---|---|---|---|---|---|---|
+| `grand_library` | 93.6 | library | a huge reading hall wraps around a solid core of stacks (mirror) | 102x45 | 842 | 17.3 s | 1.06 | 16.7 s / 1.50 |
+| `ice_palace` | 88.8 | ice | round frozen caverns with ice pillars, long sight lines | 106x47 | 368 | 16.1 s | 1.11 | 15.3 s / 1.79 |
+| `moon_pagoda` | 88.0 | pagoda | two symmetric courtyards with islands around a central hall (mirror) | 107x47 | 1082 | 17.8 s | 1.06 | 16.9 s / 1.53 |
+| `glasshouse` | 87.7 | greenhouse | wide organic halls full of planter islands | 109x51 | 367 | 17.3 s | 1.12 | 17.0 s / 1.52 |
+| `harbor_warehouse` | 85.7 | warehouse | big open storage halls with crate stacks | 112x47 | 338 | 19.5 s | 1.01 | 18.0 s / 1.60 |
+
+For comparison the biggest hall of the first six maps is 22-214 cells, of the standard map 63. Openness entropy
+of the arenas 0.71-0.87 (the first six 0.51-0.67). The cost: fewer hiding spots (2-10 per map), which is the
+nature of open arenas; the islands give the line-of-sight breaks instead.
+
+Previews: `maps/previews/<id>.png`; in-game screenshots with `tools/maps/themes/theme_shots.tscn` (command in
+`CLAUDE.md`).
+
+### Verification (round 2)
+
+- All 12 map files pass the validator except `standard` (unchanged, as before); `GENERATED MAPS TEST: PASS`
+  for all 12 (cells, markers, doors, hazards, a short match each).
+- The repo's tests **PASS**: 10 s main run (0 errors), smoke, series, museum, small maps, winding maps, both
+  menus, paywall, player profile, anim preview, ABIL-C, the three ABIL-P tests, diamond guard, end animation,
+  juice. **`DECOR BATCH TEST: PASS`** (real renderer: the themed props drawn batched and shape by shape give the
+  same picture on every map, so the new art goes through the recorder correctly).
+- Strict mode (`tools/strict_warnings.cfg`): clean after two small fixes. One was in the new code (an integer
+  division). The other was already on `main`: the parameter `width` of `DecorItem._d_line` / `_d_polyline`
+  shadowed the field `width`, so `decor_item.gd` did not compile in strict mode. It is renamed `line_width`
+  (same behaviour).
+- Soak, 3 bot matches on each new arena map: `SOAK TEST: PASS`, 0 engine errors. One very early catch
+  (`harbor_warehouse`, 4.6 s, the bot mode where Clouseau walks straight to the diamond): on an open map the two
+  straight paths can cross. That is a legitimate interception, not a bug.
+- `maps_abilities_test` on the 7 new or renamed maps: everything passes except **1 Paint Spill sample on
+  `moon_pagoda`**. It is the same known problem as in round 1 (the 32-ray paint triangle cuts a corner of a
+  stair-stepped wall; the old `serpent_gallery` fails the same way with seed 1), in ABIL-P code, which I did not
+  change.
+- `scenes/world/map.tscn` and the 8 old map scenes are unchanged. The main working directory was not touched.

@@ -7,6 +7,7 @@ mirror: yes
 generator: tools/maps/generate.py
 source: maps/candidates/top/maze_8.map
 polish: exact-mirror repair (closed row-21 gap and opened (91-92,22) so the middle row has no 1-tall wall), hiding closet behind a door at (66-67,11-12) for the right third, chamfered vault corners, pillar in the west hall, chamfered corridor blocks
+theme: funhouse
 ---
 ###############################################################################################
 ###############################################################################################

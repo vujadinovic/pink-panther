@@ -24,6 +24,12 @@ const TILE: int = 64
 @export var wall_keep_clear_tiles: float = 1.0
 ## About one side-wall spot in this many gets a bust on a pedestal.
 @export var pedestal_rarity: int = 9
+## Map theme: the same places get that theme's props (ThemeArt). Empty = the museum look.
+## Set by tools/maps/import_map.gd from the map file's `theme:` header.
+@export var theme: StringName = &""
+## Themes only: about one open floor cell in this many gets a flat floor decal (a rug, snow, an oil
+## stain, petals ...), all in one DecorItem under Map/FloorDecals. 0 = none.
+@export var floor_decal_rarity: int = 23
 
 ## False gives every piece its own DecorItem (the old way; tests compare both).
 static var merge_rows: bool = true
@@ -60,6 +66,8 @@ func build() -> void:
 	for run: Array[Vector2i] in _face_runs():
 		_decorate_run(run)
 	_decorate_side_walls()
+	if theme != &"" and floor_decal_rarity > 0:
+		_decorate_floor()
 
 
 func _is_wall(cell: Vector2i) -> bool:
@@ -250,7 +258,47 @@ func _add(kind: DecorItem.Kind, at: Vector2, item_width: float, variant: int) ->
 		row.add_part(kind, item_width, variant, spot - row.position)
 		return
 	var item := DecorItem.new()
+	item.theme = theme
 	item.position = spot
 	item.setup(kind, item_width, variant)
 	add_child(item)
 	_rows[spot.y] = item
+
+
+## Flat theme decals on open floor (5x5 cells of floor around them), away from doors, exits, spawns,
+## the diamond, hazards and furniture. One DecorItem for the whole map, under Map/FloorDecals (below
+## the characters and the fog), so it costs one draw call.
+func _decorate_floor() -> void:
+	var decals: Node = get_parent().get_parent().get_node_or_null("FloorDecals")
+	if decals == null:
+		return
+	var old: Node = decals.get_node_or_null("ThemeFloorDecor")
+	if old != null:
+		old.free()
+	var item := DecorItem.new()
+	item.name = "ThemeFloorDecor"
+	item.theme = theme
+	var cells: Array[Vector2i] = _floor.get_used_cells()
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for cell: Vector2i in cells:
+		if _hash(cell, 7) % floor_decal_rarity != 0 or not _open_around(cell, 2):
+			continue
+		var at: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * TILE
+		if not _furniture_allowed(at):
+			continue
+		item.add_part(DecorItem.Kind.FLOOR_DECAL, 0.0, _hash(cell, 8), at)
+		_furniture_spots.append(at)
+	if item.get_part_count() == 0:
+		item.free()
+		return
+	decals.add_child(item)
+	decals.move_child(item, 0)
+
+
+## True when every cell within `radius` (a square) is floor.
+func _open_around(cell: Vector2i, radius: int) -> bool:
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			if not _is_floor(cell + Vector2i(dx, dy)):
+				return false
+	return true

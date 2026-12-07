@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://scripts/world/map.gd" id="id_1"]
-[ext_resource type="TileSet" path="res://assets/world/world_tileset.tres" id="id_2"]
+[ext_resource type="TileSet" path="res://assets/world/themes/temple_tileset.tres" id="id_2"]
 [ext_resource type="PackedScene" path="res://scenes/world/exit_zone.tscn" id="id_3"]
 [ext_resource type="Script" path="res://scripts/world/walls_layer.gd" id="id_4"]
 [ext_resource type="PackedScene" path="res://scenes/world/door.tscn" id="id_5"]
@@ -52,18 +52,22 @@ y_sort_enabled = true
 [node name="Door00" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(6528, 512)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.3529412, 0.1882353, 1)
 
 [node name="Door01" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(5312, 768)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.3529412, 0.1882353, 1)
 
 [node name="Door02" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(5312, 2560)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.3529412, 0.1882353, 1)
 
 [node name="Door03" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(6528, 2752)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.3529412, 0.1882353, 1)
 
 [node name="Diamond" parent="World" instance=ExtResource("id_6")]
 position = Vector2(6048, 1592)
@@ -130,6 +134,7 @@ phase_offset = 4.0
 [node name="Decor" type="Node2D" parent="World"]
 y_sort_enabled = true
 script = ExtResource("id_9")
+theme = &"temple"
 
 [node name="AbilityObjects" type="Node2D" parent="World"]
 y_sort_enabled = true

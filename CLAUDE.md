@@ -8,7 +8,7 @@ are out of date); this file is current.
 
 - **The game is complete end to end.** Menu (A/B test, two designs) -> Local game, or Host / Join over LAN -> a
   **series of rounds** (roles swap every round, a new map every round, first to win two rounds in a row) -> end
-  screen -> next round. Both characters have three abilities, there are 14 maps (6 from the map pipeline, 2026-12-07), hazards (lasers, cameras), fog of
+  screen -> next round. Both characters have three abilities, there are 19 maps (11 from the map pipeline, each with its own theme, 2026-12-07), hazards (lasers, cameras), fog of
   war, a roll for both. (Clouseau's old Enter speed boost was removed on 2026-12-05.)
 - **Verified on 2026-12-05** (all headless, all pass): import, a 10 s main run with no errors, the smoke test, the
   animation preview, ABIL-C, ABIL-P (3 tests), series, museum, small maps, winding maps, both menu designs, the A/B
@@ -168,7 +168,8 @@ ability tests in `tests/abil_p/` and `tests/abil_c/` use the standard map's cell
 | `museum` | 105x47 | big labyrinth, mirror image (top = bottom), 5 open arenas with 2x2 cover pillars, vault with 4 doors in a ring corridor, 6 lasers + 8 cameras; from `tools/generate_museum.gd` (300 seeds, `-- seed=N`); preview `docs/museum_map_preview.png`; `godot --headless --script res://tools/analyze_map.gd` prints distances and checks that no single door cuts the map; test `tests/museum_test.tscn` |
 | `serpent_gallery`, `sculpture_garden`, `grand_atrium` | 100x47 | winding corridors and big open halls, no chokepoint door, same mirror setup; from `python3 tools/generate_winding_maps.py` (change the script, not the `.txt`); preview `docs/winding_maps_preview.png`; test `tests/winding_maps_test.tscn` (`WINDING MAPS TEST: PASS`) |
 
-| `velvet_labyrinth`, `pillar_halls`, `long_gallery`, `ring_wing`, `rose_garden`, `mirror_maze` | 95-130 x 31-49 | from the **map pipeline** (below): tight maze, open pillared halls, a 130x31 two-lane heist, loops around solid cores, round gardens (mirror), a mirrored door maze (mirror); test `tests/generated_maps_test.tscn` |
+| `velvet_labyrinth` (theater), `pillar_halls` (temple), `ocean_liner` (liner), `grand_casino` (casino), `rose_garden` (garden), `mirror_maze` (funhouse) | 95-130 x 31-49 | from the **map pipeline** (below): tight maze, open pillared halls, a 130x31 two-lane heist, loops around solid cores, round gardens (mirror), a mirrored door maze (mirror); test `tests/generated_maps_test.tscn` |
+| `grand_library` (library), `glasshouse` (greenhouse), `ice_palace` (ice), `harbor_warehouse` (warehouse), `moon_pagoda` (pagoda) | 102-112 x 45-51 | map pipeline archetype `arenas`: very big open halls with islands of cover to circle and juke around (outplay room), few doors |
 
 **Map pipeline (2026-12-07, branch `feature/map-generation`, report `MAPS_REPORT.md`):** maps are written as
 `maps/<id>.map` (a `key: value` header, `---`, then the grid; legend and design rules in `maps/MAP_RULES.md`, plus
@@ -179,6 +180,14 @@ variety / abilities (pass = 60+ and 2 routes to the diamond and to 3+ exits) and
 `linear`, `loops`, `gardens`) into `maps/candidates/`. `sh tools/maps/build_maps.sh [maps/x.map]` imports with
 `tools/maps/import_map.gd` (`build_map.gd` with the `.map` reader; `maps/standard.map` imports byte-identical to
 `scenes/world/map.tscn`). The old `tools/maps/*.txt` layouts stay as they are.
+**Map themes:** a `theme: <name>` line in the `.map` header skins that map (no theme = the museum look, so the
+old maps are unchanged): the importer gives the Floor and Walls layers `assets/world/themes/<name>_tileset.tres`
+(same atlas layout and collision as `world_tileset.tres`; tiles drawn by `python3 tools/maps/themes/theme_tiles.py`,
+tile sets by `tools/maps/themes/build_theme_tilesets.gd`), sets `MuseumDecor.theme` (the same places get that
+theme's props from `ThemeArt`, `scripts/world/theme_art.gd`, through the `DecorItem` `_d_*` recorder, plus flat
+floor decals on open floor in one `DecorItem` named `ThemeFloorDecor` under `Map/FloorDecals`) and the doors'
+`door_color`. Themes: temple, liner, garden, casino, theater, funhouse, greenhouse, ice, warehouse, library, pagoda.
+Screenshots: `godot --display-driver x11 --disable-vsync --fixed-fps 60 res://tools/maps/themes/theme_shots.tscn -- props maps=<id,...> out=<dir>`.
 
 Big maps: **Panther starts top-left, Clouseau bottom-left, the diamond is in a vault at the far right on the middle
 row; exits 0 = Panther's corner, 1 = Clouseau's corner, 2 and 3 = top and bottom middle**. The spawn-to-diamond times

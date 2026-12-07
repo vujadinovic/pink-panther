@@ -40,6 +40,13 @@ seed: 12
 The header has `key: value` lines (all optional; `name`, `character`, `seed`, `generator`, `archetype` are
 used). The line `---` ends the header. Every line after it is a grid row.
 
+- `theme: <name>` skins the map in the game (tools/maps/import_map.gd): floor and wall tiles, the props on
+  the walls and along them, flat floor decals and the door colour. Themes: `temple`, `liner`, `garden`,
+  `casino`, `theater`, `funhouse`, `greenhouse`, `ice`, `warehouse`, `library`, `pagoda` (tiles:
+  `tools/maps/themes/theme_tiles.py`, props: `scripts/world/theme_art.gd`). No theme = the museum look.
+- `mirror: yes` promises an exact top/bottom mirror (with P<->C, exits 0<->1 and 2<->3, cameras n<->s swapped);
+  the validator fails the map if it is not one.
+
 | Symbol | Meaning | Notes |
 |---|---|---|
 | `#` | wall | blocks walking and sight |
@@ -74,7 +81,7 @@ used). The line `---` ends the header. Every line after it is a grid row.
 
 - **Route rule (required):** at least **2 distinct routes** from the Panther's spawn to the diamond, and from the
   diamond to **at least 3 of the 4 exits**. "Distinct" means the second route stays 2+ tiles away from the first
-  one (outside 4.5 tiles around the endpoints) and is at most 1.75x longer. So Clouseau cannot camp one corridor.
+  one (outside 4.5 tiles around the endpoints) and is at most 2x longer. So Clouseau cannot camp one corridor.
 - **Choke point:** a cell on the shortest path where a disk of radius 2.5 tiles (a camping Clouseau: his body,
   his reach and a roll) cuts the path. The spawn room counts: **a spawn room needs two ways out**, or Clouseau can
   camp the Panther's door. Exit rooms and the vault are excluded within 4.5 tiles.

@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
 [ext_resource type="Script" path="res://scripts/world/map.gd" id="id_1"]
-[ext_resource type="TileSet" path="res://assets/world/world_tileset.tres" id="id_2"]
+[ext_resource type="TileSet" path="res://assets/world/themes/funhouse_tileset.tres" id="id_2"]
 [ext_resource type="PackedScene" path="res://scenes/world/exit_zone.tscn" id="id_3"]
 [ext_resource type="Script" path="res://scripts/world/walls_layer.gd" id="id_4"]
 [ext_resource type="PackedScene" path="res://scenes/world/door.tscn" id="id_5"]
@@ -52,88 +52,112 @@ y_sort_enabled = true
 [node name="Door00" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1664, 576)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door01" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1152, 576)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door02" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(3776, 640)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door03" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(2688, 768)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door04" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4160, 832)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door05" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(5248, 832)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door06" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(768, 1216)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door07" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(3520, 1280)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door08" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4928, 1216)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door09" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1984, 1280)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door10" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4096, 1344)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door11" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4608, 1536)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door12" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(5376, 1536)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door13" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4096, 1728)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door14" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1984, 1728)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door15" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(3520, 1792)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door16" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(768, 1792)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door17" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4928, 1792)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door18" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(4160, 2176)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door19" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(5248, 2176)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door20" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(2688, 2240)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door21" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(3776, 2368)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door22" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1152, 2432)
 size_tiles = Vector2i(1, 2)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Door23" parent="World/Doors" instance=ExtResource("id_5")]
 position = Vector2(1664, 2496)
 size_tiles = Vector2i(1, 3)
+door_color = Color(0.47843137, 0.22745098, 0.6039216, 1)
 
 [node name="Diamond" parent="World" instance=ExtResource("id_6")]
 position = Vector2(5024, 1464)
@@ -169,6 +193,8 @@ phase_offset = 4.0
 [node name="Decor" type="Node2D" parent="World"]
 y_sort_enabled = true
 script = ExtResource("id_9")
+pedestal_rarity = 7
+theme = &"funhouse"
 
 [node name="AbilityObjects" type="Node2D" parent="World"]
 y_sort_enabled = true

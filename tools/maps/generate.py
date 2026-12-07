@@ -76,6 +76,13 @@ ARCHETYPES: dict = {
 		corr_w={2: 2, 3: 5, 4: 1}, styles={"curve": 5, "diag": 2, "Z": 1}, loop=0.6, doors=0.15,
 		niches=(6, 10), features=0.7, lasers=(2, 3), cameras=(2, 4), spawn_room=(9, 7), vault="dais",
 		character="sculpture gardens: round courtyards and blob-shaped lawns linked by winding paths"),
+	# arenas: a few very big open spaces with islands of cover to run around (outplay room), wide links
+	"arenas": dict(
+		W=(102, 112), H=(45, 51), mirror=0.4, rooms=(4, 6), room_w=(22, 32), room_h=(14, 20), gap=3,
+		shapes={"arena": 6, "octagon": 1, "ellipse": 1},
+		corr_w={3: 3, 4: 3, 5: 2}, styles={"L": 1, "Z": 1, "diag": 3, "curve": 2}, loop=0.7, doors=0.1,
+		niches=(6, 9), features=1.0, lasers=(2, 3), cameras=(3, 5), spawn_room=(9, 7), vault="dais",
+		character="arenas: very big open spaces with islands of cover to circle and juke around"),
 }
 
 
@@ -217,13 +224,33 @@ class Gen:
 				if flip:
 					off = (w - bw) - off
 				self.rect(x + off, y + i, bw, 1)
+		elif s == "arena":
+			# a big open space (rect / octagon / ellipse) with islands of cover: pillars, blocks and round
+			# planters 2-4 tiles across, 4+ tiles apart, so a chase can circle them and break line of sight
+			base = rng.choice(["rect", "octagon", "octagon", "ellipse"])
+			self.paint_room(Room(x, y, w, h, r.kind, base))
+			islands: list = []
+			for _ in range(rng.randint(5, 9)):
+				for _try in range(30):
+					iw, ih = rng.choice([(2, 2), (3, 2), (2, 3), (3, 3), (4, 2), (4, 3), (2, 4)])
+					ix = x + rng.randint(4, max(4, w - iw - 4))
+					iy = y + rng.randint(3, max(3, h - ih - 3))
+					if any(ix < ox + ow + 4 and ox < ix + iw + 4 and iy < oy + oh + 4 and oy < iy + ih + 4
+							for ox, oy, ow, oh in islands):
+						continue
+					islands.append((ix, iy, iw, ih))
+					if min(iw, ih) >= 3 and rng.random() < 0.5:
+						self.ellipse(ix + iw / 2.0, iy + ih / 2.0, iw / 2.0 + 0.3, ih / 2.0 + 0.3, False)
+					else:
+						self.rect(ix, iy, iw, ih, False)
+					break
 		else:
 			self.rect(x, y, w, h)
 
 	def add_features(self, r: Room) -> None:
 		"""Cover inside a big room: a statue, hedges or scattered display cases (all 2+ tall)."""
 		rng = self.rng
-		if r.shape in ("ring", "pillared", "diag") or min(r.w, r.h) < 9 or rng.random() > self.p["features"]:
+		if r.shape in ("ring", "pillared", "diag", "arena") or min(r.w, r.h) < 9 or rng.random() > self.p["features"]:
 			return
 		x, y, w, h = r.x, r.y, r.w, r.h
 		kind = rng.choice(["statue", "hedges", "cases", "cases"])
@@ -337,7 +364,7 @@ class Gen:
 				continue
 			y = rng.randint(2, max(2, min(ymax - h, H - 3 - h)))
 			shape = pick(rng, p["shapes"])
-			if shape in ("ring", "pillared") and min(w, h) < 8:
+			if shape in ("ring", "pillared", "arena") and min(w, h) < 8:
 				shape = "octagon"
 			r = Room(x, y, w, h, "room", shape)
 			if self.mirror and y + h > self.MID + 1:

@@ -7,6 +7,7 @@ mirror: no
 generator: tools/maps/generate.py
 source: maps/candidates/top/maze_7.map
 polish: two short loops in the bottom-right dead-end pockets, east lane opened to the hall (loop round the vault door), bent niche off the middle corridor, laser on the east vault approach
+theme: theater
 ---
 #################################################################################################
 #################################################################################################

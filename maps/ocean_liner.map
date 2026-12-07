@@ -1,12 +1,13 @@
 ; Long Gallery: generated (archetype linear, seed 9), then hand-polished.
-name: Long Gallery
-character: long linear heist: two lanes of rooms run the length of a very wide map to a far-away vault
+name: Ocean Liner
+character: ocean liner: a long linear heist, two lanes of rooms run the length of a very wide map to a far-away vault
 archetype: linear
 seed: 9
 mirror: no
 generator: tools/maps/generate.py
 source: maps/candidates/top/linear_9.map
 polish: 5 bent hiding niches carved into wall masses: 2 left (hall bottom, north of exit-0 corridor), 2 middle and 1 right (below the lower lane)
+theme: liner
 ---
 ##################################################################################################################################
 ##################################################################################################################################

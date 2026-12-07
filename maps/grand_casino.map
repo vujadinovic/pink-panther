@@ -1,12 +1,13 @@
 ; Ring Wing: generated (archetype loops, seed 9), then hand-polished.
-name: Ring Wing
-character: loop-heavy: corridors wrap around big solid cores, so every chase can circle
+name: Grand Casino
+character: grand casino: loop-heavy, corridors wrap around big solid cores, so every chase can circle
 archetype: loops
 seed: 9
 mirror: no
 generator: tools/maps/generate.py
 source: maps/candidates/top/loops_9.map
 polish: tunnel + octagon hall through the big core (opens the dead-end closet behind the x=51 door, new loop), hook niche + 2 pillars in right third for hiding, smoothed 3 jags (11-15,9; 10-11,29-31; 86,29)
+theme: casino
 ---
 #####################################################################################################
 #####################################################################################################

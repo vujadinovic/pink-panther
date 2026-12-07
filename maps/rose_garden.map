@@ -6,6 +6,7 @@ mirror: yes
 generator: tools/maps/generate.py
 source: maps/candidates/top/gardens_10.map
 polish: smoothed 22 single-cell jags; carved 2 hiding niches in the right third (mirror exact, rebuilt from the lower half)
+theme: garden
 ---
 ######################################################################################################
 ######################################################################################################

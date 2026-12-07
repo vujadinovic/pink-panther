@@ -12,7 +12,7 @@ extends Node2D
 ## pieces with the same base line (y) into one DecorItem (add_part): y-sorting sees one node per
 ## row instead of one per piece, and the pieces keep their order.
 
-enum Kind { PAINTING, SCONCE, TABLE, FLOOR_LAMP, PEDESTAL }
+enum Kind { PAINTING, SCONCE, TABLE, FLOOR_LAMP, PEDESTAL, FLOOR_DECAL }
 ## What sits on a console table.
 enum Ornament { VASE, BUST, CANDELABRA }
 
@@ -48,6 +48,8 @@ var kind: Kind = Kind.PAINTING
 var width: float = 64.0
 ## Picks the painting's palette and subject, and the table's ornament.
 var variant: int = 0
+## Map theme (see ThemeArt): its props replace the museum art. Empty = the museum look.
+var theme: StringName = &""
 
 # Every piece of this item: [kind, width, variant, offset from the item's origin]. The first is
 # the one setup() made.
@@ -118,6 +120,9 @@ func _draw_part(part: Array) -> void:
 
 
 func _draw_shapes() -> void:
+	if theme != &"" and ThemeArt.is_theme(theme):
+		ThemeArt.draw(self, theme, kind, width, variant)
+		return
 	match kind:
 		Kind.PAINTING:
 			_draw_painting()
@@ -340,18 +345,18 @@ func _d_poly(points: PackedVector2Array, color: Color) -> void:
 	_emit(points, color, Geometry2D.triangulate_polygon(points))
 
 
-func _d_line(from: Vector2, to: Vector2, color: Color, width: float) -> void:
+func _d_line(from: Vector2, to: Vector2, color: Color, line_width: float) -> void:
 	if not _recording:
-		draw_line(from, to, color, width)
+		draw_line(from, to, color, line_width)
 		return
-	var t: Vector2 = (to - from).orthogonal().normalized() * width * 0.5
+	var t: Vector2 = (to - from).orthogonal().normalized() * line_width * 0.5
 	_emit(PackedVector2Array([from + t, to + t, to - t, from - t]), color, PackedInt32Array([0, 1, 2, 0, 2, 3]))
 
 
 ## A thick polyline as a triangle strip, like CanvasItem.draw_polyline() without antialiasing.
-func _d_polyline(points: PackedVector2Array, color: Color, width: float) -> void:
+func _d_polyline(points: PackedVector2Array, color: Color, line_width: float) -> void:
 	if not _recording:
-		draw_polyline(points, color, width)
+		draw_polyline(points, color, line_width)
 		return
 	var count: int = points.size()
 	if count < 2:
@@ -367,7 +372,7 @@ func _d_polyline(points: PackedVector2Array, color: Color, width: float) -> void
 			t = (points[i + 1] - points[i]).normalized().orthogonal()
 			if i == 0:
 				prev_t = t
-		var tangent: Vector2 = (t + prev_t).normalized() * width * 0.5
+		var tangent: Vector2 = (t + prev_t).normalized() * line_width * 0.5
 		verts[i * 2] = points[i] + tangent
 		verts[i * 2 + 1] = points[i] - tangent
 		prev_t = t
