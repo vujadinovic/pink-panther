@@ -600,10 +600,15 @@ class Gen:
 			notch = thin & Wd & E & inner
 			if notch.any():
 				for y, x in zip(*np.nonzero(notch)):
-					for ty in (y + 1, y - 1):
+					order = (y + 1, y - 1)
+					if self.mirror:
+						# mirror-safe: thicken toward the middle row (both ways on the middle row itself)
+						order = (y + 1,) if y < self.MID else ((y - 1,) if y > self.MID else (y - 1, y + 1))
+					for ty in order:
 						if 2 <= ty < self.H - 2 and not self.keep_floor[ty, x] and not self.protect[ty, x]:
 							self.floor[ty, x] = False
-							break
+							if not self.mirror or y != self.MID:
+								break
 				thin &= ~notch
 				changed = True
 			if (thin & inner).any():
@@ -989,6 +994,10 @@ class Gen:
 			for x in range(self.W):
 				row.append(self.marks.get((x, y), "." if self.floor[y, x] else "#"))
 			rows.append("".join(row))
+		if self.mirror:
+			swap = {"P": "C", "C": "P", "0": "1", "1": "0", "2": "3", "3": "2", "n": "s", "s": "n"}
+			if any(rows[self.H - 1 - y] != "".join(swap.get(c, c) for c in rows[y]) for y in range(self.H)):
+				return None  # a mirror map must be an exact mirror image
 		f = np.array([[c != "#" for c in row] for row in rows])
 		thin = ~f[1:-1, :] & f[:-2, :] & f[2:, :]
 		if thin.any():

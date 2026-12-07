@@ -53,3 +53,33 @@ Started from `main` at `3838fa4` (2026-12-07). All work is in the worktree `.wor
   use as an optional balance hook.
 - **Networking and levels:** levels are not streamed; both computers load the same `.tscn` from their own copy of
   the game, so both need the same build.
+
+## Phase 1: rules
+
+`maps/MAP_RULES.md`: game numbers and what they mean for layout, the `.map` format and legend, hard rules (the
+validator fails a map on them), scored design rules (routes and chokes, pacing, fairness, hiding spots, variety,
+abilities), placement rules for spawns, the diamond and exits, and good/bad examples.
+
+Baseline: the validator on the 8 existing maps (before this work):
+
+| Map | Score | Result | Why |
+|---|---|---|---|
+| standard | 77.6 | FAIL | 2 of 4 exits have only one route from the diamond; 1-tile squeezes next to its pillars |
+| arena / crossroads / gallery | 68.9 / 74.1 / 66.7 | pass | short (about 10 s to the diamond), almost no hiding spots, uniform |
+| museum | 80.7 | pass | the best old map; long straight corridors (4 lasso alleys) |
+| serpent_gallery / sculpture_garden / grand_atrium | 62.4 / 60.3 / 72.4 | FAIL | each spawn room has a single 3-wide exit corridor: Clouseau can camp it |
+
+## Phase 2: format and importer
+
+- Format: `maps/<id>.map` = `key: value` header, `---`, then the grid (legend in `maps/MAP_RULES.md`; the old legend
+  plus `H` for an intended hiding spot). A file without `---` is read as a bare grid, so the old
+  `tools/maps/*.txt` layouts work everywhere too.
+- Importer: `tools/maps/import_map.gd` (a headless `SceneTree` script). It **extends `tools/build_map.gd`** and
+  only replaces the file reader, so it uses the existing tileset (`assets/world/world_tileset.tres`), `WallsLayer`,
+  `door.tscn`, `exit_zone.tscn`, `diamond.tscn`, `LaserBarrier`, `SecurityCamera`, `MuseumDecor` and the spawn markers,
+  exactly like every existing map. Output: `scenes/world/maps/<id>.tscn` (`standard` goes to `scenes/world/map.tscn`).
+- Proof: `maps/standard.map` (the converted standard map) imports **byte-identical** to the committed
+  `scenes/world/map.tscn`, and the 7 other existing layouts (`tools/maps/*.txt`) import byte-identical to their
+  committed scenes.
+- Selection hook: none needed. `MapCatalog` lists every scene in `scenes/world/maps/`, so the menus' Map picker
+  (with its preview), the series rotation and the network map id all work for a new map with no code change.

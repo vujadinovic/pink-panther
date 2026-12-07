@@ -100,6 +100,11 @@ def check_structure(r: Report) -> bool:
 	# the outer ring must be solid, and the top two rows (the 3/4 wall look needs a wall top above the faces)
 	if not (solid[0, :].all() and solid[-1, :].all() and solid[:, 0].all() and solid[:, -1].all()):
 		r.errors.append("the map border is not closed by walls")
+	if m.meta.get("mirror", "").lower() == "yes":
+		swap = {"P": "C", "C": "P", "0": "1", "1": "0", "2": "3", "3": "2", "n": "s", "s": "n"}
+		off = [y for y in range(m.h) if m.rows[m.h - 1 - y] != "".join(swap.get(c, c) for c in m.rows[y])]
+		if off:
+			r.errors.append("the header says 'mirror: yes' but rows %s are not the mirror image of their partners" % off[:6])
 	if not solid[1, :].all():
 		r.warnings.append("row 1 is not all wall (the top wall faces need a 2-tile-thick top border)")
 	return not r.errors
