@@ -96,8 +96,8 @@ func _test_override_and_logging() -> void:
 	ABTest.log_event(&"menu_click", {"button": "host"})
 
 	ABTest.reset_for_tests("33333333333333333333333333333333", "22222222222222222222222222222222")
-	ABTest.set_override_for_tests(ABConfig.MENU_EXPERIMENT, &"design2")
-	_check(ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2", "override forces the arm")
+	ABTest.set_override_for_tests(ABConfig.MENU_EXPERIMENT, &"design3")
+	_check(ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design3", "override forces the arm")
 
 	var lines: PackedStringArray = FileAccess.get_file_as_string(LOG_PATH).strip_edges().split("\n")
 	_check(lines.size() == 4, "4 events logged (got %d)" % lines.size())

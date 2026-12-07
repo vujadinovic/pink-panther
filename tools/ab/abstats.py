@@ -21,11 +21,11 @@ BUCKETS = 10_000
 # Must match scripts/ab/ab_config.gd. The analysis recomputes every assignment with it.
 EXPERIMENTS = {
     "menu_design": {
-        "version": 3,
-        "salt": "menu_design_v3_b7d2",
+        "version": 4,
+        "salt": "menu_design_v4_c91e",
         "unit": "session",
         "control": "design1",
-        "weights": {"design1": 50.0, "design2": 50.0},
+        "weights": {"design1": 50.0, "design3": 50.0},
     },
 }
 # Primary metric: the session opened a match within this many seconds of first seeing the menu.

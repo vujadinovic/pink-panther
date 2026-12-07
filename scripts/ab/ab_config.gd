@@ -21,6 +21,8 @@ extends RefCounted
 ## read (bigger, darker text); design2 became the simple bright "Pink Board" (no longer the dark case
 ## file). The arm also picks the end banner (match_hud.gd) and the end buttons (net_overlay.gd), so a
 ## player sees one design for the whole launch.
+## Version 4 (2026-12-07): design 3 "Pink Caper" (the full UI redesign, docs/design/) against design 1.
+## design2 is no longer an arm (its scene stays: tests/net1/menu_design2_test.tscn opens it directly).
 ## Keep tools/ab/abstats.py EXPERIMENTS in step with this (version, salt, control, weights).
 
 const MENU_EXPERIMENT: StringName = &"menu_design"
@@ -28,13 +30,13 @@ const MENU_EXPERIMENT: StringName = &"menu_design"
 const EXPERIMENTS: Dictionary = {
 	&"menu_design": {
 		"enabled": true,
-		"version": 3,
-		"salt": "menu_design_v3_b7d2",
+		"version": 4,
+		"salt": "menu_design_v4_c91e",
 		"unit": &"session",
 		"control": &"design1",
 		"variants": {
 			&"design1": {"weight": 50.0, "scene": "res://scenes/net/main_menu_design1.tscn"},
-			&"design2": {"weight": 50.0, "scene": "res://scenes/net/main_menu_design2.tscn"},
+			&"design3": {"weight": 50.0, "scene": "res://scenes/net/main_menu_design3.tscn"},
 		},
 	},
 }
