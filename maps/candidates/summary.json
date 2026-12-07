@@ -1,0 +1,331 @@
+[
+ {
+  "map": "halls_9.map",
+  "score": 87.7,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_9.map",
+  "score": 87.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_7.map",
+  "score": 86.0,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_10.map",
+  "score": 85.9,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_5.map",
+  "score": 85.7,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "loops_9.map",
+  "score": 85.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_7.map",
+  "score": 84.3,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_8.map",
+  "score": 84.3,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "loops_6.map",
+  "score": 82.9,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_10.map",
+  "score": 80.2,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_6.map",
+  "score": 85.7,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_1.map",
+  "score": 85.5,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_4.map",
+  "score": 84.2,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_9.map",
+  "score": 83.9,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_3.map",
+  "score": 83.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_2.map",
+  "score": 82.9,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_2.map",
+  "score": 82.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_5.map",
+  "score": 82.4,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "loops_4.map",
+  "score": 81.5,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_7.map",
+  "score": 81.4,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "loops_5.map",
+  "score": 81.3,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_10.map",
+  "score": 81.1,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "maze_1.map",
+  "score": 80.5,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "loops_8.map",
+  "score": 79.8,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_2.map",
+  "score": 79.7,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_8.map",
+  "score": 79.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_8.map",
+  "score": 79.1,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_9.map",
+  "score": 77.3,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "linear_10.map",
+  "score": 76.6,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_6.map",
+  "score": 75.1,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_8.map",
+  "score": 74.0,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "gardens_5.map",
+  "score": 73.0,
+  "pass": true,
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "map": "halls_5.map",
+  "score": 86.9,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only 2 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "loops_1.map",
+  "score": 81.3,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond"
+  ]
+ },
+ {
+  "map": "linear_1.map",
+  "score": 78.4,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond"
+  ]
+ },
+ {
+  "map": "maze_6.map",
+  "score": 78.2,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only 2 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "loops_3.map",
+  "score": 77.4,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond"
+  ]
+ },
+ {
+  "map": "halls_7.map",
+  "score": 73.3,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond",
+   "only 2 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "halls_4.map",
+  "score": 72.7,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond",
+   "only 2 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "loops_7.map",
+  "score": 72.5,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond",
+   "only 2 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "linear_6.map",
+  "score": 66.8,
+  "pass": false,
+  "errors": [],
+  "warnings": [
+   "only one route from the Panther's spawn to the diamond",
+   "only 0 exits have 2+ routes from the diamond (want 3+)"
+  ]
+ },
+ {
+  "map": "gardens_1.map",
+  "score": 0.0,
+  "pass": false,
+  "errors": [
+   "door at 30,27 is not set in a wall (its frame sides are not wall)"
+  ],
+  "warnings": []
+ },
+ {
+  "map": "gardens_2.map",
+  "score": 0.0,
+  "pass": false,
+  "errors": [
+   "2 walkable cells cannot be reached from the Panther's spawn (sealed pockets)"
+  ],
+  "warnings": [
+   "2 floor cells in 1-tile squeezes (walkable, but corridors should be 2+ wide): [(50, 26), (51, 26)]"
+  ]
+ }
+]

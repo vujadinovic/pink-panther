@@ -1,0 +1,3 @@
+# Only the kept top 10 and the summary are committed; regenerate the rest with
+# python3 tools/maps/generate.py --batch 10 --out-dir maps/candidates --keep 10 --per-archetype 2
+/*.map
