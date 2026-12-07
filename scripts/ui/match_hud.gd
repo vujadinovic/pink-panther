@@ -44,7 +44,10 @@ func _ready() -> void:
 	# scripts/ui/menu/design1/d1_end_banner.gd or design2/d2_end_banner.gd. The old one is
 	# EndBanner (scripts/ui/end_banner.gd).
 	var banner: Control
-	if ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2":
+	var arm: StringName = ABTest.get_variant(ABConfig.MENU_EXPERIMENT)
+	if arm == &"design3":
+		banner = D3EndBanner.new()  # "Pink Caper" (scripts/ui/menu/design3/d3_end_banner.gd)
+	elif arm == &"design2":
 		banner = D2EndBanner.new()
 	else:
 		banner = D1EndBanner.new()
