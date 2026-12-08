@@ -12,7 +12,7 @@ const D3Notice := preload("res://scripts/ui/menu/design3/widgets/d3_notice.gd")
 
 const GOALS: Dictionary = {
 	Roles.PANTHER: "Steal the diamond and escape.",
-	Roles.CLOUSEAU: "Catch the thief before time runs out.",
+	Roles.CLOUSEAU: "Catch the thief in time.",
 }
 const NAMES: Dictionary = {
 	Roles.PANTHER: "PINK PANTHER",
@@ -45,7 +45,6 @@ func build() -> void:
 	_caption = UiTheme.label("", UiTheme.MUTED_LABEL)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(_caption)
-	header.add_child(_centered(UiTheme.label("Roles swap every round.", UiTheme.CAPTION_LABEL)))
 
 	var body := HBoxContainer.new()
 	body.theme_type_variation = UiTheme.WIDE_ROW
@@ -107,8 +106,9 @@ func on_enter(data: Dictionary) -> void:
 	_mode = StringName(data.get("mode", _mode))
 	var local: bool = _mode == &"local"
 	_title.text = "LOCAL GAME" if local else "HOST A LAN GAME"
-	_caption.text = "Two players, one keyboard. Player 1 (WASD) starts as:" if local \
-		else "You start as the character you pick. Your rival gets the other one."
+	# One line: who starts as what, and the series rule (roles swap; two round wins in a row win).
+	_caption.text = "Player 1 (WASD) starts as the card you pick. Roles swap every round." if local \
+		else "You start as the card you pick. Roles swap every round."
 	_start.text = "START" if local else "OPEN LOBBY"
 	_notice.call("clear")
 	_sync_roles()

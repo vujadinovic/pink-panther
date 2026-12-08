@@ -6,6 +6,7 @@ extends TopBarView
 ##   PLAYER 1  1 - 0  PLAYER 2      the series score, each name in the color of the character it plays now
 ##   [WASD] PLAYER 1  >  PANTHER   |   [ARROWS] PLAYER 2  >  CLOUSEAU      (one computer)
 ##   YOU ARE  > PANTHER                                                      (network)
+##   PANTHER: steal the diamond and escape  ·  CLOUSEAU: catch him in time    (the goals)
 ## It drops in from above and fades out; `shown` says whether it should be on screen.
 
 ## Top of the plate (px, on the 1080 px screen); it ends above the countdown digits.
@@ -15,6 +16,8 @@ const S_SCORE: int = UiPalette.SIZE_HUD_VALUE
 const S_NAME_ROW: int = UiPalette.SIZE_HUD
 const S_ROLE: int = UiPalette.SIZE_SUBHEADING
 const PAD: float = UiPalette.XL
+## The goal of each side, under the roles (a first-time player reads it here, once a round).
+const GOALS: String = "PANTHER: steal the diamond and escape  ·  CLOUSEAU: catch him in time"
 
 ## True while the intro should be on screen (SeriesHud sets it every frame).
 var shown: bool = false
@@ -50,8 +53,9 @@ func _draw() -> void:
 	var score_w: float = _text_width(score_parts[0], S_NAME_ROW, black) + score_gap \
 			+ _text_width(score_parts[1], S_SCORE, titan) + score_gap + _text_width(score_parts[2], S_NAME_ROW, black)
 	var roles_w: float = _roles_width(me)
-	var width: float = maxf(maxf(round_w + 120.0, score_w), roles_w) + PAD * 2.0
-	var height: float = 232.0
+	var goals_w: float = _text_width(GOALS, S_NAME_ROW, black)
+	var width: float = maxf(maxf(maxf(round_w + 120.0, score_w), roles_w), goals_w) + PAD * 2.0
+	var height: float = 280.0
 	var rect := Rect2((size.x - width) * 0.5, TOP + drop, width, height)
 	draw_box(self, rect, UiPalette.PLATE)
 	var cx: float = rect.get_center().x
@@ -92,6 +96,10 @@ func _draw() -> void:
 		_draw_player_role(rect.position.x + PAD + half * 0.5, y, 0, "WASD")
 		draw_rect(Rect2(cx - 1.0, y - 34.0, 3.0, 44.0), Color(UiPalette.PAPER, 0.3))
 		_draw_player_role(rect.position.x + PAD + half * 1.5, y, 1, "ARROWS")
+
+	# what each side wants
+	y += 46.0
+	draw_text(self, black, Vector2(cx - goals_w * 0.5, y), GOALS, S_NAME_ROW, UiPalette.PINK_SOFT)
 
 
 ## [KEYS] NAME  > ROLE, centered on center_x.

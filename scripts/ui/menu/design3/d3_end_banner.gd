@@ -105,6 +105,7 @@ func _build_card() -> void:
 	box.add_child(top)
 	_tag_label = UiTheme.label("", UiTheme.TAG_LABEL)
 	_tag_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER  # everything else on the card is centered
 	top.add_child(_tag_label)
 	_you_chip = PanelContainer.new()
 	_you_chip.theme_type_variation = UiTheme.CHIP_PANEL

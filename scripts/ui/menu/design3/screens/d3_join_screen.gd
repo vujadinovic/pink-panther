@@ -59,23 +59,22 @@ func build() -> void:
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inner.add_child(help)
 
-	var buttons := HBoxContainer.new()
-	buttons.theme_type_variation = UiTheme.WIDE_ROW
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	# CONNECT under the card's center, BACK quietly under it (a side-by-side row looked off-center).
+	var buttons := VBoxContainer.new()
+	buttons.theme_type_variation = UiTheme.TIGHT_BOX
+	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
-	_back = UiTheme.button("BACK", UiTheme.GHOST_BUTTON, &"back")
-	_back.custom_minimum_size.x = 240.0
-	_back.pressed.connect(func() -> void: menu.back())
-	buttons.add_child(_back)
 	_connect = UiTheme.button("CONNECT", UiTheme.PRIMARY_BUTTON)
 	_connect.custom_minimum_size.x = 480.0
 	_connect.pressed.connect(_connect_now)
 	buttons.add_child(_connect)
+	_back = UiTheme.button("BACK", UiTheme.GHOST_BUTTON, &"back")
+	_back.pressed.connect(func() -> void: menu.back())
+	buttons.add_child(_back)
 
 	_field.focus_neighbor_bottom = _connect.get_path()
-	_back.focus_neighbor_right = _connect.get_path()
-	_connect.focus_neighbor_left = _back.get_path()
-	_back.focus_neighbor_top = _field.get_path()
+	_connect.focus_neighbor_bottom = _back.get_path()
+	_back.focus_neighbor_top = _connect.get_path()
 	_connect.focus_neighbor_top = _field.get_path()
 	menu.status_changed.connect(func(text: String) -> void: _last_status = text)
 

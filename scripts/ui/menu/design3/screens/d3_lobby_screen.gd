@@ -72,7 +72,7 @@ func build() -> void:
 	host.add_child(ip_row)
 	_ip_label = UiTheme.label("", UiTheme.BIG_VALUE_LABEL)
 	ip_row.add_child(_ip_label)
-	_copy = UiTheme.button("COPY")
+	_copy = UiTheme.button("COPY", UiTheme.PRIMARY_BUTTON)  # the host's one job here: pass the IP on
 	_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_copy.custom_minimum_size.x = 200.0
 	_copy.pressed.connect(_on_copy_pressed)
@@ -204,7 +204,7 @@ func handle_back() -> bool:
 func _process(delta: float) -> void:
 	if _state == State.CONNECTING:
 		_elapsed += delta
-		_seconds.text = "%d s" % int(_elapsed)
+		_seconds.text = "%d s  ·  The host must have the lobby open, on the same Wi-Fi." % int(_elapsed)
 	elif _state == State.HOST_WAITING or _state == State.CONNECTED:
 		_poll_names()
 
@@ -222,9 +222,12 @@ func _enter_host() -> void:
 		_ip_label.text = addresses[0]
 		_copy.visible = true
 		_copy.text = "COPY"
-		_others.text = "Other addresses: " + ", ".join(addresses.slice(1)) if addresses.size() > 1 else ""
+		_others.text = ""
 	_others.visible = _others.text != ""
+	# One quiet line: the port, and other addresses only for when the first one does not work.
 	_port.text = "Port %d" % menu.get_port()
+	if addresses.size() > 1:
+		_port.text += "  ·  if that fails: " + ", ".join(addresses.slice(1))
 	_map_chip_label.text = "MAP: " + menu.get_map_name().to_upper()
 	_refresh()
 
@@ -357,6 +360,9 @@ func _my_name() -> String:
 
 
 func _focus_target() -> Control:
+	# The host waits with the focus on COPY (the primary action), not on CANCEL (Esc cancels too).
+	if _state == State.HOST_WAITING and _copy.visible:
+		return _copy
 	for button: Button in [_try_again, _cancel, _back]:
 		if button.visible:
 			return button

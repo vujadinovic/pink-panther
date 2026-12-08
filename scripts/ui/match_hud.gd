@@ -130,8 +130,9 @@ func _build_roll_view() -> void:
 	_roll_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_roll_view.offset_left = -212.0 - 24.0 - RollCooldownView.BOX_SIZE
 	_roll_view.offset_right = -212.0 - 24.0
-	_roll_view.offset_top = -60.0 - RollCooldownView.BOX_SIZE
-	_roll_view.offset_bottom = -60.0
+	# 16 px higher than the first version, like the AbilityBar: the name plates keep 24 px off the edge.
+	_roll_view.offset_top = -76.0 - RollCooldownView.BOX_SIZE
+	_roll_view.offset_bottom = -76.0
 	$Root.add_child(_roll_view)
 
 

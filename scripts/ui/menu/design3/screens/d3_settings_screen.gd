@@ -54,7 +54,7 @@ func build() -> void:
 	# NAME
 	_name_edit = LineEdit.new()
 	_name_edit.max_length = PlayerProfile.MAX_LENGTH
-	_name_edit.placeholder_text = PlayerProfile.DEFAULT_NAME
+	_name_edit.placeholder_text = "Type your name"  # an empty name plays as PlayerProfile.DEFAULT_NAME
 	_name_edit.text_changed.connect(_on_name_changed)
 	_name_edit.text_submitted.connect(func(_text: String) -> void: _volume.grab_focus())
 	_add_row(grid, "NAME", _name_edit, "Your rival sees this name.")
