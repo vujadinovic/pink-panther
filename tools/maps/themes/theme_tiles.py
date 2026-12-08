@@ -365,12 +365,13 @@ def theater_face() -> np.ndarray:
 
 
 def funhouse_floor(v: int) -> np.ndarray:
-	dark, light = C("2a2234"), C("a69a8a")
-	sq = ((XX // 32) + (YY // 32)) % 2 == 0
-	t = Tile(dark)
-	t.blend(sq, light)
-	t.tex(noise(171 + v, 3), 0.18)
-	shine = np.clip(1 - np.abs(((XX - YY) % 64) - 20) / 6.0, 0, 1) * 0.10
+	# Calm, light floor: WallsLayer lays A / B as a checker of whole tiles (one square per tile, low contrast),
+	# so the dark wall tops stand out clearly and the floor does not flicker.
+	base = C("e4d6bd") if v == 0 else C("c9dccf")
+	t = Tile(base).tex(noise(171 + v, 3), 0.06)
+	edge = (XX < 1) | (YY < 1)
+	t.blend(edge, C("b6a892") if v == 0 else C("a4baac"), 0.5)
+	shine = np.clip(1 - np.abs(((XX - YY) % 64) - 20) / 8.0, 0, 1) * 0.04
 	t.a = t.a * (1 + shine[..., None])
 	return t.get()
 
@@ -389,10 +390,10 @@ def funhouse_top() -> np.ndarray:
 
 def funhouse_face() -> np.ndarray:
 	red, cream = C("b8242e"), C("eee3cf")
-	stripe = (XX // 8) % 2 == 0
+	stripe = (XX // 16) % 2 == 0
 	t = Tile(cream)
 	t.blend(stripe, red)
-	cyl = 0.86 + 0.14 * np.cos(2 * np.pi * ((XX % 16) - 8) / 32.0)
+	cyl = 0.9 + 0.1 * np.cos(2 * np.pi * ((XX % 32) - 16) / 64.0)
 	t.a *= cyl[..., None]
 	t.shade_rows(10, 58, 0.04, -0.2)
 	t.rect(0, 0, T, 10, C("d8a62a"))
