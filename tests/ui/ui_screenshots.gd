@@ -34,6 +34,8 @@ func _initialize() -> void:
 		elif a.begins_with("only="):
 			_only = a.substr(5).split(",")
 	DirAccess.make_dir_recursive_absolute(_out)
+	# Do not write the test IP or names into the player's real settings / profile.
+	load("res://scripts/ui/theme/ui_settings.gd").set("persist", false)
 	_run.call_deferred()
 
 
