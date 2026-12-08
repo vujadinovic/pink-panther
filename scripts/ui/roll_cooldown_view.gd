@@ -1,7 +1,9 @@
 class_name RollCooldownView
 extends Control
 ## The roll's cooldown in the HUD: a small icon to the left of the ability slots with a cooldown sweep, the
-## seconds left and the roll key under it (SPACE, or R-SHIFT for the arrow-keys player on one computer).
+## seconds left and the roll key on a key cap (SPACE, or R-SHIFT for the arrow-keys player on one computer).
+## Same look as the ability slots (AbilitySlotView): a PAPER box, an INK clock sweep, an INK_SOFT veil with a DANGER
+## slash while the character is rooted (a roll cannot start then).
 ## The roll is a base action of the character (Character.request_roll), not an ability slot, so it has no
 ## Ability to bind: this view reads the character's roll timers.
 
@@ -9,9 +11,8 @@ const ROLL_ICON: Texture2D = preload("res://assets/ui/roll_icon.png")
 ## The icon is 32x32 pixel art drawn at exactly 2x (nearest filter).
 const ICON_SIZE: float = 64.0
 const BOX_SIZE: float = 72.0
-const OUTLINE_COLOR := Color("1b1020")
-const BOX_COLOR := Color(0.08, 0.05, 0.12, 0.85)
-const READY_GLOW := Color("ff4fa8")
+const S_SECONDS: int = 30
+const S_CAPTION: int = UiPalette.SIZE_CAPTION
 ## Seconds the box flashes red after a press that did nothing (cooldown, rooted).
 const FLASH_TIME: float = 0.25
 
@@ -113,38 +114,71 @@ static func get_key_label(character: Variant, action_name: String = "roll") -> S
 	return ""
 
 
+func _is_rooted() -> bool:
+	return is_instance_valid(_character) and MatchState.phase == MatchTypes.Phase.PLAYING \
+			and MatchState.get_effect_flag(_character.role, MatchTypes.PARAM_ROOTED)
+
+
 func _draw() -> void:
+	var black: Font = UiPalette.font(&"black")
 	var box := Rect2(0.0, 0.0, BOX_SIZE, BOX_SIZE)
-	draw_rect(box, BOX_COLOR)
-	var margin: float = (BOX_SIZE - ICON_SIZE) * 0.5
-	draw_texture_rect(_get_icon(), Rect2(margin, margin, ICON_SIZE, ICON_SIZE), false)
+	var inner := box.grow(-UiPalette.OUTLINE)
+	TopBarView.draw_box(self, box, UiPalette.PAPER)
 	var ratio: float = get_cooldown_ratio()
 	if ratio > 0.0:
-		# The same sweep as the ability slots: the dark part shrinks from the top as the cooldown runs out.
-		draw_rect(Rect2(0.0, 0.0, BOX_SIZE, BOX_SIZE * ratio), Color(0.0, 0.0, 0.0, 0.35 if _is_active() else 0.65))
-		_text("%.1f" % get_cooldown_left(), BOX_SIZE * 0.62, 27, Color.WHITE)
-	elif _is_active():
-		pass
-	else:
-		# Ready: a soft pink pulse around the box.
-		var pulse: float = 0.5 + 0.5 * sin(_clock * 4.0)
-		draw_rect(box.grow(2.0), Color(READY_GLOW, 0.25 + 0.35 * pulse), false, 4.0)
+		draw_rect(inner, UiPalette.INK)
+	draw_texture_rect(_get_icon(), Rect2((BOX_SIZE - ICON_SIZE) * 0.5, (BOX_SIZE - ICON_SIZE) * 0.5, ICON_SIZE, ICON_SIZE),
+			false, Color(UiPalette.PAPER, 0.45 if ratio > 0.0 else 1.0))
+	if ratio > 0.0:
+		# The same clock sweep as the ability slots: the dark part shrinks clockwise from 12 o'clock.
+		_draw_sweep(inner, ratio)
+	if _is_rooted():
+		draw_rect(inner, Color(UiPalette.INK_SOFT, 0.75))
+		draw_line(inner.position + Vector2(6.0, 6.0), inner.end - Vector2(6.0, 6.0), UiPalette.INK, 12.0)
+		draw_line(inner.position + Vector2(6.0, 6.0), inner.end - Vector2(6.0, 6.0), UiPalette.DANGER, 6.0)
+	if ratio > 0.0:
+		var titan: Font = UiPalette.font(&"display")
+		var seconds: String = "%.1f" % get_cooldown_left()
+		var seconds_w: float = titan.get_string_size(seconds, HORIZONTAL_ALIGNMENT_LEFT, -1, S_SECONDS).x
+		TopBarView.draw_text(self, titan, Vector2((BOX_SIZE - seconds_w) * 0.5, BOX_SIZE * 0.5 + 10.0), seconds, S_SECONDS, UiPalette.PAPER, 8)
 	if _is_active():
 		# Running: a bright amber frame that flickers.
 		var flicker: float = 0.7 + 0.3 * sin(_clock * 30.0)
-		draw_rect(box.grow(3.0), Color(Color("ffb52e"), flicker), false, 5.0)
+		draw_rect(box.grow(3.0), Color(UiPalette.AMBER, flicker), false, 5.0)
 	if _flash_left > 0.0:
-		draw_rect(box, Color(1.0, 0.2, 0.2, 0.6 * _flash_left / FLASH_TIME))
-	draw_rect(box, OUTLINE_COLOR, false, 4.0)
-	_text(get_key_label(_character, _get_action_name()) if is_instance_valid(_character) else "", BOX_SIZE + 24.0, 22, Color.WHITE)
-	_text(_get_caption(), BOX_SIZE + 47.0, 18, Color(1.0, 1.0, 1.0, 0.75))
+		draw_rect(inner, Color(UiPalette.DANGER, 0.6 * _flash_left / FLASH_TIME))
+	# The key on a key cap over the bottom edge, the name of the action on a small plate under the box.
+	var key_label: String = get_key_label(_character, _get_action_name()) if is_instance_valid(_character) else ""
+	if key_label != "":
+		var label_w: float = black.get_string_size(key_label, HORIZONTAL_ALIGNMENT_LEFT, -1, S_CAPTION).x
+		var key_w: float = maxf(label_w + UiPalette.L, 40.0)
+		var key := Rect2((BOX_SIZE - key_w) * 0.5, BOX_SIZE - 18.0, key_w, 32.0)
+		TopBarView.draw_box(self, key, UiPalette.PAPER, UiPalette.INK, 3, UiPalette.R_SM, 3.0, UiPalette.LINE)
+		TopBarView.draw_text(self, black, Vector2(key.position.x + (key_w - label_w) * 0.5,
+				TopBarView.baseline_for(black, S_CAPTION, key.get_center().y - 1.0)), key_label, S_CAPTION, UiPalette.INK)
+	var caption: String = _get_caption()
+	var caption_w: float = black.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, S_CAPTION).x
+	var plate := Rect2((BOX_SIZE - caption_w) * 0.5 - UiPalette.S, BOX_SIZE + 22.0, caption_w + UiPalette.M, 30.0)
+	TopBarView.draw_box(self, plate, UiPalette.PLATE, UiPalette.INK, 3, UiPalette.R_SM, 0.0)
+	TopBarView.draw_text(self, black, Vector2(plate.position.x + (plate.size.x - caption_w) * 0.5,
+			TopBarView.baseline_for(black, S_CAPTION, plate.get_center().y)), caption, S_CAPTION, UiPalette.PAPER)
 
 
-## Centered text with its baseline at `baseline`.
-func _text(text: String, baseline: float, font_size: int, color: Color) -> void:
-	if text == "":
-		return
-	var font: Font = ThemeDB.fallback_font
-	var origin := Vector2(-BOX_SIZE * 0.5, baseline)
-	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_CENTER, BOX_SIZE * 2.0, font_size, 8, OUTLINE_COLOR)
-	draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_CENTER, BOX_SIZE * 2.0, font_size, color)
+## The clock sweep: INK over the part of `rect` that is still cooling, shrinking clockwise from 12 o'clock.
+func _draw_sweep(rect: Rect2, ratio: float) -> void:
+	var center: Vector2 = rect.get_center()
+	var half: float = rect.size.x * 0.5
+	var start: float = (1.0 - ratio) * TAU
+	var points := PackedVector2Array([center, _square_point(center, half, start)])
+	for corner: float in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
+		if corner > start:
+			points.append(_square_point(center, half, corner))
+	points.append(_square_point(center, half, TAU))
+	if points.size() >= 3:
+		draw_colored_polygon(points, Color(UiPalette.INK, 0.35 if _is_active() else 0.7))
+
+
+## The point of the square (half-size `half` around `center`) in the direction `angle` (0 = up, clockwise).
+static func _square_point(center: Vector2, half: float, angle: float) -> Vector2:
+	var dir := Vector2(sin(angle), -cos(angle))
+	return center + dir * (half / maxf(absf(dir.x), absf(dir.y)))

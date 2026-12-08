@@ -123,7 +123,7 @@ func _autotest() -> void:
 			UiTheme.KEY_CAP_LABEL, UiTheme.HUD_LABEL, UiTheme.HUD_VALUE_LABEL, UiTheme.PRIMARY_BUTTON,
 			UiTheme.GHOST_BUTTON, UiTheme.DANGER_BUTTON, UiTheme.ICON_BUTTON, UiTheme.CARD_BUTTON,
 			UiTheme.BIG_LINE_EDIT, UiTheme.CARD_PANEL, UiTheme.SHEET_PANEL, UiTheme.INSET_PANEL,
-			UiTheme.CHIP_PANEL, UiTheme.PLATE_PANEL, UiTheme.SCRIM_PANEL, UiTheme.SCREEN_MARGIN,
+			UiTheme.CHIP_PANEL, UiTheme.PLATE_PANEL, UiTheme.SCRIM_PANEL, UiTheme.SCREEN_MARGIN, UiTheme.HUD_COUNTDOWN_LABEL,
 			UiTheme.SECTION_BOX, UiTheme.TIGHT_BOX, UiTheme.WIDE_ROW]
 		for n: StringName in names:
 			if theme_res.get_type_variation_base(n) == &"":

@@ -9,7 +9,10 @@ const LOW_TIME: float = 30.0
 const POINTER_MARGIN := Vector2(64.0, 200.0)
 ## Length of the exit pointer triangle (px).
 const POINTER_SIZE: float = 40.0
-const POINTER_COLOR := Color("3fbf6a")
+## The pointer fills with the exit color and has an INK outline (this width, px).
+const POINTER_OUTLINE: float = 5.0
+## Theme variation of the countdown / GO text (Titan One, PAPER, INK outline).
+const COUNTDOWN_LABEL: StringName = UiTheme.HUD_COUNTDOWN_LABEL
 const END_TEXTS: Dictionary = {
 	&"escaped": "THE PINK PANTHER ESCAPED WITH THE DIAMOND!",
 	&"caught": "CLOUSEAU CAUGHT THE PANTHER!",
@@ -53,6 +56,8 @@ func _ready() -> void:
 		banner = D1EndBanner.new()
 	banner.name = "EndBanner"
 	$Root.add_child(banner)
+	# A CanvasLayer stops theme inheritance: the HUD's Root gets the shared theme (and the countdown variation).
+	UiTheme.apply($Root)  # a CanvasLayer stops theme inheritance
 	_exit_pointer.draw.connect(_draw_exit_pointer)
 	_build_roll_view()
 	_build_top_bar()
@@ -79,7 +84,7 @@ func _update_timer() -> void:
 	@warning_ignore("integer_division")
 	_timer_label.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	var low: bool = MatchState.is_playing() and MatchState.time_left < LOW_TIME
-	_timer_label.modulate = Color("ff5555") if low else Color.WHITE
+	_timer_label.modulate = UiPalette.DANGER if low else UiPalette.PAPER
 
 
 func _update_labels() -> void:
@@ -168,6 +173,6 @@ func _draw_exit_pointer() -> void:
 	var side: Vector2 = dir.orthogonal() * POINTER_SIZE * 0.5
 	var back: Vector2 = tip - dir * POINTER_SIZE
 	var points := PackedVector2Array([tip, back + side, back - side])
-	_exit_pointer.draw_colored_polygon(points, POINTER_COLOR)
+	_exit_pointer.draw_colored_polygon(points, UiPalette.GOOD)
 	points.append(tip)
-	_exit_pointer.draw_polyline(points, Color("1b1020"), 3.0)
+	_exit_pointer.draw_polyline(points, UiPalette.INK, POINTER_OUTLINE)

@@ -24,6 +24,7 @@ const BIG_VALUE_LABEL: StringName = &"BigValueLabel"
 const KEY_CAP_LABEL: StringName = &"KeyCapLabel"
 const HUD_LABEL: StringName = &"HudLabel"
 const HUD_VALUE_LABEL: StringName = &"HudValueLabel"
+const HUD_COUNTDOWN_LABEL: StringName = &"HudCountdownLabel"  ## 3 2 1 GO! over the map
 
 # Button variations (plain Button = the secondary button).
 const PRIMARY_BUTTON: StringName = &"PrimaryButton"

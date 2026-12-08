@@ -126,6 +126,10 @@ func _labels() -> void:
 	t.set_color(&"font_outline_color", UiTheme.HUD_VALUE_LABEL, P.INK)
 	t.set_constant(&"outline_size", UiTheme.HUD_VALUE_LABEL, 8)
 
+	label_style(UiTheme.HUD_COUNTDOWN_LABEL, P.TITAN, P.SIZE_LOGO, P.PAPER)
+	t.set_color(&"font_outline_color", UiTheme.HUD_COUNTDOWN_LABEL, P.INK)
+	t.set_constant(&"outline_size", UiTheme.HUD_COUNTDOWN_LABEL, 16)
+
 	label_style(UiTheme.KEY_CAP_LABEL, P.nunito(900), P.SIZE_CAPTION, P.INK)
 	t.set_stylebox(&"normal", UiTheme.KEY_CAP_LABEL,
 		margins(box(P.PAPER, P.INK, 3, P.R_SM, P.INK, Vector2(0.0, 3.0)), 10.0, 2.0))
@@ -162,14 +166,15 @@ func _buttons() -> void:
 	variation(UiTheme.PRIMARY_BUTTON, &"Button")
 	t.set_font(&"font", UiTheme.PRIMARY_BUTTON, P.nunito(900))
 	t.set_font_size(&"font_size", UiTheme.PRIMARY_BUTTON, P.SIZE_PRIMARY)
-	button_colors(UiTheme.PRIMARY_BUTTON, P.PAPER, P.PAPER, P.PAPER, P.LINE)
+	button_colors(UiTheme.PRIMARY_BUTTON, P.PAPER, P.PAPER, P.PAPER, P.PAPER)
 	t.set_color(&"font_outline_color", UiTheme.PRIMARY_BUTTON, P.INK)
 	t.set_constant(&"outline_size", UiTheme.PRIMARY_BUTTON, 8)
 	button_boxes(UiTheme.PRIMARY_BUTTON,
 		margins(box(P.PINK, P.INK, P.OUTLINE, P.R_MD, P.INK, P.SHADOW_BUTTON), 40.0, P.L),
 		margins(box(P.PINK_HOT, P.INK, P.OUTLINE, P.R_MD, P.INK, deep, lift), 40.0, P.L),
 		margins(box(P.PINK, P.INK, P.OUTLINE, P.R_MD, P.CLEAR, Vector2.ZERO, sink), 40.0, P.L),
-		margins(box(P.PAPER_2, P.LINE, P.OUTLINE, P.R_MD), 40.0, P.L),
+		# Disabled: a faded pink without the shadow (PAPER text keeps its INK outline: not "hollow").
+		margins(box(P.PINK_SOFT, P.INK_SOFT, P.OUTLINE, P.R_MD), 40.0, P.L),
 		ring(P.R_MD))
 
 	# GhostButton: tertiary (BACK, SETTINGS, QUIT): text only until hovered.

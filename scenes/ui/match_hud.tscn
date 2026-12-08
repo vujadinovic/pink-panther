@@ -24,9 +24,7 @@ offset_top = 16
 offset_right = 0
 offset_bottom = 96
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 56
+theme_type_variation = &"HudValueLabel"
 horizontal_alignment = 1
 text = "4:00"
 
@@ -41,9 +39,7 @@ offset_top = 96
 offset_right = 0
 offset_bottom = 144
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 1
 
 [node name="ViewLabel" type="Label" parent="Root"]
@@ -57,9 +53,7 @@ offset_top = 24
 offset_right = 900
 offset_bottom = 72
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 0
 
 [node name="DiamondLabel" type="Label" parent="Root"]
@@ -73,9 +67,7 @@ offset_top = 24
 offset_right = -24
 offset_bottom = 72
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 2
 
 [node name="CenterLabel" type="Label" parent="Root"]
@@ -89,9 +81,7 @@ offset_top = -200
 offset_right = -80
 offset_bottom = 60
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 96
+theme_type_variation = &"HudCountdownLabel"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
@@ -107,9 +97,7 @@ offset_top = 80
 offset_right = 0
 offset_bottom = 130
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.13, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudValueLabel"
 horizontal_alignment = 1
 
 [node name="ExitPointer" type="Control" parent="Root"]
