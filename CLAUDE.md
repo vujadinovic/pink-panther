@@ -200,7 +200,13 @@ only the host picks maps and the client never checks the lock, so **it is enough
 - **Boot:** `scenes/main.tscn` -> `scripts/main.gd` (starts `ABTest`) -> `Net.get_start_scene_path()`: the menu router,
   or the match with `godot -- local`.
 - **Menu:** `scenes/net/menu_router.tscn` opens this launch's arm of the **A/B test** (`ABConfig`, experiment
-  `menu_design`, version 2): `design1` "museum exhibit" (`scenes/net/main_menu_design1.tscn`, `scripts/ui/menu/design1/`,
+  `menu_design`, **version 4 since 2026-12-08: `design1` vs `design3`, 50 / 50**; design 2 is no longer an arm, its
+  scene stays and `menu_design2_test` opens it directly). **`design3` "Pink Caper"** (the UI redesign, see "UI theme"
+  below): `scenes/net/main_menu_design3.tscn`, `scripts/ui/menu/design3/` (`D3Menu` = screen manager and the ONLY
+  place that calls `Net` / `MatchSeries` / the paywall; screens in `screens/` (HOME, SETTINGS, SETUP, JOIN, LOBBY,
+  `D3Screen` base), widgets in `widgets/` (preloaded, no `class_name`), `D3Backdrop`, `D3EndBanner`); 2 clicks from
+  launch to a match or to the lobby; Esc = back; no ready check in the lobby (the match starts when the client
+  connects). Older arms: `design1` "museum exhibit" (`scenes/net/main_menu_design1.tscn`, `scripts/ui/menu/design1/`,
   mockup `docs/dizajn1.png`) or `design2` "Pink Board" (`main_menu_design2.tscn`, `scripts/ui/menu/design2/`: a
   bright pink room with one white board, Montserrat only, deep plum text; until 2026-12-06 it was the dark "Case File"
   of `docs/dizajn2.png`). **Readability rules for both (2026-12-06):** no text smaller than about 22 px on the 1920x1080
@@ -212,7 +218,7 @@ only the host picks maps and the client never checks the lock, so **it is enough
   (host IP, status, Cancel, port under Advanced), a **Map** picker with a preview. The old `main_menu.tscn`
   (`scripts/net/session/main_menu.gd`) is only the router's fallback. The arm also decides the end banner
   (`D1EndBanner` / `D2EndBanner`, chosen in `match_hud.gd`; the old `EndBanner` is unused) and the end buttons in
-  `net_overlay.gd`, so a player sees one design for the whole launch.
+  `net_overlay.gd` (and the Esc menu), so a player sees one design for the whole launch. `D3EndBanner` for design3.
 - **A/B engine** (`scripts/ab/`): `ABTest` assigns an arm by a deterministic hash (sha256 of salt + session id mod
   10000), writes a JSON Lines log (`user://ab/ab_events_<install id>.jsonl`, Linux
   `~/.local/share/godot/app_userdata/Pink Heist MP/ab/`); `ABTelemetry` logs matches started / ended and the session
@@ -220,14 +226,31 @@ only the host picks maps and the client never checks the lock, so **it is enough
   run (headless runs do not log by default). **When arms change, bump `version` and `salt` in `ABConfig` and keep
   `tools/ab/abstats.py` `EXPERIMENTS` in step.** Analysis: `tools/ab/` (Python, `analyze.py`), report
   `docs/ab_test/ab_test_izvestaj.pdf`. Test: `tests/ab/ab_test.tscn`.
-- **In the match:** `MatchHud` (**`TopBarView`**: the small pixel-style top bar (20 % bigger than its first version: 46 px plates, 36 px timer), three outlined plates in Silkscreen:
+- **In the match:** (**restyled 2026-12-08 for every arm** in the Pink Caper style: `PLATE` plates (INK at 88 %) with an
+  INK outline and a hard shadow, Nunito 900 text, Titan One numbers, no text under 22 px; `TopBarView.draw_box()` /
+  `draw_text()` are the shared drawing helpers; the countdown is the theme's `HudCountdownLabel`) `MatchHud` (**`TopBarView`**: the top bar (60 px plates), three plates:
   the viewed player's name (`MatchSeries.display_name_of_player`) + the character + series round / score + TAB + effect chips on the left, the timer in the middle (red and throbbing in the
   last 30 s), the diamond ("IN THE VAULT" / blinking "STOLEN!") on the right; the old big labels stay in the scene but
   are hidden; countdown / GO; ability bar of 3 `AbilitySlotView`s of 112 px (the roll view 72 px) with cooldown and key label (they squish when used and pop when ready);
   **`RollCooldownView`**: a small roll icon with a cooldown sweep, seconds and key (SPACE / R-SHIFT) to the left of
-  the slots, built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (the round intro `RoundIntroView` in the top bar's pixel style, Silkscreen plates: the round number, the score with each name in the color of its character this round, and who plays what (`[WASD] PLAYER 1 > PANTHER`, network `YOU ARE > PANTHER`); **no result strip any more: the end banner shows the series part inside its card** (the round in the tag, a score chip, "X must win again, now as Y", "ROUND 3 IN 6 S · PRESS R", "PLAYER 1 WINS THE GAME!"), texts from the static `SeriesHud.banner_*` functions; the series card is taller; the card is centered on the screen, over the network together with the `NetOverlay` end buttons, which `NetOverlay` puts right under it via the group `end_banner` and `get_card_bottom()`),
+  the slots, built in code by `match_hud.gd`; exit pointer; the `AlarmOverlay`), `SeriesHud` (the round intro `RoundIntroView` in the same plate style: the round number, the score with each name in the color of its character this round, and who plays what (`[WASD] PLAYER 1 > PANTHER`, network `YOU ARE > PANTHER`); **no result strip any more: the end banner shows the series part inside its card** (the round in the tag, a score chip, "X must win again, now as Y", "ROUND 3 IN 6 S · PRESS R", "PLAYER 1 WINS THE GAME!"), texts from the static `SeriesHud.banner_*` functions; the series card is taller; the card is centered on the screen, over the network together with the `NetOverlay` end buttons, which `NetOverlay` puts right under it via the group `end_banner` and `get_card_bottom()`),
   `NetOverlay` (ping, REMATCH / NEXT ROUND / NEW SERIES + MAIN MENU buttons) and the end banner. Fonts in
   `assets/ui/fonts/`.
+- **UI theme** (design 3, 2026-12-08; style guide in Serbian: `docs/design/ui-style-guide.md`, research and concept
+  `docs/design/ui-research.md`, `ui-concept.md`, licenses `docs/design/ui-assets-licenses.md`): `scripts/ui/theme/`:
+  `UiPalette` (colors, spacing, radii, sizes, timings, fonts: **Titan One** for display text and numbers, **Nunito**
+  for the rest; never hardcode a color or size in new UI code), `UiTheme` (the shared Theme
+  `assets/ui/theme/pink_heist_theme.tres` and its variation names: `PrimaryButton`, `CardPanel`, `HudLabel`, ...;
+  `UiTheme.apply()` on the first Control under every CanvasLayer, `UiTheme.label()` / `button()`), `UiBox` (the
+  hard-shadow StyleBox), `UiMotion` (tweens, button hover / press, respects reduce motion), `UiSfx` (UI sounds, node
+  `UiSfx` on the root), `UiTransition` (iris on every scene change, node on the root, layer 100; it never delays a
+  scene change), `UiSettings` (`user://settings.cfg`: volume, full screen, reduce motion, last IP, port).
+  **The theme is generated: change `tools/build_ui_theme.gd` and run `godot --headless --script
+  res://tools/build_ui_theme.gd`, never edit the `.tres`.** Textures and UI sounds: `python3 tools/generate_ui_assets.py`.
+  Gallery of every variation: `godot res://tests/ui/theme_gallery.tscn` (`-- autotest`: `THEME GALLERY TEST: PASS`).
+  Screenshots of every screen at 1280x720 / 1920x1080 / 2560x1440: `godot --display-driver x11 --disable-vsync
+  --fixed-fps 60 --resolution 1280x720 --script res://tests/ui/ui_screenshots.gd -- ab_menu_design=design3 out=<abs dir>`
+  (`res=`, `only=home,hud,...`).
 - **Esc menu** (`PauseMenu`, `scripts/ui/pause_menu.gd`, layer 30, added by `Match`, in the A/B arm's style): **on one
   computer** the tree is paused: RESUME, RESTART GAME (the series again from round 1; a `-- local` single match
   restarts), MAIN MENU, EXIT GAME. **Over the network** nothing pauses and there is no restart: RESUME, MAIN MENU,
@@ -326,7 +349,7 @@ More tests (all print `... TEST: PASS`): `--fixed-fps 60 res://tests/maps_abilit
 `res://tests/net1/net_edge_test.tscn` (`NET EDGE TEST: PASS`; 18 network edge cases, each a host + client process pair on
 UDP 7790-7807, lossy relay on 7905; about 6-7 minutes; `-- list`, `-- only=<scenario>`; logs in `user://net_edge_*.log`;
 do not run it together with `net_test` or `pause_menu_test`, the ports overlap),
-`res://tests/player_profile_test.tscn` (names), `res://tests/pause_menu_test.tscn` (Esc menu; uses port 7791), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
+`res://tests/player_profile_test.tscn` (names), `res://tests/net1/menu_design3_test.tscn` (design 3 menu: screens, focus, Esc, IP check), `res://tests/pause_menu_test.tscn` (Esc menu; uses port 7791), `res://tests/paywall/paywall_test.tscn` (locked map, rotation, menus,
 donation dialog), `res://tests/payments/payment_client_test.tscn` (payment client), `res://tests/payments/server_e2e_test.tscn`
 (needs the payment server running in `fake` mode), `cd server && .venv/bin/python -m pytest -q` (the server), `--fixed-fps 60 res://tests/end_anim_test.tscn` (icons, roll view, top bar, paint throw, catch and escape animations, delayed end banner),
 `--fixed-fps 60 res://tests/diamond_guard_test.tscn` (keep-out ring, alarm, grab), `--fixed-fps 60 res://tests/juice_test.tscn` (game feel: zoom, blur, tilt, vignette on the right screen only), `--fixed-fps 60 res://tests/music_test.tscn` (theme song). `sh tests/soak/run_soak.sh seeds=2` (bot-vs-bot soak test on all maps, also greps the log for ERROR; arguments `seeds= seed0= maps= duration= verbose trace`; `SOAK TEST: PASS`).
