@@ -6,7 +6,7 @@ are out of date); this file is current.
 
 ## Current status (2026-12-05, read from the code of `main`)
 
-- **The game is complete end to end.** Menu (A/B test, two designs) -> Local game, or Host / Join over LAN -> a
+- **The game is complete end to end.** Menu (design 3 "Pink Caper"; the A/B test of menu designs ended 2026-12-08) -> Local game, or Host / Join over LAN -> a
   **series of rounds** (roles swap every round, a new map every round, first to win two rounds in a row) -> end
   screen -> next round. Both characters have three abilities, there are 8 maps, hazards (lasers, cameras), fog of
   war, a roll for both. (Clouseau's old Enter speed boost was removed on 2026-12-05.)
@@ -199,14 +199,16 @@ only the host picks maps and the client never checks the lock, so **it is enough
 
 - **Boot:** `scenes/main.tscn` -> `scripts/main.gd` (starts `ABTest`) -> `Net.get_start_scene_path()`: the menu router,
   or the match with `godot -- local`.
-- **Menu:** `scenes/net/menu_router.tscn` opens this launch's arm of the **A/B test** (`ABConfig`, experiment
-  `menu_design`, **version 4 since 2026-12-08: `design1` vs `design3`, 50 / 50**; design 2 is no longer an arm, its
-  scene stays and `menu_design2_test` opens it directly). **`design3` "Pink Caper"** (the UI redesign, see "UI theme"
+- **Menu:** `scenes/net/menu_router.tscn` opens the menu. **Design 3 is the only menu since 2026-12-08**: the A/B
+  test (`ABConfig`, experiment `menu_design`, version 4 was `design1` vs `design3`) is over, the experiment is
+  `enabled: false` with `control: design3`, so every launch opens design 3 and no assignment is logged;
+  `-- ab_menu_design=design1` still opens the old museum menu for a look (an override works on a disabled
+  experiment). Design 2 is not an arm; its scene stays and `menu_design2_test` opens it directly. **`design3` "Pink Caper"** (the UI redesign, see "UI theme"
   below): `scenes/net/main_menu_design3.tscn`, `scripts/ui/menu/design3/` (`D3Menu` = screen manager and the ONLY
   place that calls `Net` / `MatchSeries` / the paywall; screens in `screens/` (HOME, SETTINGS, SETUP, JOIN, LOBBY,
   `D3Screen` base), widgets in `widgets/` (preloaded, no `class_name`), `D3Backdrop`, `D3EndBanner`); 2 clicks from
   launch to a match or to the lobby; Esc = back; no ready check in the lobby (the match starts when the client
-  connects). Older arms: `design1` "museum exhibit" (`scenes/net/main_menu_design1.tscn`, `scripts/ui/menu/design1/`,
+  connects). Old menus, no longer shown: `design1` "museum exhibit" (`scenes/net/main_menu_design1.tscn`, `scripts/ui/menu/design1/`,
   mockup `docs/dizajn1.png`) or `design2` "Pink Board" (`main_menu_design2.tscn`, `scripts/ui/menu/design2/`: a
   bright pink room with one white board, Montserrat only, deep plum text; until 2026-12-06 it was the dark "Case File"
   of `docs/dizajn2.png`). **Readability rules for both (2026-12-06):** no text smaller than about 22 px on the 1920x1080
@@ -222,7 +224,7 @@ only the host picks maps and the client never checks the lock, so **it is enough
 - **A/B engine** (`scripts/ab/`): `ABTest` assigns an arm by a deterministic hash (sha256 of salt + session id mod
   10000), writes a JSON Lines log (`user://ab/ab_events_<install id>.jsonl`, Linux
   `~/.local/share/godot/app_userdata/Pink Heist MP/ab/`); `ABTelemetry` logs matches started / ended and the session
-  end. Command line after `--`: `ab_menu_design=design2` forces an arm, `ab_off` disables it, `ab_log` logs in a headless
+  end (still logged with no experiment running). Command line after `--`: `ab_menu_design=design1` forces an arm, `ab_off` disables it, `ab_log` logs in a headless
   run (headless runs do not log by default). **When arms change, bump `version` and `salt` in `ABConfig` and keep
   `tools/ab/abstats.py` `EXPERIMENTS` in step.** Analysis: `tools/ab/` (Python, `analyze.py`), report
   `docs/ab_test/ab_test_izvestaj.pdf`. Test: `tests/ab/ab_test.tscn`.
