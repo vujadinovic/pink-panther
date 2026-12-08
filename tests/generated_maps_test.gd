@@ -27,6 +27,10 @@ func _run() -> void:
 			files.append(file)
 	files.sort()
 	_check(files.size() >= 6, "expected the standard map plus 5+ new maps in %s, found %d files" % [MAPS_DIR, files.size()])
+	# Every map the menu marks NEW must exist (a rename would leave a dead entry).
+	for new_id: String in MapCatalog.NEW_MAPS:
+		_check(MapCatalog.has_map(new_id), "MapCatalog.NEW_MAPS names '%s', which is not a map" % new_id)
+		_check(FileAccess.file_exists(MAPS_DIR + new_id + ".map"), "NEW map '%s' has no %s%s.map" % [new_id, MAPS_DIR, new_id])
 	for file: String in files:
 		var id: String = file.get_basename()
 		var rows: PackedStringArray = _read_grid(MAPS_DIR + file)

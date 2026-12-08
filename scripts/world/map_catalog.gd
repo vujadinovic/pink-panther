@@ -26,6 +26,13 @@ const MAPS_DIR: String = "res://scenes/world/maps/"
 ## Maps for sale: map id -> product id on the payment server.
 const PAID_MAPS: Dictionary = {"gallery": "map_gallery"}
 
+## Maps the menu marks NEW (the map pipeline's maps, 2026-12-07; maps/*.map with a theme). Empty it
+## when they are not new any more.
+const NEW_MAPS: Array[String] = [
+	"velvet_labyrinth", "pillar_halls", "ocean_liner", "grand_casino", "rose_garden", "mirror_maze",
+	"grand_library", "glasshouse", "ice_palace", "harbor_warehouse", "moon_pagoda",
+]
+
 ## The map the next match uses (stays across scene changes).
 static var selected_id: String = DEFAULT_ID
 
@@ -49,6 +56,11 @@ static func list_maps() -> Array[Dictionary]:
 ## True for a paid map this computer has not unlocked.
 static func is_locked(id: String) -> bool:
 	return PAID_MAPS.has(id) and not PaymentStore.is_unlocked(id)
+
+
+## True for a map the menu marks NEW (NEW_MAPS).
+static func is_new(id: String) -> bool:
+	return NEW_MAPS.has(id)
 
 
 ## The payment server's product that unlocks a map ("" if the map is not for sale).

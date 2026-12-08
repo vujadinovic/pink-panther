@@ -1,5 +1,6 @@
 extends PanelContainer
 ## Design 3 widget: the map picker. [<] a preview of the layout [>], the map's name and "MAP 3 / 8".
+## A new map (MapCatalog.is_new) gets a pink NEW badge next to its name.
 ## A paid map this computer has not unlocked is dimmed with a LOCKED tag and a DONATE TO UNLOCK button.
 ## Left / Right on an arrow button step the map (Enter / click too). It only calls the menu's
 ## step_map() and open_paywall() and listens to map_changed. No class_name: preload this script.
@@ -16,6 +17,7 @@ var donate_button: Button
 
 var _preview: Control
 var _name: Label
+var _new_badge: PanelContainer
 var _count: Label
 var _lock_tag: Label
 var _lock_hint: Label
@@ -41,9 +43,15 @@ func setup(owner_menu: D3Menu) -> void:
 	next_button = _arrow_button(UiTheme.ARROW_RIGHT, 1)
 	row.add_child(next_button)
 
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override(&"separation", 12)
+	column.add_child(title_row)
+	_new_badge = _make_new_badge()
+	title_row.add_child(_new_badge)
 	_name = UiTheme.label("", UiTheme.HEADING_LABEL)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_name)
+	title_row.add_child(_name)
 	var meta := HBoxContainer.new()
 	meta.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(meta)
@@ -72,6 +80,7 @@ func refresh() -> void:
 	_preview.call("show_map", menu.get_map_path())
 	_preview.call("set_locked", locked)
 	_name.text = menu.get_map_name().to_upper()
+	_new_badge.visible = MapCatalog.is_new(menu.get_map_id())
 	var index: int = 0
 	var maps: Array[Dictionary] = MapCatalog.list_maps()
 	for i in maps.size():
@@ -84,6 +93,25 @@ func refresh() -> void:
 	var several: bool = menu.get_map_count() > 1
 	prev_button.disabled = not several
 	next_button.disabled = not several
+
+
+## A small pink "NEW" plate (white text on PINK_DEEP: readable, matches the theme's accents).
+func _make_new_badge() -> PanelContainer:
+	var badge := PanelContainer.new()
+	badge.name = "NewBadge"
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiPalette.PINK_DEEP
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 12.0
+	box.content_margin_right = 12.0
+	box.content_margin_top = 2.0
+	box.content_margin_bottom = 2.0
+	badge.add_theme_stylebox_override(&"panel", box)
+	var text := UiTheme.label("NEW", UiTheme.TAG_LABEL)
+	text.add_theme_color_override(&"font_color", UiPalette.PAPER)
+	badge.add_child(text)
+	return badge
 
 
 func _arrow_button(icon_path: String, step: int) -> Button:

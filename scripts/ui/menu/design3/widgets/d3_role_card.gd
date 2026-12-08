@@ -80,9 +80,9 @@ func setup(card_role: StringName, title: String, goal: String) -> void:
 
 
 ## The small key-cap chip at the bottom of the card ("" hides it).
-func set_chip(text: String) -> void:
-	_chip.text = text
-	_chip.visible = text != ""
+func set_chip(chip_text: String) -> void:
+	_chip.text = chip_text
+	_chip.visible = chip_text != ""
 
 
 ## Select without sending `pressed` (the menu's role changed).

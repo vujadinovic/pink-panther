@@ -187,6 +187,8 @@ tile sets by `tools/maps/themes/build_theme_tilesets.gd`), sets `MuseumDecor.the
 theme's props from `ThemeArt`, `scripts/world/theme_art.gd`, through the `DecorItem` `_d_*` recorder, plus flat
 floor decals on open floor in one `DecorItem` named `ThemeFloorDecor` under `Map/FloorDecals`) and the doors'
 `door_color`. Themes: temple, liner, garden, casino, theater, funhouse, greenhouse, ice, warehouse, library, pagoda.
+**NEW badge:** the design 3 map picker shows a pink NEW plate next to the name of every map in
+`MapCatalog.NEW_MAPS` (`is_new(id)`; the 11 pipeline maps); empty that list when they are not new any more.
 Screenshots: `godot --display-driver x11 --disable-vsync --fixed-fps 60 res://tools/maps/themes/theme_shots.tscn -- props maps=<id,...> out=<dir>`.
 
 Big maps: **Panther starts top-left, Clouseau bottom-left, the diamond is in a vault at the far right on the middle
