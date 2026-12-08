@@ -21,6 +21,10 @@ var exit_button: Button
 
 var _root: Control
 var _design2: bool = false
+## Design 3 ("Pink Caper"): scrim + sheet from the shared theme (docs/design/ui-style-guide.md, section 8).
+var _design3: bool = false
+var _scrim: Control
+var _sheet: Control
 var _networked: bool = false
 ## True while this menu holds the scene tree paused (local game).
 var _paused_tree: bool = false
@@ -72,6 +76,8 @@ func open() -> void:
 		return
 	_build()
 	_root.visible = true
+	if _design3:
+		_play_entrance()
 	_opened_msec = Time.get_ticks_msec()
 	get_viewport().gui_release_focus()
 	if _networked:
@@ -156,7 +162,9 @@ func _build() -> void:
 		remove_child(_root)
 		_root.queue_free()
 	_networked = Net.is_networked()
-	_design2 = ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2"
+	var arm: StringName = ABTest.get_variant(ABConfig.MENU_EXPERIMENT)
+	_design2 = arm == &"design2"
+	_design3 = arm == &"design3"
 	restart_button = null
 
 	_root = Control.new()
@@ -164,6 +172,9 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
 	add_child(_root)
+	if _design3:
+		_build_design3()
+		return
 
 	var dim := ColorRect.new()
 	dim.color = DIM_COLOR
@@ -227,3 +238,70 @@ func _add_button(column: VBoxContainer, text: String, action: Callable) -> Butto
 	button.pressed.connect(action)
 	column.add_child(button)
 	return button
+
+
+# --- Design 3 ("Pink Caper") --------------------------------------------------------------------
+
+func _build_design3() -> void:
+	UiTheme.apply(_root)
+	_scrim = Panel.new()
+	_scrim.theme_type_variation = UiTheme.SCRIM_PANEL
+	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP  # also blocks clicks on whatever is under the menu
+	_root.add_child(_scrim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+
+	var sheet := PanelContainer.new()
+	sheet.theme_type_variation = UiTheme.SHEET_PANEL
+	center.add_child(sheet)
+	_sheet = sheet
+
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = BUTTON_SIZE.x  # the default box: 16 between the buttons
+	sheet.add_child(column)
+
+	var title := UiTheme.label("MENU" if _networked else "PAUSED", UiTheme.TITLE_LABEL)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	if _networked:
+		var note := UiTheme.label("The match is still running!", UiTheme.MUTED_LABEL)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(note)
+
+	resume_button = _add_button3(column, "RESUME", close, UiTheme.PRIMARY_BUTTON)
+	if not _networked:
+		restart_button = _add_button3(column, "RESTART GAME", restart_game)
+	main_menu_button = _add_button3(column, "MAIN MENU", go_to_main_menu)
+	exit_button = _add_button3(column, "EXIT GAME", exit_game, UiTheme.DANGER_BUTTON, &"back")
+
+	var hint := HBoxContainer.new()
+	hint.theme_type_variation = UiTheme.TIGHT_BOX
+	hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	hint.add_child(UiTheme.label("ESC", UiTheme.KEY_CAP_LABEL))
+	var caption := UiTheme.label("back to the game", UiTheme.CAPTION_LABEL)
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.add_child(caption)
+	column.add_child(hint)
+
+
+## A themed button; the gap between two buttons is the column's separation.
+func _add_button3(column: VBoxContainer, text: String, action: Callable,
+		variation: StringName = &"", sound: StringName = &"confirm") -> Button:
+	var button: Button = UiTheme.button(text, variation, sound)
+	button.pressed.connect(action)
+	column.add_child(button)
+	return button
+
+
+## A short entrance: the scrim fades in, the sheet fades and rises (runs while the tree is paused).
+func _play_entrance() -> void:
+	if UiMotion.reduced():
+		_scrim.modulate.a = 1.0
+		return
+	_scrim.modulate.a = 0.0
+	UiMotion.tween(_scrim).tween_property(_scrim, "modulate:a", 1.0, UiPalette.T_FADE)
+	UiMotion.enter(_sheet, 0.0, false)

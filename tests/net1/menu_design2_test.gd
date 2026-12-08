@@ -16,7 +16,8 @@ func _run() -> void:
 	PaymentStore.reset_memory()
 	var start_map: String = MapCatalog.selected_id
 	# Net.MENU_SCENE is the A/B router (scripts/ab/); design 2 is one of its arms.
-	var scene_path: String = ABConfig.EXPERIMENTS[ABConfig.MENU_EXPERIMENT]["variants"][&"design2"]["scene"]
+	# Not an A/B arm since version 4 (design 3 took its place): open the scene directly.
+	var scene_path: String = "res://scenes/net/main_menu_design2.tscn"
 	var menu: Control = (load(scene_path) as PackedScene).instantiate() as Control
 	_check(menu.get_script().resource_path.ends_with("main_menu_design2.gd"), "the A/B arm design2 is not design 2")
 	add_child(menu)

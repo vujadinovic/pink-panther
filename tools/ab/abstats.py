@@ -19,13 +19,15 @@ from scipy import stats
 
 BUCKETS = 10_000
 # Must match scripts/ab/ab_config.gd. The analysis recomputes every assignment with it.
+# Version 4 (design1 vs design3) is the last test: since 2026-12-08 the experiment is disabled in the
+# game (design 3 is the only menu), so no new assignments are logged. Kept for the v4 data.
 EXPERIMENTS = {
     "menu_design": {
-        "version": 3,
-        "salt": "menu_design_v3_b7d2",
+        "version": 4,
+        "salt": "menu_design_v4_c91e",
         "unit": "session",
         "control": "design1",
-        "weights": {"design1": 50.0, "design2": 50.0},
+        "weights": {"design1": 50.0, "design3": 50.0},
     },
 }
 # Primary metric: the session opened a match within this many seconds of first seeing the menu.

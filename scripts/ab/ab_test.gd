@@ -86,11 +86,15 @@ static func get_variant(experiment_id: StringName) -> StringName:
 	var bucket_value: int = bucket(String(config["salt"]), unit_id)
 	var variant: StringName = variant_for_bucket(config["variants"], bucket_value)
 	var forced: bool = false
-	if _all_off or not config.get("enabled", true):
+	if _all_off:
 		variant = config["control"]
 		forced = true
 	elif _overrides.has(experiment_id) and config["variants"].has(_overrides[experiment_id]):
+		# Also for a disabled experiment: a developer can still open an old arm.
 		variant = _overrides[experiment_id]
+		forced = true
+	elif not config.get("enabled", true):
+		variant = config["control"]
 		forced = true
 	_assignments[experiment_id] = {
 		"variant": variant, "bucket": bucket_value, "forced": forced, "version": config["version"],

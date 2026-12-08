@@ -2,7 +2,9 @@ extends Node
 ## A/B engine test: `godot --headless res://tests/ab/ab_test.tscn` must print "AB TEST: PASS".
 ## Checks: the hash is deterministic and matches known values (the Python analysis checks the same
 ## values), the split is fair (chi-square), weights work, overrides work, every log line is JSON,
-## and the menu router opens a menu and logs one exposure.
+## and the menu router opens a menu and logs one exposure. The menu experiment is disabled since
+## 2026-12-08 (design 3 is the only menu): then the control arm, no assignment events, and an
+## override still works.
 
 const LOG_PATH: String = "user://ab_test_tmp/events.jsonl"
 const N_UNITS: int = 20000
@@ -89,18 +91,23 @@ func _test_override_and_logging() -> void:
 	var first: StringName = ABTest.get_variant(ABConfig.MENU_EXPERIMENT)
 	_check(first == ABTest.get_variant(ABConfig.MENU_EXPERIMENT), "arm is fixed for the launch")
 	var config: Dictionary = ABConfig.EXPERIMENTS[ABConfig.MENU_EXPERIMENT]
+	# A disabled experiment (the test is over) gives everyone its control arm and logs no assignment.
+	var enabled: bool = config.get("enabled", true)
 	var expected: StringName = ABTest.variant_for_bucket(config["variants"],
-		ABTest.bucket(config["salt"], "11111111111111111111111111111111"))
-	_check(first == expected, "unit=session hashes the session id")
+		ABTest.bucket(config["salt"], "11111111111111111111111111111111")) if enabled else config["control"]
+	_check(first == expected, "unit=session hashes the session id" if enabled else "disabled: the control arm")
 	ABTest.log_exposure(ABConfig.MENU_EXPERIMENT, {"scene": "x"})
 	ABTest.log_event(&"menu_click", {"button": "host"})
 
 	ABTest.reset_for_tests("33333333333333333333333333333333", "22222222222222222222222222222222")
-	ABTest.set_override_for_tests(ABConfig.MENU_EXPERIMENT, &"design2")
-	_check(ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2", "override forces the arm")
+	ABTest.set_override_for_tests(ABConfig.MENU_EXPERIMENT, &"design3")
+	_check(ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design3", "override forces the arm")
 
 	var lines: PackedStringArray = FileAccess.get_file_as_string(LOG_PATH).strip_edges().split("\n")
-	_check(lines.size() == 4, "4 events logged (got %d)" % lines.size())
+	var want: Array[String] = ["exposure", "menu_click"]
+	if enabled:
+		want = ["assignment", "exposure", "menu_click", "assignment"]
+	_check(lines.size() == want.size(), "%d events logged (got %d)" % [want.size(), lines.size()])
 	var events: Array[String] = []
 	for line: String in lines:
 		var parsed: Variant = JSON.parse_string(line)
@@ -110,9 +117,10 @@ func _test_override_and_logging() -> void:
 			for key: String in ["schema", "ts", "t", "event", "install_id", "session_id", "arms", "props"]:
 				_check(record.has(key), "field %s present" % key)
 			events.append(String(record.get("event", "")))
-	_check(events == ["assignment", "exposure", "menu_click", "assignment"], "event order %s" % [events])
-	var last: Dictionary = JSON.parse_string(lines[lines.size() - 1])
-	_check(bool(last["props"]["forced"]), "a forced arm is marked forced")
+	_check(events == want, "event order %s" % [events])
+	if enabled:
+		var last: Dictionary = JSON.parse_string(lines[lines.size() - 1])
+		_check(bool(last["props"]["forced"]), "a forced arm is marked forced")
 
 
 func _test_router() -> void:

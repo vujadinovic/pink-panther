@@ -9,7 +9,10 @@ const LOW_TIME: float = 30.0
 const POINTER_MARGIN := Vector2(64.0, 200.0)
 ## Length of the exit pointer triangle (px).
 const POINTER_SIZE: float = 40.0
-const POINTER_COLOR := Color("3fbf6a")
+## The pointer fills with the exit color and has an INK outline (this width, px).
+const POINTER_OUTLINE: float = 5.0
+## Theme variation of the countdown / GO text (Titan One, PAPER, INK outline).
+const COUNTDOWN_LABEL: StringName = UiTheme.HUD_COUNTDOWN_LABEL
 const END_TEXTS: Dictionary = {
 	&"escaped": "THE PINK PANTHER ESCAPED WITH THE DIAMOND!",
 	&"caught": "CLOUSEAU CAUGHT THE PANTHER!",
@@ -44,12 +47,17 @@ func _ready() -> void:
 	# scripts/ui/menu/design1/d1_end_banner.gd or design2/d2_end_banner.gd. The old one is
 	# EndBanner (scripts/ui/end_banner.gd).
 	var banner: Control
-	if ABTest.get_variant(ABConfig.MENU_EXPERIMENT) == &"design2":
+	var arm: StringName = ABTest.get_variant(ABConfig.MENU_EXPERIMENT)
+	if arm == &"design3":
+		banner = D3EndBanner.new()  # "Pink Caper" (scripts/ui/menu/design3/d3_end_banner.gd)
+	elif arm == &"design2":
 		banner = D2EndBanner.new()
 	else:
 		banner = D1EndBanner.new()
 	banner.name = "EndBanner"
 	$Root.add_child(banner)
+	# A CanvasLayer stops theme inheritance: the HUD's Root gets the shared theme (and the countdown variation).
+	UiTheme.apply($Root)  # a CanvasLayer stops theme inheritance
 	_exit_pointer.draw.connect(_draw_exit_pointer)
 	_build_roll_view()
 	_build_top_bar()
@@ -76,7 +84,7 @@ func _update_timer() -> void:
 	@warning_ignore("integer_division")
 	_timer_label.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	var low: bool = MatchState.is_playing() and MatchState.time_left < LOW_TIME
-	_timer_label.modulate = Color("ff5555") if low else Color.WHITE
+	_timer_label.modulate = UiPalette.DANGER if low else UiPalette.PAPER
 
 
 func _update_labels() -> void:
@@ -122,8 +130,9 @@ func _build_roll_view() -> void:
 	_roll_view.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_roll_view.offset_left = -212.0 - 24.0 - RollCooldownView.BOX_SIZE
 	_roll_view.offset_right = -212.0 - 24.0
-	_roll_view.offset_top = -60.0 - RollCooldownView.BOX_SIZE
-	_roll_view.offset_bottom = -60.0
+	# 16 px higher than the first version, like the AbilityBar: the name plates keep 24 px off the edge.
+	_roll_view.offset_top = -76.0 - RollCooldownView.BOX_SIZE
+	_roll_view.offset_bottom = -76.0
 	$Root.add_child(_roll_view)
 
 
@@ -165,6 +174,6 @@ func _draw_exit_pointer() -> void:
 	var side: Vector2 = dir.orthogonal() * POINTER_SIZE * 0.5
 	var back: Vector2 = tip - dir * POINTER_SIZE
 	var points := PackedVector2Array([tip, back + side, back - side])
-	_exit_pointer.draw_colored_polygon(points, POINTER_COLOR)
+	_exit_pointer.draw_colored_polygon(points, UiPalette.GOOD)
 	points.append(tip)
-	_exit_pointer.draw_polyline(points, Color("1b1020"), 3.0)
+	_exit_pointer.draw_polyline(points, UiPalette.INK, POINTER_OUTLINE)

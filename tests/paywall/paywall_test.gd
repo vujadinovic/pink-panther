@@ -75,7 +75,7 @@ func _play_rounds() -> Array[String]:
 
 
 func _test_menu(variant: StringName) -> void:
-	var scene_path: String = ABConfig.EXPERIMENTS[ABConfig.MENU_EXPERIMENT]["variants"][variant]["scene"]
+	var scene_path: String = "res://scenes/net/main_menu_%s.tscn" % variant  # design2 is no A/B arm since v4
 	MapCatalog.selected_id = PAID_MAP
 	var menu := (load(scene_path) as PackedScene).instantiate() as Control
 	add_child(menu)
